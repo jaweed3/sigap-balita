@@ -1,0 +1,24 @@
+{
+  "period": "2026-06..2026-11",
+  "children": 48,
+  "measurements": 273,
+  "immunizations": 899,
+  "absent_2_months": [
+    "BAL-003",
+    "BAL-018",
+    "BAL-022"
+  ],
+  "weight_not_up": [
+    "BAL-004",
+    "BAL-020"
+  ],
+  "immunization_missed_mr1": [
+    "BAL-028",
+    "BAL-001"
+  ],
+  "source_marker_child": "BAL-010",
+  "kader_by_rt": {
+    "RT 01/RW 05": "KADER-01 (sintetis)",
+    "RT 02/RW 05": "KADER-02 (sintetis)"
+  }
+}

@@ -1,0 +1,46 @@
+# Sample Data Sintetis — Co-Pilot Kunjungan Rumah Balita Posyandu
+
+Seluruh nama, alamat, dan catatan di folder ini **fiktif** dan dibuat hanya untuk pengembangan/demo. Strukturnya meniru format resmi publik, bukan menyalin data siapa pun.
+
+## Cara membuat ulang
+
+```bash
+python3 scripts/generate-sample-data.py
+```
+
+Generator deterministik (seed 42). Menghasilkan `children.csv` (48 anak), `measurements.csv` (penimbangan Jun–Nov 2026), `immunizations.csv`, `expected-flags.csv`, dan `design.json`.
+
+## Pemetaan format resmi → file CSV
+
+| Sumber resmi publik | Bentuk aslinya | Bentuk di sample-data |
+| --- | --- | --- |
+| Register bayi/balita Posyandu (Format 2, Pedoman Pencatatan dan Pelaporan Posyandu Kemenkes) | Kolom: nomor urut, nama bayi/balita, tanggal lahir, berat lahir, nama ayah, nama ibu, kelompok dasawisma, lalu berat bulanan Jan–Des dengan kode di bawahnya: **N** (naik), **T** (tetap/turun), **O** (tidak datang bulan lalu), **B** (baru), **Δ/BGM** (di bawah garis merah) | `children.csv`: `child_alias`, `child_name_synthetic`, `date_of_birth`, `birth_weight_kg`, `mother_name_synthetic`, `dasawisma`, `rt_rw`, `has_kia_book`. `measurements.csv` adalah versi *tidy* dari kolom bulanan yang lebar itu: satu baris per anak per bulan (`period`, `weight_kg`, `height_cm`, `status_marker_from_source`). Kode N/T/O/B **tidak disimpan** — kode itu diturunkan scanner deterministik dari riwayat, persis seperti kader menurunkannya dari register. |
+| Register Kohort Anak Balita dan Prasekolah (Kemenkes 2015) | NIK, nama, tanggal lahir, jenis kelamin, nama ibu, alamat + telepon, kepemilikan Buku KIA, kolom imunisasi, kolom layanan bulanan (tanggal, tempat, kode, berat) | NIK sengaja **diganti alias** `BAL-xxx` untuk MVP (lihat catatan privasi di fondasi). Jenis kelamin, kepemilikan Buku KIA, imunisasi per antigen, dan tempat layanan (`place`) dipertahankan. |
+| e-PPGBM (Sigizi Terpadu) | Data individu: identitas, tanggal lahir, jenis kelamin, alamat, tanggal pengukuran, berat & tinggi; sistem mengolahnya menjadi status gizi dan daftar balita tidak naik/BB kurang/gizi kurang/gizi buruk | `children` + `measurements` meniru variabel individunya. Kolom `status_marker_from_source` (`NORMAL`/`BGM`) meniru **status yang sudah dihitung sistem sumber** — aplikasi kita tidak menghitung ulang klasifikasi gizi (Permenkes 2/2020 adalah milik sistem sumber/bidan). |
+| ASIK / SSI Mobile (imunisasi) | Pencarian sasaran (NIK atau nama+tgl lahir), antigen yang muncul mengikuti umur, tanggal & pos imunisasi | `immunizations.csv`: `antigen`, `dose_status` (`GIVEN`/`MISSED`), `date_given`, `due_date`, `place`. Jadwal antigen disederhanakan mengikuti Buku KIA 2024 (HB0, BCG, OPV, DPT-HB-Hib, RV, PCV, IPV, MR); status di file adalah status *menurut sumber*, bukan hasil mesin jadwal klinis. |
+
+## Kasus yang sengaja ditanam (design.json / expected-flags.csv)
+
+Periode demo: Juni–November 2026, "bulan berjalan" = November 2026. Dua RT (Melati 1 dan Melati 2) dengan kader sintetis berbeda.
+
+| Kasus | Anak | Pola di data |
+| --- | --- | --- |
+| Absen 2 bulan beruntun | BAL-003, BAL-018, BAL-022 | Ada penimbangan Jun–Sep, kosong Okt–Nov |
+| Berat tidak naik/turun 2 bulan | BAL-004, BAL-020 | Hadir, berat datar (Okt) lalu turun (Nov) dibanding Sep |
+| Imunisasi MR1 terlewat | BAL-028, BAL-001 | Baris MR1 berstatus `MISSED` |
+| Penanda sumber BGM | BAL-010 | Penimbangan Nov berstatus `BGM` dari sumber → wajib review bidan |
+| Kasus tepi | BAL-047, BAL-048 | Lahir Sep/Okt 2026 — BAL-048 baru 1 penimbangan (tidak boleh ditandai "tidak naik" dan tidak boleh dihitung absen sebelum lahir) |
+
+## Keputusan onboarding data
+
+1. **Jalur utama (MVP): wizard workspace + impor template.** Bidan membuat workspace posyandu (nama, kader + wilayah RT, template pesan) dalam hitungan menit, lalu mengimpor tiga CSV di atas. Pemetaan kolom disimpan sebagai template workspace. Ini mengikuti kenyataan bahwa data sudah dicatat di register/ASIK/e-PPGBM — tidak ada input ulang anak per anak.
+2. **Input manual terbatas** hanya untuk anak baru yang belum ada di ekspor (formulir mengikuti kolom identitas register Format 2).
+3. **OCR = fase 2 opsional, bukan jalur utama.** Register kertas asli adalah grid lebar tulisan tangan dengan kode huruf dan variasi tinta — OCR handwriting pada foto register nyata tidak akan *flawless*. Bila pernah ditambahkan, posisinya adalah pembantu impor untuk register **cetak/ketik** dengan layar koreksi manusia per sel, dan kepercayaan diri OCR ditampilkan per baris. Tidak diklaim membaca tulisan tangan kader.
+4. **STT = fase 2 untuk catatan outcome kader, bukan pendaftaran anak.** Nama anak, tanggal lahir, dan angka berat adalah field paling rawan salah dengar (termasuk dialek daerah). Sebaliknya outcome kunjungan berupa kalimat pendek ("anak ditemui, besok dibawa ke pustu, imunisasi ditunda karena demam") adalah tempat STT paling masuk akal: audio → transkrip → draf outcome terstruktur → kader mengonfirmasi. Tetap fase 2 setelah alur inti flawless.
+5. **Roadmap:** kurva timbangan digital Bluetooth (pola Saga Sehat) dan API ASIK/SatuSehat menggantikan impor file, tanpa mengubah domain services.
+
+## Catatan kejujuran data
+
+- Distribusi umur dan pola kasus adalah rancangan demo, bukan representasi statistik posyandu mana pun.
+- Kolom `status_marker_from_source` hanya `NORMAL`/`BGM` untuk kemudahan demo; sistem sumber nyata memakai kategori antropometri lengkap (Permenkes 2/2020) dan aplikasi tidak menghitung ulangnya.
+- Jangan memakai file ini sebagai klaim "data ASIK asli" di proposal — sebut sebagai *format mengikuti register/e-PPGBM/ASIK publik, berisi data sintetis*.

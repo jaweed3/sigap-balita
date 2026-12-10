@@ -1,0 +1,210 @@
+import { batch, createEffect, createSignal, For, Show } from "solid-js";
+import { api, unwrap } from "../api";
+import Pagination from "../components/Pagination";
+import ChildDetailModal from "../components/ChildDetailModal";
+import BabyAvatar from "../components/BabyAvatar";
+import { ageLabel, childDisplayName, fmtDelta, motherLabel } from "../lib/format";
+import mascotAsking from "../assets/mascot-asking.png"; // "?" — hasil pencarian tidak ditemukan
+import mascotSad from "../assets/mascot-sad.png";       // sedih — gagal memuat data
+
+/**
+ * Container Data Ibu & Balita.
+ * Kepemilikan data ada di server: pencarian/filter/pagination/penilaian
+ * semua dilakukan endpoint GET /api/children (query params).
+ * View ini hanya menyimpan state UI (query, halaman, modal terbuka)
+ * dan me-render DTO yang dikembalikan server.
+ */
+export default function IbuMonitorView(props: { puskesmasName?: string | null; onOpenReferrals?: () => void; onOpenVaccines?: () => void }) {
+  const [children, setChildren] = createSignal<any[]>([]);
+  const [pagination, setPagination] = createSignal<any>(null);
+  const [totals, setTotals] = createSignal<any>({ all: 0, attention: 0, ok: 0 });
+  const [rtList, setRtList] = createSignal<string[]>([]);
+  const [loading, setLoading] = createSignal(true);
+  const [err, setErr] = createSignal("");
+  const [msg, setMsg] = createSignal("");
+  const [query, setQuery] = createSignal("");
+  const [rtFilter, setRtFilter] = createSignal("ALL");
+  const [statusFilter, setStatusFilter] = createSignal<"all" | "attention" | "ok">("all");
+  const [page, setPage] = createSignal(1);
+  const [perPage, setPerPage] = createSignal(15);
+  const [detailId, setDetailId] = createSignal<string | null>(null);
+  const [busyRef, setBusyRef] = createSignal(false);
+
+  async function load() {
+    setErr("");
+    try {
+      const res = await unwrap((api.api as any).children.get({
+        query: {
+          page: page(), perPage: perPage(),
+          q: query().trim() || undefined,
+          rt: rtFilter() !== "ALL" ? rtFilter() : undefined,
+          status: statusFilter(),
+        },
+      }) as any);
+      setChildren(res.children ?? []);
+      setPagination(res.pagination ?? null);
+      setTotals(res.totals ?? { all: 0, attention: 0, ok: 0 });
+      setRtList(res.rt_list ?? []);
+      if (res.pagination && res.pagination.page !== page()) setPage(res.pagination.page);
+    } catch (e: any) {
+      setErr(e?.message ?? "Gagal memuat data ibu dan balita.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  createEffect(() => {
+    // Satu-satunya pemicu fetch: perubahan state UI di atas.
+    page(); perPage(); query(); rtFilter(); statusFilter();
+    load();
+  });
+
+  const detail = () => children().find((c) => c.id === detailId()) ?? null;
+
+  async function createReferral(child: any, reason: string) {
+    if (!reason) return;
+    setBusyRef(true);
+    setErr("");
+    try {
+      await unwrap((api.api as any).referrals.post({ child_id: child.id, reason }) as any);
+      setMsg(`Kandidat rujukan ${childDisplayName(child)} dibuat — lanjutkan keputusan & pengirimannya di menu Rujukan.`);
+      await load();
+    } catch (e: any) {
+      setErr(e?.message ?? "Gagal membuat kandidat rujukan.");
+    } finally {
+      setBusyRef(false);
+    }
+  }
+
+  return (
+    <div>
+      <Show when={err()}>
+        <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button class="alert-close" onClick={() => setErr("")}>×</button></div>
+      </Show>
+      <Show when={msg()}>
+        <div class="alert alert-ok"><span>{msg()}</span><button class="alert-close" onClick={() => setMsg("")}>×</button></div>
+      </Show>
+
+      <div class="toolbar">
+        <input
+          class="search-input"
+          type="text"
+          placeholder="Cari nama anak, nama ibu, atau RT…"
+          value={query()}
+          onInput={(e) => batch(() => { setQuery(e.currentTarget.value); setPage(1); })}
+        />
+        <span class="small muted num" style={{ "font-weight": 600 }}>
+          {pagination()?.total ?? 0} dari {totals().all} ibu &amp; balita
+        </span>
+      </div>
+
+      <div class="filter-row">
+        <button class={`pill-btn ${statusFilter() === "all" ? "active" : ""}`} onClick={() => batch(() => { setStatusFilter("all"); setPage(1); })}>
+          Semua
+        </button>
+        <button class={`pill-btn ${statusFilter() === "attention" ? "active" : ""}`} onClick={() => batch(() => { setStatusFilter("attention"); setPage(1); })}>
+          Perlu Perhatian ({totals().attention})
+        </button>
+        <button class={`pill-btn ${statusFilter() === "ok" ? "active" : ""}`} onClick={() => batch(() => { setStatusFilter("ok"); setPage(1); })}>
+          Terpantau ({totals().ok})
+        </button>
+        <For each={rtList()}>
+          {(rt) => (
+            <button class={`pill-btn ${rtFilter() === rt ? "active" : ""}`} onClick={() => batch(() => { setRtFilter(rtFilter() === rt ? "ALL" : rt); setPage(1); })}>
+              {rt}
+            </button>
+          )}
+        </For>
+      </div>
+
+      <Show when={!loading()} fallback={<div class="panel muted">Memuat data ibu &amp; balita…</div>}>
+        {/* Pagination di ATAS list (selalu terlihat) + pilihan jumlah per halaman maks. 10–15 */}
+        <Show when={pagination()}>
+          {(p) => (
+            <div class="pagination-head">
+              <label class="small muted">
+                Per halaman{" "}
+                <select
+                  class="imm-select page-size-select"
+                  aria-label="Jumlah data per halaman"
+                  value={String(perPage())}
+                  onChange={(e) => batch(() => { setPerPage(Number(e.currentTarget.value)); setPage(1); })}
+                >
+                  <option value="10">10</option>
+                  <option value="15">15</option>
+                </select>
+              </label>
+              <Pagination
+                page={p().page} totalPages={p().totalPages} from={p().from} to={p().to} total={p().total}
+                noun="ibu & balita" onPage={(pg) => setPage(pg)}
+              />
+            </div>
+          )}
+        </Show>
+
+        <div class="list-card">
+          <For each={children()}>
+            {(c: any) => {
+              const last = c.latest_measurement;
+              const delta = last?.assessment?.delta_kg as number | null | undefined;
+              return (
+                <button type="button" class="ibu-row-btn" style={{ display: "flex", gap: "12px", "align-items": "center" }} onClick={() => setDetailId(c.id)}>
+                  <BabyAvatar child={c} size={52} />
+                  <div style={{ flex: "1", "min-width": "0" }}>
+                  <div style={{ display: "flex", "justify-content": "space-between", "align-items": "center", gap: "8px" }}>
+                    <div class="row-title" style={{ "font-size": "15px" }}>
+                      <span>{childDisplayName(c)}</span>
+                    </div>
+                    <span class={`chip ${c.needs_attention ? "chip-amber" : "chip-green"}`}>
+                      {c.needs_attention ? "Perhatian" : "Terpantau"}
+                    </span>
+                  </div>
+                  <div class="row-sub" style={{ display: "flex", "justify-content": "space-between", gap: "8px", "margin-top": "4px", "flex-wrap": "wrap" }}>
+                    <span>{motherLabel(c)} · {ageLabel(c.date_of_birth)} · {c.rt_rw}</span>
+                    <Show when={last}>
+                      <span class="num" style={{ "font-weight": 600 }}>
+                        {Number(last.weight_kg).toFixed(1)} kg
+                        <Show when={delta !== null && delta !== undefined}> ({fmtDelta(delta!)})</Show>
+                        <span class="muted" style={{ "font-weight": 400 }}> · klik untuk detail →</span>
+                      </span>
+                    </Show>
+                  </div>
+                  </div>
+                </button>
+              );
+            }}
+          </For>
+          <Show when={children().length === 0}>
+            <div class="empty-state">
+              <img src={mascotAsking} alt="" class="mascot-img" width="96" height="96" />
+              <div class="muted">Tidak ada ibu/balita yang cocok.</div>
+            </div>
+          </Show>
+        </div>
+
+        <Show when={pagination()}>
+          {(p) => (
+            <Pagination
+              page={p().page} totalPages={p().totalPages} from={p().from} to={p().to} total={p().total}
+              noun="ibu & balita" onPage={(pg) => setPage(pg)}
+            />
+          )}
+        </Show>
+      </Show>
+
+      <Show when={detail()}>
+        {(c) => (
+          <ChildDetailModal
+            child={c()}
+            puskesmasName={props.puskesmasName}
+            busyRef={busyRef()}
+            onClose={() => setDetailId(null)}
+            onCreateReferral={createReferral}
+            onOpenReferrals={props.onOpenReferrals ? () => { setDetailId(null); props.onOpenReferrals?.(); } : undefined}
+            onOpenVaccines={props.onOpenVaccines ? () => { setDetailId(null); props.onOpenVaccines?.(); } : undefined}
+          />
+        )}
+      </Show>
+    </div>
+  );
+}
