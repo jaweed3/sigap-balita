@@ -3,6 +3,7 @@ import { api, unwrap } from "../api";
 import Pagination from "../components/Pagination";
 import ChildDetailModal from "../components/ChildDetailModal";
 import BabyAvatar from "../components/BabyAvatar";
+import LoadingOverlay from "../components/LoadingOverlay";
 import { ageLabel, childDisplayName, fmtDelta, motherLabel } from "../lib/format";
 import mascotAsking from "../assets/mascot-asking.png"; // "?" — hasil pencarian tidak ditemukan
 import mascotSad from "../assets/mascot-sad.png";       // sedih — gagal memuat data
@@ -78,8 +79,12 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
 
   return (
     <div>
+      <LoadingOverlay
+        show={loading() || busyRef()}
+        message={busyRef() ? "Sebentar ya, lagi dibuatkan rujukan…" : undefined}
+      />
       <Show when={err()}>
-        <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button class="alert-close" onClick={() => setErr("")}>×</button></div>
+        <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button type="button" class="btn btn-outline btn-sm" onClick={() => load()}>Coba lagi</button><button class="alert-close" onClick={() => setErr("")}>×</button></div>
       </Show>
       <Show when={msg()}>
         <div class="alert alert-ok"><span>{msg()}</span><button class="alert-close" onClick={() => setMsg("")}>×</button></div>
@@ -117,7 +122,7 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
         </For>
       </div>
 
-      <Show when={!loading()} fallback={<div class="panel muted">Memuat data ibu &amp; balita…</div>}>
+      <Show when={!loading()} fallback={<div aria-hidden="true" />}>
         {/* Pagination di ATAS list (selalu terlihat) + pilihan jumlah per halaman maks. 10–15 */}
         <Show when={pagination()}>
           {(p) => (

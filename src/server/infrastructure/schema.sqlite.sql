@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS users (
   UNIQUE (posyandu_id, username)
 );
 
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS kader_assignments (
   id TEXT PRIMARY KEY,
   posyandu_id TEXT NOT NULL REFERENCES posyandus(id) ON DELETE CASCADE,

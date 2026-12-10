@@ -3,6 +3,8 @@ import { api, unwrap } from "../api";
 import Sidebar, { type NavItem } from "../components/Sidebar";
 import OnboardingFlow from "../components/OnboardingFlow";
 import BabyAvatar from "../components/BabyAvatar";
+import LoadingOverlay from "../components/LoadingOverlay";
+import ErrorPage from "../components/ErrorPage";
 import { IconCheckCircle, IconVisits } from "../components/Icons";
 import mascotLetsgoo from "../assets/mascot-letsgoo.png";   // berlari — siap berkunjung
 import mascotExcited from "../assets/mascot-excited.png";   // senang — semua kunjungan selesai
@@ -160,6 +162,10 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
       fallback={<OnboardingFlow role="KADER" canClose={reopenedOnboarding()} onFinish={closeOnboarding} />}
     >
       <div class={`app-shell ${sidebarCollapsed() ? "collapsed" : ""}`}>
+        <LoadingOverlay
+          show={loading() || busy()}
+          message={busy() ? "Sebentar ya, lagi diproses…" : undefined}
+        />
         <Sidebar
           user={props.user}
           items={navItems()}
@@ -182,7 +188,8 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
           </span>
         </div>
 
-        <Show when={err()}>
+        {/* Alert hanya bila sudah ada tugas; gagal muat awal ditangani ErrorPage di bawah. */}
+        <Show when={err() && tasks().length > 0}>
           <div class="alert alert-err">
             <img src={mascotAngry} alt="" class="alert-mascot" width="38" height="38" />
             <span>{err()}</span>
@@ -200,12 +207,29 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
         <Show
           when={!loading() && tasks().length > 0}
           fallback={
-            <div class="panel empty-state">
-              <Show when={!loading()} fallback={<span class="muted">Memuat…</span>}>
-                <img src={mascotLetsgoo} alt="" class="mascot-img" width="110" height="110" />
-                <div class="muted">Belum ada tugas yang dikirim bidan.</div>
-              </Show>
-            </div>
+            <Show
+              when={!loading() && tasks().length === 0 && err() ? err() : false}
+              fallback={
+                <div class="panel empty-state">
+                  <Show when={!loading()} fallback={<div aria-hidden="true" />}>
+                    <img src={mascotLetsgoo} alt="" class="mascot-img" width="110" height="110" />
+                    <div class="muted">Belum ada tugas yang dikirim bidan.</div>
+                  </Show>
+                </div>
+              }
+            >
+              {(e) => (
+                <ErrorPage
+                  embedded
+                  detail={e()}
+                  onRetry={() => {
+                    setErr("");
+                    setLoading(true);
+                    setTick((n) => n + 1);
+                  }}
+                />
+              )}
+            </Show>
           }
         >
           <div class="kader-grid">

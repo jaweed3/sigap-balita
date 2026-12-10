@@ -34,6 +34,13 @@ create table users (
   unique (posyandu_id, username)
 );
 
+create table sessions (
+  token      text primary key,
+  user_id    uuid not null references users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
 create table kader_assignments (
   id            uuid primary key default gen_random_uuid(),
   posyandu_id   uuid not null references posyandus(id) on delete cascade,

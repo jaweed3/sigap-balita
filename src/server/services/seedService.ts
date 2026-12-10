@@ -15,6 +15,7 @@ export const SEED_PERIOD = "2026-11";
 
 function resetTables(): void {
   for (const t of [
+    "sessions",
     "messages", "visit_outcomes", "referrals", "visit_tasks", "tool_calls", "scan_cycles",
     "agent_runs", "immunizations", "measurements", "import_row_errors", "import_runs",
     "children", "kader_assignments", "users", "audit_logs", "posyandus",

@@ -3,6 +3,7 @@ import { api, unwrap } from "../api";
 import Pagination from "../components/Pagination";
 import VaccineChip from "../components/VaccineChip";
 import BabyAvatar from "../components/BabyAvatar";
+import LoadingOverlay from "../components/LoadingOverlay";
 import { ageLabel, childDisplayName, fmtDateOnly, IMMUNIZATION_STATUS_LABEL, motherLabel } from "../lib/format";
 import mascotCharming from "../assets/mascot-charming.png";
 import mascotSad from "../assets/mascot-sad.png";       // sedih — gagal memuat data vaksin
@@ -99,8 +100,12 @@ export default function VaksinView() {
 
   return (
     <div>
+      <LoadingOverlay
+        show={loading() || busyImm() !== null}
+        message={busyImm() ? "Sebentar ya, lagi disimpan…" : undefined}
+      />
       <Show when={err()}>
-        <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button class="alert-close" onClick={() => setErr("")}>×</button></div>
+        <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button type="button" class="btn btn-outline btn-sm" onClick={() => load()}>Coba lagi</button><button class="alert-close" onClick={() => setErr("")}>×</button></div>
       </Show>
       <Show when={msg()}>
         <div class="alert alert-ok"><img src={mascotHeiyaa} alt="" class="alert-mascot" width="38" height="38" /><span>{msg()}</span><button class="alert-close" onClick={() => setMsg("")}>×</button></div>
@@ -140,7 +145,7 @@ export default function VaksinView() {
         </button>
       </div>
 
-      <Show when={!loading()} fallback={<div class="panel muted">Memuat data vaksinasi…</div>}>
+      <Show when={!loading()} fallback={<div aria-hidden="true" />}>
 
         <div class="vax-list">
           <For each={children()}>

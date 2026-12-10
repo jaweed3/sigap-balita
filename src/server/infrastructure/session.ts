@@ -1,12 +1,29 @@
-import { uuid } from "./db";
+import { db, uuid } from "./db";
 import { findUserById, type UserRow } from "../repositories/users";
 
-/** Sesi demo in-memory. Produksi: sesi tersimpan & dapat dicabut per pengguna. */
-const sessions = new Map<string, string>();
+/**
+ * Sesi tersimpan di DB — bukan Map in-memory per proses. Dulu sesi hanya
+ * hidup di memori proses yang membuat cookie; bila ada server lain yang
+ * ikut listen di port yang sama (reusePort), request berikutnya mendarat
+ * di proses lain dan ditolak "Belum login" padahal baru saja login.
+ */
+const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
+
+interface SessionRow {
+  token: string;
+  user_id: string;
+  expires_at: string;
+}
 
 export function createSession(userId: string): string {
   const token = uuid();
-  sessions.set(token, userId);
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  // Bersihkan sesi kedaluwarsa sekalian (format ISO dari JS selalu sama).
+  db.query(`DELETE FROM sessions WHERE expires_at <= ?`).run(nowIso);
+  db.query(
+    `INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`
+  ).run(token, userId, nowIso, new Date(now + TTL_MS).toISOString());
   return token;
 }
 
@@ -15,7 +32,7 @@ export type HeaderLike = Headers | Record<string, string | undefined>;
 
 export function destroySession(headers: HeaderLike): void {
   const token = tokenFrom(headers);
-  if (token) sessions.delete(token);
+  if (token) db.query(`DELETE FROM sessions WHERE token = ?`).run(token);
 }
 
 export function tokenFrom(headers: HeaderLike): string | null {
@@ -29,8 +46,15 @@ export function tokenFrom(headers: HeaderLike): string | null {
 export function currentUser(headers: HeaderLike): UserRow | null {
   const token = tokenFrom(headers);
   if (!token) return null;
-  const userId = sessions.get(token);
-  return userId ? findUserById(userId) : null;
+  const row = db.query(
+    `SELECT token, user_id, expires_at FROM sessions WHERE token = ?`
+  ).get(token) as SessionRow | null;
+  if (!row) return null;
+  if (Date.parse(row.expires_at) <= Date.now()) {
+    db.query(`DELETE FROM sessions WHERE token = ?`).run(token);
+    return null;
+  }
+  return findUserById(row.user_id);
 }
 
 export function sessionCookie(token: string): string {

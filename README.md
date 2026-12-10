@@ -107,7 +107,7 @@ bun start                        # pertama kali: scan QR dengan nomor posyandu/k
 - Pairing QR dilakukan **sekali** dengan satu nomor khusus posyandu (jangan nomor pribadi bidan). Folder kredensialnya (`BAILEYS_AUTH_DIR`, default `data/baileys-auth/`) sudah di-`.gitignore` — anggap setara password.
 - Nomor WA ibu dibaca dari kolom opsional `children.mother_phone` (format kanonik `62…`, diisi dari register/KMS saat impor via kolom `mother_phone`/`mother_phone_synthetic`). Bila nomor kosong atau Baileys/socket bermasalah, adapter **jatuh ke outbox simulasi** dan mencatat alasannya — alur tidak pernah macet diam-diam.
 - Balasan masuk ditangkap dari event `messages.upsert` Baileys, diklasifikasikan deterministik (`1`/`2`/kata kunci jadwal/tanda bahaya/bebas — lihat `src/server/domain/parentReply.ts`), lalu dicatat ke `messages.reply_code` tugas terkait. Endpoint `POST /api/whatsapp/inbound` (khusus bidan) adalah jembatan setara untuk demo/uji loop yang sama tanpa socket sungguhan.
-- **Risiko jujur:** Baileys adalah WA Web *unofficial* yang secara teknis melanggar ToS WhatsApp untuk pemakaian massal — pakai nomor khusus terpisah, volume wajar, dan siapkan migrasi ke **WhatsApp Business API** resmi (adapter baru di interface `Notifier` yang sama, services tidak berubah).
+- **Risiko jujur:** Baileys adalah WA Web _unofficial_ yang secara teknis melanggar ToS WhatsApp untuk pemakaian massal — pakai nomor khusus terpisah, volume wajar, dan siapkan migrasi ke **WhatsApp Business API** resmi (adapter baru di interface `Notifier` yang sama, services tidak berubah).
 
 ## Data demo & privasi
 
@@ -116,12 +116,12 @@ bun start                        # pertama kali: scan QR dengan nomor posyandu/k
 
 ## Environment
 
-| Variabel | Default | Keterangan |
-| --- | --- | --- |
-| `PORT` | `3000` | Port server |
-| `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite demo |
-| `NODE_ENV` | — | `production` untuk cookie `Secure` + serving build statis |
+| Variabel        | Default       | Keterangan                                                |
+| --------------- | ------------- | --------------------------------------------------------- |
+| `PORT`          | `3000`        | Port server                                               |
+| `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite demo                                   |
+| `NODE_ENV`      | —             | `production` untuk cookie `Secure` + serving build statis |
 
 ## Lisensi
 
-MIT — lihat [LICENSE](LICENSE).
+AGPL v3 or newer — lihat [LICENSE](LICENSE).

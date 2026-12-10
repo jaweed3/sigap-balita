@@ -6,6 +6,9 @@ import IbuMonitorView from "./IbuMonitorView";
 import ReferralsView from "./ReferralsView";
 import BabyAvatar from "../components/BabyAvatar";
 import VaksinView from "./VaksinView";
+import LoadingOverlay from "../components/LoadingOverlay";
+import ErrorPage from "../components/ErrorPage";
+import FeedbackPopup, { type Feedback } from "../components/FeedbackPopup";
 import { IconAgent, IconArrowUpRight, IconEval, IconMothers, IconReferral, IconVaccine, IconVisits } from "../components/Icons";
 import mascotWonder from "../assets/mascot-wonder.png"; // berpikir/mencari — daftar tanpa hasil
 import mascotCalm from "../assets/mascot-calm.png";     // tenang — tidak ada alasan terdeteksi
@@ -81,6 +84,7 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
   const [query, setQuery] = createSignal("");
   const [msg, setMsg] = createSignal("");
   const [err, setErr] = createSignal("");
+  const [feedback, setFeedback] = createSignal<Feedback | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [tick, setTick] = createSignal(0);
   const [postponing, setPostponing] = createSignal<string | null>(null);
@@ -132,20 +136,29 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
     reload();
   });
 
-  async function act(fn: () => Promise<unknown>, ok: string) {
+  async function act(fn: () => Promise<unknown>, ok: string, popup = false) {
     setErr("");
     setMsg("");
     setBusy(true);
     try {
       await fn();
-      setMsg(ok);
       setPostponing(null);
       setReason("");
       setConfirmClose(false);
       setConfirmReset(false);
       setTick((n) => n + 1);
+      if (popup) {
+        setFeedback({ kind: "success", message: ok, key: Date.now() });
+      } else {
+        setMsg(ok);
+      }
     } catch (e: any) {
-      setErr(e?.message ?? "Aksi gagal.");
+      const message = e?.message ?? "Aksi gagal.";
+      if (popup) {
+        setFeedback({ kind: "error", message, key: Date.now() });
+      } else {
+        setErr(message);
+      }
     } finally {
       setBusy(false);
     }
@@ -192,16 +205,6 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
 
   const puskesmasName = () => data()?.posyandu?.puskesmas_name ?? "Puskesmas";
 
-  async function approveAllPending() {
-    const pendingList = tasks().filter((t) => t.status === "PENDING_MIDWIFE_APPROVAL");
-    if (pendingList.length === 0) return;
-    await act(async () => {
-      for (const t of pendingList) {
-        await unwrap(api.api.tasks({ id: t.id }).approve.post({ action: "APPROVE" }) as any);
-      }
-    }, `${pendingList.length} anak disetujui.`);
-  }
-
   const pageTitle = () => {
     if (page() === "ibu") return "Data Ibu & Balita";
     if (page() === "vaksin") return "Vaksinasi";
@@ -217,6 +220,11 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
       fallback={<OnboardingFlow role="BIDAN" canClose={reopenedOnboarding()} onFinish={closeOnboarding} />}
     >
       <div class={`app-shell ${sidebarCollapsed() ? "collapsed" : ""}`}>
+        <LoadingOverlay
+          show={busy() || (!data() && !err())}
+          message={busy() ? "Sebentar ya, lagi diproses…" : undefined}
+        />
+        <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
         <Sidebar
           user={props.user}
           items={navItems()}
@@ -234,44 +242,13 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
       <main class="main-area">
         <div class="page-header">
           <h1>{pageTitle()}</h1>
-          <Show when={page() === "visits" && data()}>
-            {(d) => (
-              <div class="header-actions">
-                <Show when={counts().pending > 0}>
-                  <button class="btn btn-outline" disabled={busy()} onClick={approveAllPending}>
-                    Setujui semua ({counts().pending})
-                  </button>
-                </Show>
-                <Show when={counts().approved === 0 && counts().pending > 0}>
-                  <span class="small muted" style={{ "max-width": "230px", "text-align": "right" }}>
-                    Setujui kunjungan dulu — kirim ke kader aktif setelah ada yang disetujui
-                  </span>
-                </Show>
-                <button
-                  class="btn"
-                  disabled={busy() || counts().approved === 0}
-                  title={counts().approved === 0 ? "Belum ada tugas yang disetujui bidan untuk dikirim" : "Kirim tugas yang sudah disetujui ke kader dan WhatsApp ke ibu"}
-                  onClick={() =>
-                    act(
-                      async () => unwrap(api.api.cycles({ id: d().cycle.id }).dispatch.post() as any),
-                      `${counts().approved} tugas dikirim ke kader. Kader & ibu menerima WhatsApp.`
-                    )
-                  }
-                >
-                  {counts().approved > 0 ? `Kirim ${counts().approved} tugas ke kader` : "Belum ada yang bisa dikirim"}
-                </button>
-              </div>
-            )}
-          </Show>
+          {/* Aksi massal (setujui semua / kirim ke kader) sengaja tidak di header —
+              penempatannya dipikirkan lagi nanti. Persetujuan manual per anak
+              lewat tombol Setujui/Tunda di tiap baris & popup detail. */}
         </div>
 
-        <Show when={page() === "visits"}>
-          <p class="small muted" style={{ "margin": "-10px 0 16px" }}>
-            Alurnya: <b>1.</b> Bidan menyetujui kunjungan → <b>2.</b> Klik kirim: kader menerima tugas & ibu menerima WhatsApp dari nomor kader/posyandu (Baileys) → <b>3.</b> Kader berkunjung, ibu membalas via WhatsApp bila perlu. Tidak ada yang terkirim sebelum bidan menyetujui.
-          </p>
-        </Show>
-
-        <Show when={err()}>
+        {/* Alert hanya bila data sudah ada; gagal muat awal ditangani ErrorPage di bawah. */}
+        <Show when={err() && data()}>
           <div class="alert alert-err">
             <img src={mascotAngry} alt="" class="alert-mascot" width="38" height="38" />
             <span>{err()}</span>
@@ -286,7 +263,23 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
           </div>
         </Show>
 
-        <Show when={data()} fallback={<div class="muted">Memuat…</div>}>
+        <Show
+          when={data()}
+          fallback={
+            <Show when={err()} fallback={<div aria-hidden="true" />}>
+              {(e) => (
+                <ErrorPage
+                  embedded
+                  detail={e()}
+                  onRetry={() => {
+                    setErr("");
+                    setTick((n) => n + 1);
+                  }}
+                />
+              )}
+            </Show>
+          }
+        >
           {(d) => (
             <>
               {/* PAGE 1: PERLU KUNJUNGAN */}
@@ -386,7 +379,8 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
                                 onClick={() =>
                                   act(
                                     () => unwrap(api.api.tasks({ id: t.id }).approve.post({ action: "APPROVE" }) as any),
-                                    `${childDisplayName(t)} disetujui.`
+                                    `${childDisplayName(t)} disetujui.`,
+                                    true
                                   )
                                 }
                               >
@@ -517,7 +511,8 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
                               onClick={() =>
                                 act(
                                   () => unwrap(api.api.tasks({ id: t().id }).approve.post({ action: "APPROVE" }) as any),
-                                  `${childDisplayName(t())} disetujui.`
+                                  `${childDisplayName(t())} disetujui.`,
+                                  true
                                 )
                               }
                             >
@@ -531,7 +526,8 @@ export default function BidanView(props: { user: PublicUser; onLogout: () => voi
                               onClick={() =>
                                 act(
                                   () => unwrap(api.api.tasks({ id: t().id }).approve.post({ action: "APPROVE" }) as any),
-                                  `${childDisplayName(t())} diaktifkan kembali.`
+                                  `${childDisplayName(t())} diaktifkan kembali.`,
+                                  true
                                 )
                               }
                             >

@@ -19,7 +19,7 @@ const BIDAN_STEPS: Step[] = [
   {
     tag: "Halaman 1 dari 3",
     title: "Cek siapa yang terlewat",
-    desc: "Buka Perlu Kunjungan untuk melihat ibu dan balita yang absen timbang, BB tidak naik, atau imunisasi tertinggal.",
+    desc: "Buka Perlu Kunjungan untuk melihat ibu dan balita yang absen timbang, BB tidak naik, atau imunisasi tertinggal. Setujui atau tunda kunjungan satu per satu per anak — gunakan filter Menunggu untuk melihat siapa saja yang belum disetujui.",
     img: mascotCharming,
     preview: [
       { label: "Ibu Lestari · Absen 2 bln", tone: "amber" },
@@ -41,7 +41,7 @@ const BIDAN_STEPS: Step[] = [
   {
     tag: "Halaman 3 dari 3",
     title: "Kirim tugas & putuskan rujukan",
-    desc: "Kader hanya menerima daftar yang sudah Anda setujui. Penanda BGM dan tanda bahaya selalu menunggu keputusan Anda.",
+    desc: "Kader hanya menerima daftar yang sudah Anda setujui — tidak ada yang terkirim sebelum Anda menyetujui. Setelah dikirim, kader menerima tugas dan ibu menerima WhatsApp dari nomor posyandu (Baileys), dan ibu dapat membalas via WhatsApp bila perlu. Penanda BGM dan tanda bahaya selalu menunggu keputusan Anda.",
     img: mascotExcited,
     preview: [
       { label: "Kirim ke Kader", tone: "emerald" },

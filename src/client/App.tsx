@@ -1,12 +1,24 @@
-import { createSignal, onMount, Show } from "solid-js";
+import { createSignal, ErrorBoundary, onMount, Show } from "solid-js";
 import { api, unwrap } from "./api";
 import type { PublicUser } from "../shared/types";
 import BidanView from "./views/BidanView";
 import KaderView from "./views/KaderView";
+import LandingView from "./views/LandingView";
+import LoadingOverlay from "./components/LoadingOverlay";
+import ErrorPage from "./components/ErrorPage";
+import EarlyAccessModal from "./components/EarlyAccessModal";
+import MaintenancePage from "./components/MaintenancePage";
 import mascotHello from "./assets/mascot-hello.png";
 import mascotAngry from "./assets/mascot-angry.png";
 
 export default function App() {
+  const initialMaintenance =
+    import.meta.env.VITE_MAINTENANCE === "true" ||
+    new URLSearchParams(window.location.search).get("maintenance") === "1";
+
+  const [maintenanceMode, setMaintenanceMode] = createSignal(initialMaintenance);
+  const [showLogin, setShowLogin] = createSignal(false);
+  const [earlyAccessOpen, setEarlyAccessOpen] = createSignal(false);
   const [user, setUser] = createSignal<PublicUser | null>(null);
   const [checking, setChecking] = createSignal(true);
   const [username, setUsername] = createSignal("");
@@ -40,6 +52,7 @@ export default function App() {
       /* abaikan */
     }
     setUser(null);
+    setShowLogin(false);
   }
 
   onMount(async () => {
@@ -55,76 +68,132 @@ export default function App() {
 
   return (
     <div>
-      <Show when={!checking()} fallback={<div class="main-area muted">Memuat…</div>}>
-        <Show
-          when={user()}
-          fallback={
-            <main class="login-wrap">
-              <section class="login-box">
-                <div class="login-mascot-wrap">
-                  <img src={mascotHello} alt="Maskot Melati SigapBalita melambai" class="mascot-img" width="112" height="112" />
-                </div>
-                <h1>SigapBalita</h1>
-                <p class="login-sub">Posyandu Melati · Kunjungan Rumah</p>
+      <Show
+        when={!maintenanceMode()}
+        fallback={
+          <MaintenancePage
+            onBackHome={() => {
+              setMaintenanceMode(false);
+              if (window.location.search.includes("maintenance=1")) {
+                const url = new URL(window.location.href);
+                url.searchParams.delete("maintenance");
+                window.history.replaceState({}, "", url.toString());
+              }
+            }}
+          />
+        }
+      >
+        <LoadingOverlay
+          show={checking() || busy()}
+          message={busy() && !checking() ? "Sebentar ya, lagi masuk…" : undefined}
+        />
+        <Show when={!checking()} fallback={<div class="main-area" aria-hidden="true" />}>
+          <Show
+            when={user()}
+            fallback={
+              <Show
+                when={showLogin()}
+                fallback={
+                  <>
+                    <LandingView onTryDemo={() => setEarlyAccessOpen(true)} />
+                    <EarlyAccessModal
+                      open={earlyAccessOpen()}
+                      onClose={() => setEarlyAccessOpen(false)}
+                      onContinue={() => {
+                        setEarlyAccessOpen(false);
+                        setShowLogin(true);
+                        window.scrollTo({ top: 0, behavior: "instant" });
+                      }}
+                    />
+                  </>
+                }
+              >
+                <main class="login-wrap">
+                  <section class="login-box">
+                    <div class="login-mascot-wrap">
+                      <img src={mascotHello} alt="Maskot Melati SigapBalita melambai" class="mascot-img" width="112" height="112" />
+                    </div>
+                    <h1>SigapBalita</h1>
+                    <p class="login-sub">Posyandu Melati · Kunjungan Rumah</p>
 
-                <div class="field">
-                  <label for="login-user">Username</label>
-                  <input
-                    id="login-user"
-                    type="text"
-                    placeholder="bidan / kader1 / kader2"
-                    value={username()}
-                    onInput={(e) => setUsername(e.currentTarget.value)}
+                    <div class="field">
+                      <label for="login-user">Username</label>
+                      <input
+                        id="login-user"
+                        type="text"
+                        placeholder="bidan / kader1 / kader2"
+                        value={username()}
+                        onInput={(e) => setUsername(e.currentTarget.value)}
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label for="login-pass">Kata sandi</label>
+                      <input
+                        id="login-pass"
+                        type="password"
+                        placeholder="demo1234"
+                        value={password()}
+                        onInput={(e) => setPassword(e.currentTarget.value)}
+                        onKeyDown={(e) => e.key === "Enter" && login()}
+                      />
+                    </div>
+
+                    <Show when={error()}>
+                      <div class="alert alert-err">
+                        <img src={mascotAngry} alt="" class="alert-mascot" width="38" height="38" />
+                        <span>{error()}</span>
+                      </div>
+                    </Show>
+
+                    <button class="btn btn-lg" disabled={busy()} onClick={() => login()}>
+                      {busy() ? "Memproses…" : "Masuk"}
+                    </button>
+
+                    <div class="demo-divider">masuk cepat demo</div>
+
+                    <div class="demo-row">
+                      <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("bidan")}>
+                        Bidan
+                      </button>
+                      <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("kader1")}>
+                        Kader Sari
+                      </button>
+                      <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("kader2")}>
+                        Kader Budi
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="login-back-link"
+                      onClick={() => setShowLogin(false)}
+                    >
+                      ← Kembali ke Beranda
+                    </button>
+                  </section>
+                </main>
+              </Show>
+            }
+          >
+            {(u) => (
+              <ErrorBoundary
+                fallback={(err) => (
+                  <ErrorPage
+                    detail={err?.message ?? String(err)}
+                    onRetry={() => window.location.reload()}
+                    retryLabel="Muat Ulang"
                   />
-                </div>
-
-                <div class="field">
-                  <label for="login-pass">Kata sandi</label>
-                  <input
-                    id="login-pass"
-                    type="password"
-                    placeholder="demo1234"
-                    value={password()}
-                    onInput={(e) => setPassword(e.currentTarget.value)}
-                    onKeyDown={(e) => e.key === "Enter" && login()}
-                  />
-                </div>
-
-                <Show when={error()}>
-                  <div class="alert alert-err">
-                    <img src={mascotAngry} alt="" class="alert-mascot" width="38" height="38" />
-                    <span>{error()}</span>
-                  </div>
-                </Show>
-
-                <button class="btn btn-lg" disabled={busy()} onClick={() => login()}>
-                  {busy() ? "Memproses…" : "Masuk"}
-                </button>
-
-                <div class="demo-divider">masuk cepat demo</div>
-
-                <div class="demo-row">
-                  <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("bidan")}>
-                    Bidan
-                  </button>
-                  <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("kader1")}>
-                    Kader Sari
-                  </button>
-                  <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("kader2")}>
-                    Kader Budi
-                  </button>
-                </div>
-              </section>
-            </main>
-          }
-        >
-          {(u) =>
-            u().role === "BIDAN" ? (
-              <BidanView user={u()} onLogout={logout} />
-            ) : (
-              <KaderView user={u()} onLogout={logout} />
-            )
-          }
+                )}
+              >
+                {u().role === "BIDAN" ? (
+                  <BidanView user={u()} onLogout={logout} />
+                ) : (
+                  <KaderView user={u()} onLogout={logout} />
+                )}
+              </ErrorBoundary>
+            )}
+          </Show>
         </Show>
       </Show>
     </div>
