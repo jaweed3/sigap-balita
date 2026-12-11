@@ -572,7 +572,7 @@ export function listTaskOutcomes(cycleId: string): any[] {
     .query(
       `
     SELECT t.id AS task_id, t.status, t.priority_score, t.reason_flags,
-           c.child_name, c.mother_name, c.rt_rw, c.date_of_birth,
+           c.child_name, c.child_alias, c.sex, c.mother_name, c.rt_rw, c.date_of_birth,
            o.outcome_code, o.notes, o.reported_at,
            u.display_name AS kader_label
     FROM visit_outcomes o

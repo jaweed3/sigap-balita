@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onCleanup, Show } from "solid-js";
 import BabyAvatar from "../../components/BabyAvatar";
 import {
   ageLabel,
@@ -23,6 +23,17 @@ export default function KaderWilayahPage(props: Props) {
 
   const run = (page: number) =>
     props.onSearch({ q: q() || undefined, rt: rt(), status: status(), page });
+
+  // Pencarian live seperti halaman lain (issue #9): mengetik memfilter
+  // setelah debounce singkat; Enter/tombol Tampilkan tetap memicu langsung.
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  const scheduleRun = () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => run(1), 350);
+  };
+  onCleanup(() => {
+    if (searchTimer) clearTimeout(searchTimer);
+  });
   const children = () => props.data?.children ?? [];
   const pagination = () => props.data?.pagination;
 
@@ -49,7 +60,10 @@ export default function KaderWilayahPage(props: Props) {
             type="search"
             placeholder="Cari nama ibu / anak…"
             value={q()}
-            onInput={(e) => setQ(e.currentTarget.value)}
+            onInput={(e) => {
+              setQ(e.currentTarget.value);
+              scheduleRun();
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") run(1);
             }}
@@ -58,6 +72,7 @@ export default function KaderWilayahPage(props: Props) {
             value={rt()}
             onChange={(e) => {
               setRt(e.currentTarget.value);
+              run(1);
             }}
             aria-label="Filter RT"
           >
@@ -68,11 +83,12 @@ export default function KaderWilayahPage(props: Props) {
           </select>
           <select
             value={status()}
-            onChange={(e) =>
+            onChange={(e) => {
               setStatus(
                 e.currentTarget.value as KaderChildrenQueryParams["status"],
-              )
-            }
+              );
+              run(1);
+            }}
             aria-label="Filter status perhatian"
           >
             <option value="all">Semua</option>

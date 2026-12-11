@@ -30,6 +30,11 @@ FIRST = ["Aisyah","Bima","Citra","Damar","Eka","Fajar","Gita","Hafar","Intan","J
          "Vina","Wahyu","Yoga","Zahra","Arka","Bella","Candra","Dewi","Erlangga","Fitri",
          "Galih","Hana","Ilham","Jihan","Kevin","Laila","Maulana","Nayla","Rizky","Sinta",
          "Revan","Alya","Daffa","Keisha","Rafi","Nara","Elang","Aira"]
+# Jenis kelamin mengikuti nama (issue #10): sebelumnya diundi acak sehingga
+# nama anak laki-laki bisa tercatat "P" (avatar perempuan) dan sebaliknya.
+FEMALE_FIRST = {"Aisyah","Citra","Eka","Gita","Intan","Kirana","Laras","Nadia","Putri",
+                "Salsabila","Uma","Vina","Zahra","Bella","Dewi","Fitri","Hana","Jihan",
+                "Laila","Nayla","Sinta","Alya","Keisha","Aira"}
 LAST_INIT = ["A","B","C","D","F","H","K","M","N","P","R","S","W"]
 MOTHERS = ["Sari","Rina","Dewi","Fitri","Ani","Maya","Lestari","Ratna","Diah","Wulandari",
            "Sri","Endang","Yuni","Tuti","Agus","Bambang","Joko","Hadi","Rudi","Seno"]
@@ -65,7 +70,8 @@ for i in range(48):
         born += timedelta(days=rng.randrange(0, 28))
         if born > date(2026, 5, 31):
             born = date(2026, 5, 31) - timedelta(days=rng.randrange(0, 60))
-    sex = rng.choice(["L", "P"])
+    sex = rng.choice(["L", "P"])  # konsumsi RNG dipertahankan agar urutan acak lain tidak bergeser
+    sex = "P" if FIRST[i] in FEMALE_FIRST else "L"
     alias = f"BAL-{i+1:03d}"
     rt = "RT 01/RW 05" if i < 24 else "RT 02/RW 05"
     children.append({
