@@ -122,6 +122,9 @@ export function wideRegisterToTidy(text: string): WideRegisterTables {
       birth_weight_kg: row.birth_weight_kg ?? "",
       posyandu_status: "ACTIVE",
     });
+    // Baris tanpa alias tidak bisa menautkan timbang/imunisasi ke anak
+    // mana pun — verdict-nya cukup di baris anaknya sendiri.
+    if (!alias) continue;
     for (const per of months) {
       const key = per.replace("-", "_");
       const weight = (row[`bb_${key}`] ?? "").trim();

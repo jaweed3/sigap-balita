@@ -51,6 +51,18 @@ describe("wideRegisterToTidy", () => {
     expect(tidy.childrenCsv).toContain("BAL-001");
   });
 
+  test("baris tanpa alias tidak mengekspansi timbang/imunisasi yatim", () => {
+    const csv = [
+      HEADER,
+      ",Tanpa Nama,2025-01-01,L,Ibu,RT 01/RW 05,9.9,80,,9.9",
+    ].join("\n");
+    const tidy = wideRegisterToTidy(csv);
+    // Baris anaknya tetap terkirim untuk divalidasi (alias kosong),
+    // tetapi tidak ada baris timbang/imunisasi yatim bersamanya.
+    expect(tidy.measurementsCsv.trim().split("\n")).toHaveLength(1);
+    expect(tidy.immunizationsCsv.trim().split("\n")).toHaveLength(1);
+  });
+
   test("header tanpa child_alias / tanpa kolom bb_ ditolak dengan pesan template", () => {
     expect(() => wideRegisterToTidy("nama,tgl\nAisyah,2025-01-01")).toThrow(
       /child_alias/,
