@@ -97,8 +97,13 @@
 .btn-sm {
   padding: 7px 14px;
   font-size: 13px;
-  border-radius: 9px;
+  border-radius: 10px;
   min-height: 34px;
+}
+.btn:focus-visible,
+a.btn:focus-visible {
+  outline: 2px solid var(--emerald-border);
+  outline-offset: 2px;
 }
 .btn-lg {
   width: 100%;
@@ -117,20 +122,68 @@
   color: var(--ink-soft);
   margin-bottom: 6px;
 }
+/* Satu metrik untuk semua kontrol formulir — jangan duplikasi per halaman.
+   Lebar penuh berlaku di konteks formulir; toolbar fleksibel tetap mengatur
+   lebarnya sendiri (flex-basis menang atas width). */
 input[type="text"],
 input[type="password"],
-textarea {
-  width: 100%;
+input[type="search"],
+input[type="tel"],
+input[type="date"],
+input[type="number"],
+input[type="file"],
+select,
+textarea,
+.add-input {
   padding: 11px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--surface);
   font-size: 14.5px;
 }
+input[type="text"],
+input[type="password"],
+input[type="search"],
+input[type="tel"],
+input[type="date"],
+input[type="number"],
+input[type="file"],
+textarea,
+.add-input,
+.field select {
+  width: 100%;
+}
+select {
+  cursor: pointer;
+}
 input:focus,
-textarea:focus {
+select:focus,
+textarea:focus,
+.add-input:focus {
   outline: 2px solid var(--emerald-border);
   border-color: var(--emerald);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+input[type="file"]::file-selector-button {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  margin-right: 10px;
+  cursor: pointer;
 }
 textarea {
   min-height: 82px;

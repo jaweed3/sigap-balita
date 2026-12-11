@@ -51,19 +51,11 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
+/* Metrik kontrol mengikuti aturan global di controls.css — di sini hanya layout. */
 .search-input {
   flex: 1;
   min-width: 240px;
   max-width: 380px;
-  padding: 11px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 11px;
-  background: var(--surface);
-  font-size: 14.5px;
-}
-.search-input:focus {
-  outline: 2px solid var(--emerald-border);
-  border-color: var(--emerald);
 }
 
 .filter-row {

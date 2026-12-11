@@ -122,16 +122,14 @@
 .imm-row .chip {
   margin-left: auto;
 }
-.imm-select {
-  font: inherit;
+/* Varian ringkas untuk baris tabel — metrik dasar tetap dari aturan global controls.css. */
+select.imm-select {
   font-size: 13px;
   font-weight: 600;
   padding: 7px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--surface);
+  border-radius: 10px;
   min-height: 36px;
-  cursor: pointer;
+  width: auto;
 }
 .imm-select:disabled {
   opacity: 0.5;
@@ -179,21 +177,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 0 14px;
 }
-/* Input tel/date/select belum tercakup aturan global di controls.css. */
-.add-input {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 14.5px;
-  font-family: inherit;
-  color: inherit;
-}
-.add-input:focus {
-  outline: 2px solid var(--emerald-border);
-  border-color: var(--emerald);
-}
+/* .add-input kini bagian aturan kontrol global di controls.css (termasuk tel/date/select). */
 @media (max-width: 540px) {
   .add-form-grid {
     grid-template-columns: 1fr;
