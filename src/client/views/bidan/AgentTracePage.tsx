@@ -1,10 +1,9 @@
-import { createSignal, For, Show } from "solid-js";
-import { api, unwrap } from "../../api";
+import { createSignal, For, onMount, Show } from "solid-js";
+import { api, bidanApi, unwrap, type ImportRunDetail } from "../../api";
 import { IconAgent, IconBot, FlagIcon, ToolIcon } from "../../components/Icons";
 import mascotCalm from "../../assets/mascot-calm.webp"; // tenang — tidak ada alasan terdeteksi
 import { parseJson, TOOL_NAME_LABEL } from "../../lib/format";
 import AgentBriefPanel from "./AgentBriefPanel";
-import ImportPanel from "./ImportPanel";
 import type { ActFn, AgentBrief } from "./types";
 
 /** Warna node flow agen: approval menunggu bidan (amber), orkestrasi LLM (violet), sisanya emerald. */
@@ -22,7 +21,75 @@ interface AgentTracePageProps {
   act: ActFn;
 }
 
-/** Halaman Jejak Agen: rumah semua urusan agen — ringkasan siklus, alur tool, catatan agen, alasan flag, SKDN. */
+/**
+ * Baris status singkat data impor di halaman ini. Urusan impor SENGAJA
+ * di halaman Impor Data terpisah — di sini hanya status terakhirnya,
+ * supaya bidan melihat prasyarat pindaian tanpa mencampur dua urusan.
+ * `undefined` = belum dimuat (strip tidak tampil dulu).
+ */
+function ImportStatusStrip() {
+  const [detail, setDetail] = createSignal<ImportRunDetail | null | undefined>(
+    undefined,
+  );
+  onMount(async () => {
+    try {
+      setDetail((await bidanApi.latestImport()).importRun);
+    } catch {
+      setDetail(null);
+    }
+  });
+  const run = () => detail()?.importRun;
+  const confirmed = () =>
+    run()?.status === "CONFIRMED" || run()?.status === "IMPORTED";
+  return (
+    <Show when={detail() !== undefined}>
+      <div
+        class="panel"
+        style={{
+          display: "flex",
+          "align-items": "center",
+          gap: "12px",
+          "flex-wrap": "wrap",
+        }}
+      >
+        <div style={{ flex: "1", "min-width": "220px" }}>
+          <strong>Data yang dipindai</strong>
+          <div class="small muted">
+            <Show
+              when={run()}
+              fallback="Belum ada data impor — unggah data register dulu sebelum agen bisa memindai."
+            >
+              {(r) => (
+                <>
+                  Impor periode <span class="num">{r().period_label}</span>{" "}
+                  {confirmed()
+                    ? "sudah dikonfirmasi dan siap dipindai."
+                    : "belum dikonfirmasi — agen tidak akan berjalan sampai Bidan menekan Konfirmasi impor."}
+                </>
+              )}
+            </Show>
+          </div>
+        </div>
+        <span
+          class={`chip ${
+            !run() ? "chip-grey" : confirmed() ? "chip-teal" : "chip-amber"
+          }`}
+        >
+          {!run()
+            ? "Belum ada data"
+            : confirmed()
+              ? "Terkonfirmasi"
+              : "Menunggu konfirmasi"}
+        </span>
+        <a class="btn btn-outline btn-sm" href="#/import">
+          Buka Impor Data
+        </a>
+      </div>
+    </Show>
+  );
+}
+
+/** Halaman Pindaian Agen: ringkasan siklus paling atas, alur berbahasa polos, alasan flag, SKDN. Impor data tinggal di halamannya sendiri. */
 export default function AgentTracePage(props: AgentTracePageProps) {
   const data = () => props.data;
   const busy = () => props.busy;
@@ -31,7 +98,13 @@ export default function AgentTracePage(props: AgentTracePageProps) {
 
   return (
     <>
-      <ImportPanel act={act} />
+      <p class="small muted" style={{ "margin-top": 0 }}>
+        Agen memindai data impor terakhir, lalu menyusun daftar anak yang perlu
+        dikunjungi. Hasilnya selalu menunggu persetujuan Bidan per anak di
+        halaman Perlu Kunjungan — agen tidak mengirim pesan apa pun sendiri.
+      </p>
+
+      <ImportStatusStrip />
 
       <Show when={data().agent_brief}>
         {(brief) => <AgentBriefPanel brief={brief() as AgentBrief} />}
@@ -55,9 +128,10 @@ export default function AgentTracePage(props: AgentTracePageProps) {
             </span>
             <div>
               <strong>Alur kerja agen</strong>
-              <div class="small muted num">
-                {data().cycle.period_label} · {(data().toolCalls ?? []).length}{" "}
-                langkah tool
+              <div class="small muted">
+                <span class="num">{data().cycle.period_label}</span> ·{" "}
+                {(data().toolCalls ?? []).length} langkah — dari data masuk
+                sampai daftar menunggu persetujuan Bidan
               </div>
             </div>
           </div>
@@ -66,13 +140,13 @@ export default function AgentTracePage(props: AgentTracePageProps) {
               class="chip chip-teal"
               title={
                 data().agentRun?.mode === "DETERMINISTIC_FALLBACK"
-                  ? "Aturan kode yang tetap dan bisa diaudit — hasil yang sama untuk data yang sama"
-                  : "Model bahasa yang memanggil tool domain"
+                  ? "Hasil dari aturan tetap — data yang sama menghasilkan daftar yang sama"
+                  : "Dibantu AI untuk membaca data — daftarnya tetap dari hitungan aturan dan tetap menunggu persetujuan Bidan"
               }
             >
               {data().agentRun?.mode === "DETERMINISTIC_FALLBACK"
-                ? "Mode deterministik"
-                : "Mode LLM"}
+                ? "Aturan tetap"
+                : "Dibantu AI"}
             </span>
             <button
               type="button"
@@ -91,7 +165,7 @@ export default function AgentTracePage(props: AgentTracePageProps) {
                 )
               }
             >
-              <IconAgent /> Jalankan ulang
+              <IconAgent /> Pindai ulang
             </button>
           </div>
         </div>
@@ -127,8 +201,7 @@ export default function AgentTracePage(props: AgentTracePageProps) {
                             TOOL_NAME_LABEL[tc.tool_name] ??
                             tc.tool_name}
                         </strong>
-                        <span class="agent-tool-name">{tc.tool_name}()</span>
-                        <span class="small muted num">#{i() + 1}</span>
+                        <span class="small muted num">Langkah {i() + 1}</span>
                       </div>
                       <Show when={tc.step?.description}>
                         <div
@@ -211,7 +284,7 @@ export default function AgentTracePage(props: AgentTracePageProps) {
 
       <div class="split-2">
         <div class="panel">
-          <h2>Kenapa anak masuk daftar</h2>
+          <h2>Kenapa anak masuk daftar kunjungan</h2>
           <Show
             when={(data().flag_breakdown ?? []).length > 0}
             fallback={
@@ -313,15 +386,6 @@ export default function AgentTracePage(props: AgentTracePageProps) {
               </div>
             )}
           </Show>
-          <div class="small muted num" style={{ "margin-top": "12px" }}>
-            {data().agentRun?.mode === "DETERMINISTIC_FALLBACK"
-              ? "deterministik"
-              : "LLM"}
-            <Show when={data().agentRun?.model}>
-              {" "}
-              · {data().agentRun.model}
-            </Show>
-          </div>
         </div>
       </div>
     </>

@@ -1,0 +1,45 @@
+import ImportPanel from "./ImportPanel";
+import type { ActFn } from "./types";
+
+/**
+ * Halaman Impor Data (Tahap 1) — SENGAJA terpisah dari Pindaian Agen:
+ * impor adalah pekerjaan memasukkan data, pindaian adalah pekerjaan
+ * agen atas data yang sudah terkonfirmasi. Satu halaman per urusan
+ * supaya bidan non-teknis tidak mencampur keduanya.
+ */
+export default function ImportPage(props: { act: ActFn }) {
+  return (
+    <>
+      <div class="panel">
+        <h2>Cara data masuk ke aplikasi</h2>
+        <ol
+          class="small"
+          style={{
+            margin: "0 0 10px",
+            "padding-left": "20px",
+            display: "grid",
+            gap: "4px",
+          }}
+        >
+          <li>
+            Unggah tiga file ekspor bulan berjalan (data anak, penimbangan,
+            imunisasi) untuk satu periode.
+          </li>
+          <li>
+            Periksa laporan di bawah: berapa baris diterima dan ditolak, beserta
+            alasannya per baris.
+          </li>
+          <li>
+            Tekan <b>Konfirmasi impor</b>. Setelah itu agen boleh memindai data
+            ini di halaman Pindaian Agen.
+          </li>
+        </ol>
+        <p class="small muted" style={{ margin: 0 }}>
+          Mengunggah file yang sama dua kali tidak menggandakan data — baris
+          yang sudah ada ditandai sebagai duplikat di laporan.
+        </p>
+      </div>
+      <ImportPanel act={props.act} />
+    </>
+  );
+}

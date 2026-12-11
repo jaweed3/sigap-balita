@@ -43,7 +43,7 @@ interface VisitsPageProps {
  * Halaman Perlu Kunjungan: SATU pekerjaan — menyetujui/menunda antrean.
  * Search + filter pills satu baris, lalu daftar tugas (sudah terurut skor
  * prioritas dari server; tiga teratas berstatus Menunggu diberi aksen).
- * Semua urusan agen tinggal di Jejak Agen — halaman ini tidak memuat
+ * Semua urusan agen tinggal di Pindaian Agen — halaman ini tidak memuat
  * ringkasan agen, tidak menjalankan agen, tidak menghitung prioritas.
  */
 export default function VisitsPage(props: VisitsPageProps) {

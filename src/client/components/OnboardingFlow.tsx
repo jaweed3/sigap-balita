@@ -41,7 +41,7 @@ const BIDAN_STEPS: Step[] = [
   {
     tag: "Bisa bantu apa? · 4 dari 6",
     title: "3 · Merangkum siklus untukmu",
-    desc: "Di atas antrean ada ringkasanku: berapa anak terflag dibanding bulan lalu, tiga prioritas paling mendesak, dan RT mana yang cakupan timbangnya turun. Semua langkahku tercatat per tool dan bisa kamu audit kapan saja di Jejak Agen.",
+    desc: "Di atas antrean ada ringkasanku: berapa anak terflag dibanding bulan lalu, tiga prioritas paling mendesak, dan RT mana yang cakupan timbangnya turun. Semua langkahku tercatat dan bisa Bidan periksa kembali kapan saja di Pindaian Agen.",
     img: mascotWonder,
   },
   {

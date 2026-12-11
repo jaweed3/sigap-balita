@@ -203,9 +203,9 @@ export const SKDN_SLIDES: HelpSlide[] = [
           when={props.role === "KADER"}
           fallback={
             <Note>
-              Di aplikasi: S/K/D/N tampil di panel SKDN <b>Jejak Agen</b>, D/S
-              di <b>Ringkasan siklus ini</b>. SKDN konteksnya bidan — keputusan
-              per anak tetap di Perlu Kunjungan.
+              Di aplikasi: S/K/D/N tampil di panel SKDN <b>Pindaian Agen</b>,
+              D/S di <b>Ringkasan siklus ini</b>. SKDN konteksnya bidan —
+              keputusan per anak tetap di Perlu Kunjungan.
             </Note>
           }
         >

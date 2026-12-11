@@ -9,6 +9,7 @@ import {
   IconAgent,
   IconEval,
   IconHelp,
+  IconImport,
   IconMothers,
   IconReferral,
   IconSettings,
@@ -21,6 +22,7 @@ import HelpPage from "./panduan/HelpPage";
 import IbuMonitorView from "./IbuMonitorView";
 import VaksinView from "./VaksinView";
 import AgentTracePage from "./bidan/AgentTracePage";
+import ImportPage from "./bidan/ImportPage";
 import EvalPage from "./bidan/EvalPage";
 import ReferralsSection from "./bidan/ReferralsSection";
 import SettingsPage from "./bidan/SettingsPage";
@@ -133,9 +135,10 @@ export default function BidanView(props: {
       icon: <IconEval />,
       badge: messages().length,
     },
+    { id: "import", label: "Impor Data", icon: <IconImport /> },
     {
       id: "agent",
-      label: "Jejak Agen",
+      label: "Pindaian Agen",
       icon: <IconAgent />,
       badge: counts().pending,
       warn: counts().pending > 0,
@@ -306,7 +309,12 @@ export default function BidanView(props: {
                   />
                 </Show>
 
-                {/* PAGE 4: JEJAK AGEN — langkah agen diterjemahkan backend (domain/agentTrace.ts) */}
+                {/* Halaman IMPOR DATA — terpisah dari pindaian agen (satu urusan per halaman) */}
+                <Show when={page() === "import"}>
+                  <ImportPage act={act} />
+                </Show>
+
+                {/* PAGE 4: PINDAIAN AGEN — ringkasan di atas, langkah diterjemahkan backend (domain/agentTrace.ts) */}
                 <Show when={page() === "agent"}>
                   <AgentTracePage data={d()} busy={busy()} act={act} />
                 </Show>

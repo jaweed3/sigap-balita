@@ -41,7 +41,8 @@ describe("pageTitleFor", () => {
   });
 
   test("tab lain tidak terpengaruh periode", () => {
-    expect(pageTitleFor("agent", "Desember 2026")).toBe("Jejak Agen");
+    expect(pageTitleFor("agent", "Desember 2026")).toBe("Pindaian Agen");
+    expect(pageTitleFor("import")).toBe("Impor Data");
     expect(pageTitleFor("ibu")).toBe("Data Ibu & Balita");
   });
 });

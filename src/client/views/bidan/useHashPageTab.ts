@@ -7,6 +7,7 @@ const PAGE_TABS: PageTab[] = [
   "vaksin",
   "referrals",
   "eval",
+  "import",
   "agent",
   "settings",
   "panduan",

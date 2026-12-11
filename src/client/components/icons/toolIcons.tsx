@@ -1,4 +1,4 @@
-/** Ikon berukuran fleksibel per tool agen & per kode pindaian (flow Jejak Agen + chip alasan). */
+/** Ikon berukuran fleksibel per tool agen & per kode pindaian (flow Pindaian Agen + chip alasan). */
 import { IconAgent, IconVaccine } from "./navIcons";
 
 const svgProps = (size = 18) => ({
@@ -182,7 +182,7 @@ export function IconBaby(props?: { size?: number }) {
   );
 }
 
-/** Ikon per nama tool agen — dipakai node flow Jejak Agen. */
+/** Ikon per nama tool agen — dipakai node flow Pindaian Agen. */
 export function ToolIcon(props: { name: string; size?: number }) {
   switch (props.name) {
     case "import_source_exports":

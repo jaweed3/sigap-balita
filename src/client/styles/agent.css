@@ -51,7 +51,7 @@
   padding: 2px 7px;
 }
 
-/* Strip catatan agen — hanya dipakai halaman Jejak Agen */
+/* Strip catatan agen — hanya dipakai halaman Pindaian Agen */
 .agent-strip {
   display: flex;
   align-items: center;
@@ -112,7 +112,7 @@
   border-radius: 999px;
 }
 
-/* Panel ringkasan siklus di halaman Jejak Agen (AgentBriefPanel) */
+/* Panel ringkasan siklus di halaman Pindaian Agen (AgentBriefPanel) */
 .brief-panel {
   margin-bottom: 18px;
 }

@@ -7,6 +7,7 @@ export type PageTab =
   | "vaksin"
   | "referrals"
   | "eval"
+  | "import"
   | "agent"
   | "settings"
   | "panduan";
@@ -36,7 +37,7 @@ export interface SkdnSummary {
 }
 
 /**
- * Ringkasan eksekutif agen untuk panel di halaman Jejak Agen — before–after
+ * Ringkasan eksekutif agen untuk panel di halaman Pindaian Agen — before–after
  * siklus, penurunan cakupan per RT, dan beban kader per RT. Antrean
  * Perlu Kunjungan TIDAK memakai ini: prioritasnya tercermin langsung dari
  * urutan daftar tugas (server mengurutkan priority_score DESC).

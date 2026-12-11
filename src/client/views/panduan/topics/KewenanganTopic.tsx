@@ -16,7 +16,7 @@ export const KEWENANGAN_SLIDES: HelpSlide[] = [
         <ul class="help-list">
           <li>
             <b>Agen (sistem):</b> memindai, mengurutkan prioritas, menyusun
-            brief dan draf. Setiap langkah tercatat di Jejak Agen.
+            brief dan draf. Setiap langkah tercatat di Pindaian Agen.
           </li>
           <li>
             <b>Bidan:</b> menyetujui, mengirim, memutuskan rujukan, memeriksa

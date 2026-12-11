@@ -15,7 +15,7 @@ function deltaPoints(
 /**
  * Panel "Ringkasan siklus ini" — rumahnya data agent_brief: before–after
  * siklus, penurunan cakupan per RT, dan beban kader per RT. Panel ini
- * tinggal di halaman Jejak Agen (bersama alur & catatan agen); halaman
+ * tinggal di halaman Pindaian Agen (bersama alur & catatan agen); halaman
  * Perlu Kunjungan tidak memakai data ini sama sekali.
  */
 export default function AgentBriefPanel(props: { brief: AgentBrief }) {
