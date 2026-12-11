@@ -1,4 +1,5 @@
 import { computeSKDN, scanMissingServices } from "./scan";
+import type { ResolvedScanConfig } from "./bidanSettings";
 import type {
   ChildInput,
   ImmunizationInput,
@@ -30,6 +31,8 @@ export interface AgentToolDataset {
   measurements: MeasurementInput[];
   immunizations: ImmunizationInput[];
   kaderAssignments?: KaderAssignmentInput[];
+  /** Aturan pindaian bidan (bobot + ambang) — dipakai scan kanonis agar run berikutnya mengikuti pengaturan terbaru. */
+  scanConfig?: ResolvedScanConfig;
 }
 
 export const AGENT_TOOL_NAMES = [
@@ -180,6 +183,8 @@ export function scanAll(ds: AgentToolDataset, period: string): ScanFlag[] {
     measurements: ds.measurements,
     immunizations: ds.immunizations,
     period,
+    weights: ds.scanConfig?.weights,
+    absentMonthsTrigger: ds.scanConfig?.absentMonthsTrigger,
   });
 }
 
@@ -336,9 +341,15 @@ export function getKaderWorkload(ds: AgentToolDataset) {
     if (!row.rt_rw_list.includes(a.rt_rw)) row.rt_rw_list.push(a.rt_rw);
     byKader.set(a.kader_user_id, row);
   }
-  return [...byKader.values()].sort((a, b) =>
-    a.rt_rw_list.join().localeCompare(b.rt_rw_list.join()),
-  );
+  return [...byKader.values()]
+    .map((row) => ({
+      ...row,
+      // Panduan beban mingguan dari pengaturan bidan — antrean tetap
+      // disetujui bidan per anak, kapasitas tidak memotong kandidat.
+      weekly_visit_capacity_per_kader:
+        ds.scanConfig?.weeklyVisitCapacityPerKader ?? null,
+    }))
+    .sort((a, b) => a.rt_rw_list.join().localeCompare(b.rt_rw_list.join()));
 }
 
 export const SAJI_CHECKLIST = [

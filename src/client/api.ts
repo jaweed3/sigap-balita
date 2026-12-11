@@ -62,8 +62,115 @@ async function typed<T>(
   return data as T;
 }
 
+/** Laporan impor Tahap 1 (unggah 3 CSV → laporan → konfirmasi bidan). */
+export interface ImportFileReport {
+  file: string;
+  accepted: number;
+  rejected: number;
+}
+
+export interface ImportRowError {
+  id: string;
+  source_file: string;
+  row_number: number;
+  error_code: string;
+  error_message: string;
+  resolution_status: string;
+  created_at: string;
+}
+
+export interface ImportRunDetail {
+  importRun: {
+    id: string;
+    period_label: string;
+    status: string;
+    accepted_count: number;
+    rejected_count: number;
+    confirmed_by: string | null;
+    confirmed_at: string | null;
+    created_at: string;
+    files: ImportFileReport[];
+  };
+  errors: ImportRowError[];
+}
+
+/** Pengaturan bidan Tahap 0 (aturan pindaian, template, penugasan kader). */
+export interface ScanWeights {
+  absentCurrent: number;
+  absentStreak: number;
+  weightNotUp: number;
+  immunizationMissed: number;
+  ageUnder12: number;
+}
+
+export interface BidanScanConfig {
+  absent_months_trigger: number;
+  weekly_visit_capacity_per_kader: number;
+  posyandu_schedule: string | null;
+  weights: ScanWeights;
+}
+
+export interface KaderAssignment {
+  id: string;
+  kader_user_id: string;
+  kader_label: string | null;
+  rt_rw: string;
+  dasawisma: string | null;
+}
+
+export interface BidanSettings {
+  scan_config: BidanScanConfig;
+  message_templates: { REMINDER_PARENT: string };
+  kader_assignments: KaderAssignment[];
+}
+
+export interface ScanConfigPatch {
+  absent_months_trigger?: number;
+  weekly_visit_capacity_per_kader?: number;
+  posyandu_schedule?: string | null;
+  weights?: Partial<ScanWeights>;
+}
+
 export const bidanApi = {
   summary: () => typed<BidanSummary>(api.api.summary.get()),
+  settings: () => typed<BidanSettings>(api.api.settings.get()),
+  updateScanConfig: (patch: ScanConfigPatch) =>
+    typed<BidanSettings>(api.api.settings["scan-config"].put(patch)),
+  updateMessageTemplate: (text: string) =>
+    typed<BidanSettings>(api.api.settings["message-template"].put({ text })),
+  updateKaderAssignment: (
+    id: string,
+    payload: { rt_rw: string; dasawisma: string | null },
+  ) => typed<BidanSettings>(api.api["kader-assignments"]({ id }).put(payload)),
+  latestImport: () =>
+    typed<{ importRun: ImportRunDetail | null }>(api.api.imports.latest.get()),
+  importDetail: (id: string) =>
+    typed<ImportRunDetail>(api.api.imports({ id }).get()),
+  confirmImport: (id: string) =>
+    typed<{ ok: boolean } & ImportRunDetail>(
+      api.api.imports({ id }).confirm.post(),
+    ),
+  // Unggah multipart langsung via fetch: treaty tidak meneruskan FormData
+  // file dengan mulus, dan respons error memakai bentuk yang sama.
+  uploadImport: async (form: FormData): Promise<ImportRunDetail> => {
+    const res = await fetch("/api/imports", {
+      method: "POST",
+      body: form,
+      credentials: "same-origin",
+    });
+    const data: unknown = await res.json().catch(() => null);
+    if (!res.ok) {
+      const message =
+        data &&
+        typeof data === "object" &&
+        "error" in data &&
+        typeof (data as { error?: unknown }).error === "string"
+          ? (data as { error: string }).error
+          : "Unggah impor gagal. Coba lagi.";
+      throw new Error(message);
+    }
+    return data as ImportRunDetail;
+  },
   evaluation: () => typed<BidanEvaluation>(api.api.evaluation.get()),
   dispatchCycle: (cycleId: string) =>
     typed<{

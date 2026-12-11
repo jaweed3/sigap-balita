@@ -66,6 +66,57 @@ describe("scanMissingServices", () => {
     expect(byAlias.get("D")?.needs_midwife_review).toBe(true);
   });
 
+  test("bobot bidan mengubah skor prioritas anak yang sama", () => {
+    const input = {
+      children: [child("A", "2023-01-08")],
+      measurements: [
+        meas("A", "2026-09", 9.5),
+        // Periode Sep–Nov harus ada di daftar periode agar streak A terhitung 2.
+        meas("B", "2026-09", 8.0),
+        meas("B", "2026-10", 8.1),
+        meas("B", "2026-11", 8.2),
+      ],
+      immunizations: [] as ImmunizationInput[],
+      period: "2026-11",
+    };
+    const bawaan = scanMissingServices(input).find(
+      (f) => f.child_alias === "A",
+    );
+    const diatur = scanMissingServices({
+      ...input,
+      weights: {
+        absentCurrent: 5,
+        absentStreak: 5,
+        weightNotUp: 25,
+        immunizationMissed: 25,
+        ageUnder12: 10,
+      },
+    }).find((f) => f.child_alias === "A");
+    expect(bawaan?.priority_score).toBe(50); // 20 absen + 30 beruntun
+    expect(diatur?.priority_score).toBe(10); // 5 + 5 dari pengaturan bidan
+  });
+
+  test("ambang absen 2 menahan flag anak yang baru absen sebulan", () => {
+    const input = {
+      children: [child("A", "2023-01-08"), child("B", "2025-01-09")],
+      measurements: [
+        meas("A", "2026-10", 9.5), // A absen hanya November
+        meas("B", "2026-11", 11.0),
+      ],
+      immunizations: [] as ImmunizationInput[],
+      period: "2026-11",
+    };
+    const bawaan = scanMissingServices(input);
+    expect(bawaan.find((f) => f.child_alias === "A")?.codes).toContain(
+      "ABSENT_CURRENT",
+    );
+    const diatur = scanMissingServices({
+      ...input,
+      absentMonthsTrigger: 2,
+    });
+    expect(diatur.find((f) => f.child_alias === "A")).toBeUndefined();
+  });
+
   test("bayi dengan satu penimbangan tidak ditandai tidak naik", () => {
     const flags = scanMissingServices({
       children: [child("NEW", "2026-10-20")],
@@ -89,5 +140,7 @@ describe("computeSKDN", () => {
       period: "2026-11",
     });
     expect(r).toMatchObject({ S: 3, K: 2, D: 2, N: 1 });
+    // D/S = 2/3, D/K = 2/2, N/D = 1/2 (persen, 1 desimal)
+    expect(r).toMatchObject({ dPerS: 66.7, dPerK: 100, nPerD: 50 });
   });
 });

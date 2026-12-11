@@ -8,6 +8,7 @@ import FeedbackPopup from "../components/FeedbackPopup";
 import {
   IconAgent,
   IconEval,
+  IconHelp,
   IconMothers,
   IconReferral,
   IconSettings,
@@ -16,6 +17,7 @@ import {
 } from "../components/Icons";
 import type { PublicUser } from "../../shared/types";
 import { useOnboarding } from "../lib/useOnboarding";
+import HelpPage from "./panduan/HelpPage";
 import IbuMonitorView from "./IbuMonitorView";
 import VaksinView from "./VaksinView";
 import AgentTracePage from "./bidan/AgentTracePage";
@@ -139,6 +141,12 @@ export default function BidanView(props: {
       warn: counts().pending > 0,
     },
     { id: "settings", label: "Pengaturan", icon: <IconSettings /> },
+    {
+      id: "panduan",
+      label: "Buka panduan",
+      icon: <IconHelp />,
+      section: "Panduan",
+    },
   ]);
 
   const filteredTasks = createMemo(() =>
@@ -177,7 +185,6 @@ export default function BidanView(props: {
           collapsed={sidebarCollapsed()}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onSelect={(id) => goToPage(id as PageTab)}
-          onHelp={reopenOnboarding}
           onLogout={props.onLogout}
         />
 
@@ -304,12 +311,19 @@ export default function BidanView(props: {
                   <AgentTracePage data={d()} busy={busy()} act={act} />
                 </Show>
 
+                {/* SECTION KHUSUS: PANDUAN — hub bantuan per topik (SKDN di urutan pertama) */}
+                <Show when={page() === "panduan"}>
+                  <HelpPage role="BIDAN" onReplayTour={reopenOnboarding} />
+                </Show>
+
                 {/* PAGE 5: PENGATURAN — koneksi WhatsApp (Baileys) + akun */}
                 <Show when={page() === "settings"}>
                   <SettingsPage
                     data={d()}
                     user={props.user}
                     onLogout={props.onLogout}
+                    act={act}
+                    busy={busy()}
                   />
                 </Show>
               </>

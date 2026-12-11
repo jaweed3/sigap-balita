@@ -1,0 +1,41 @@
+info:
+  name: Aturan pindaian bidan (scan-config)
+  type: http
+  seq: 22
+  tags:
+    - bidan
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/settings/scan-config"
+  params: []
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {
+        "absent_months_trigger": 1,
+        "weekly_visit_capacity_per_kader": 6,
+        "posyandu_schedule": "Sabtu pertama tiap bulan pukul 08.00-11.00",
+        "weights": {
+          "absentCurrent": 20,
+          "absentStreak": 30,
+          "weightNotUp": 25,
+          "immunizationMissed": 25,
+          "ageUnder12": 10
+        }
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Ubah ambang absen (1-6), kapasitas kader/minggu (1-50), jadwal hari buka,
+  dan bobot skor per alasan (0-100, digabung per key). Di luar rentang:
+  400. Perubahan berlaku pada run agen berikutnya dan tercatat di audit log
+  (SCAN_CONFIG_UPDATED). Baca nilai terkini: GET /api/settings.

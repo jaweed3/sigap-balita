@@ -107,6 +107,48 @@ export function listKaderAssignmentsByKader(
     .all(posyanduId, kaderId) as any[];
 }
 
+export interface KaderAssignmentRow {
+  id: string;
+  posyandu_id: string;
+  kader_user_id: string;
+  kader_label: string | null;
+  rt_rw: string;
+  dasawisma: string | null;
+}
+
+/** Penugasan kader ↔ RT untuk Pengaturan bidan, dengan label nama kader. */
+export function listKaderAssignmentsWithLabel(
+  posyanduId: string,
+): KaderAssignmentRow[] {
+  return db
+    .query(
+      `SELECT a.id, a.posyandu_id, a.kader_user_id, u.display_name AS kader_label, a.rt_rw, a.dasawisma
+       FROM kader_assignments a JOIN users u ON u.id = a.kader_user_id
+       WHERE a.posyandu_id = ? ORDER BY a.rt_rw, u.display_name`,
+    )
+    .all(posyanduId) as KaderAssignmentRow[];
+}
+
+export function getKaderAssignment(
+  id: string,
+  posyanduId: string,
+): KaderAssignmentRow | null {
+  return (
+    listKaderAssignmentsWithLabel(posyanduId).find((a) => a.id === id) ?? null
+  );
+}
+
+/** Ubah wilayah satu penugasan kader (pengaturan bidan). */
+export function updateKaderAssignment(
+  id: string,
+  posyanduId: string,
+  fields: { rt_rw: string; dasawisma: string | null },
+): void {
+  db.query(
+    `UPDATE kader_assignments SET rt_rw = ?, dasawisma = ? WHERE id = ? AND posyandu_id = ?`,
+  ).run(fields.rt_rw, fields.dasawisma, id, posyanduId);
+}
+
 export function listKaderAssignments(posyanduId: string): any[] {
   return db
     .query(

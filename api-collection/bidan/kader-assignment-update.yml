@@ -1,0 +1,35 @@
+info:
+  name: Ubah penugasan kader/RT
+  type: http
+  seq: 24
+  tags:
+    - bidan
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/kader-assignments/:id"
+  params:
+    - name: id
+      value: "{{kaderAssignmentId}}"
+      type: path
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {
+        "rt_rw": "RT 01/RW 05",
+        "dasawisma": "Melati 1"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Ubah wilayah RT/dasawisma satu penugasan kader (daftar + id dari
+  GET /api/settings). Run agen berikutnya menugaskan tugas per RT lewat
+  penugasan terbaru. Duplikat persis untuk kader yang sama: 409.

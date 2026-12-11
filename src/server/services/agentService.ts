@@ -21,6 +21,8 @@ import {
   setCycleAgentRun,
 } from "../repositories/cycles";
 import { listKaderAssignments } from "../repositories/users";
+import { findPosyandu } from "../repositories/posyandus";
+import { parseScanConfig } from "../domain/bidanSettings";
 import { audit } from "../repositories/audit";
 import { json } from "../infrastructure/db";
 
@@ -91,6 +93,11 @@ export function persistScanRun(
       output_summary: {
         flags: flags.length,
         summary,
+        // Aturan bidan yang dipakai run ini — jejak bahwa bobot/ambang
+        // terbaru memang yang menghasilkan antrean ini.
+        scan_config: parseScanConfig(
+          findPosyandu(input.posyanduId)?.scan_config,
+        ),
         ...(opts.narrative
           ? { agent_narrative: opts.narrative.slice(0, 2000) }
           : {}),
@@ -215,11 +222,16 @@ export class DeterministicAgentOrchestrator implements AgentOrchestrator {
       measurements,
       period: input.period,
     });
+    const scanConfig = parseScanConfig(
+      findPosyandu(input.posyanduId)?.scan_config,
+    );
     const flags = scanMissingServices({
       children,
       measurements,
       immunizations,
       period: input.period,
+      weights: scanConfig.weights,
+      absentMonthsTrigger: scanConfig.absentMonthsTrigger,
     });
 
     return persistScanRun(input, summary, flags, {

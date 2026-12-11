@@ -1,0 +1,31 @@
+info:
+  name: Template pengingat orang tua
+  type: http
+  seq: 23
+  tags:
+    - bidan
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/settings/message-template"
+  params: []
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {
+        "text": "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Anak Ibu belum tercatat ditimbang bulan ini. Balas 1 untuk kunjungan, 2 untuk posyandu."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Simpan template REMINDER_PARENT yang disetujui bidan (dipakai dispatch
+  dan pengingat kader). Wajib mengandung {mother} dan {kader}; 10-1000
+  karakter. Di luar itu: 400.

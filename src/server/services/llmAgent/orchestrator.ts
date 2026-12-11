@@ -14,8 +14,11 @@ import {
   listMeasurements,
 } from "../../repositories/children";
 import { listKaderAssignments, findUserById } from "../../repositories/users";
+import { findPosyandu } from "../../repositories/posyandus";
+import { parseScanConfig } from "../../domain/bidanSettings";
 import { llmConfigFromEnv, type LlmConfig } from "./config";
 import { runAgentToolLoop, type ChatFn } from "./toolLoop";
+import { logger } from "../../infrastructure/logger";
 
 /**
  * Orkestrator LLM tool-calling (OpenAI-compatible API) di belakang
@@ -64,9 +67,9 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
     try {
       return await this.runWithLlm(input, this.config);
     } catch (e) {
-      console.warn(
-        "[agent] LLM gagal, fallback ke orkestrator deterministik:",
-        e,
+      logger.warn(
+        { err: e },
+        "[agent] LLM gagal, fallback ke orkestrator deterministik",
       );
       return this.fallback.runScan(input);
     }
@@ -89,6 +92,7 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
       measurements: listMeasurements(input.posyanduId),
       immunizations: listImmunizations(input.posyanduId),
       kaderAssignments: assignments,
+      scanConfig: parseScanConfig(findPosyandu(input.posyanduId)?.scan_config),
     };
 
     const fetchFn = cfg.fetchFn ?? fetch;

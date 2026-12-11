@@ -9,13 +9,30 @@ import {
 import { DomainError } from "../services/workflowService";
 import { resetAndSeed } from "../services/seedService";
 import { createAgentOrchestrator } from "../services/llmAgentService";
-import { createRerunImportRun, latestImportRun } from "../repositories/imports";
+import {
+  createRerunImportRun,
+  latestConfirmedImportRun,
+  latestImportRun,
+} from "../repositories/imports";
+import {
+  confirmImportForBidan,
+  getImportDetail,
+  getLatestImportDetail,
+  uploadImportForBidan,
+} from "../services/importApiService";
 import { nowIso, uuid } from "../infrastructure/db";
 import {
   getBaileysNotifier,
   whatsappProviderFromEnv,
 } from "../adapters/baileysWhatsApp";
 import { getWorkflowService } from "../services/workflowInstance";
+import { getCycleExportCsv } from "../services/cycleExportService";
+import {
+  getBidanSettings,
+  updateKaderAssignmentForBidan,
+  updateMessageTemplate,
+  updateScanConfig,
+} from "../services/bidanSettingsService";
 
 // Satu workflow se-proses (provider WA dari env) — dipakai route kader juga,
 // agar balasan masuk & pesan keluar kader lewat koneksi yang sama.
@@ -144,6 +161,21 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
     const user = requireUser(headers, "BIDAN");
     if (user instanceof Response) return user;
     return handle(() => (workflow.closeCycle(user, params.id), { ok: true }));
+  })
+  // Ekspor hasil kunjungan siklus ke CSV (Tahap 6) — alias anak saja,
+  // tanpa NIK/nomor telepon; isi file sama untuk siklus yang sama.
+  .get("/cycles/:id/export.csv", ({ params, headers }) => {
+    const user = requireUser(headers, "BIDAN");
+    if (user instanceof Response) return user;
+    return handle(() => {
+      const r = getCycleExportCsv(user, params.id);
+      return new Response(r.csv, {
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": `attachment; filename="${r.filename}"`,
+        },
+      });
+    });
   })
   .post(
     "/referrals/:id/decide",
@@ -472,11 +504,18 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
       const user = requireUser(headers, "BIDAN");
       if (user instanceof Response) return user;
       return handleAsync(async () => {
-        const importRun = latestImportRun(user.posyandu_id);
-        if (!importRun)
+        // Guard Tahap 1: hanya impor yang sudah dikonfirmasi bidan yang
+        // boleh dipindai. Impor terbaru yang belum dikonfirmasi (lebih baru
+        // dari yang terkonfirmasi terakhir) memblokir run sampai bidan
+        // menekan konfirmasi — snapshot baru tidak dipakai diam-diam.
+        const importRun = latestConfirmedImportRun(user.posyandu_id);
+        const latest = latestImportRun(user.posyandu_id);
+        if (!importRun || (latest && latest.id !== importRun.id))
           throw new DomainError(
             409,
-            "Belum ada data impor. Impor data register dulu sebelum menjalankan agen.",
+            latest
+              ? "Impor terakhir belum dikonfirmasi bidan. Konfirmasi impor dulu di halaman Jejak Agen sebelum menjalankan agen."
+              : "Belum ada data impor. Impor data register dulu sebelum menjalankan agen.",
           );
         const period = body?.period ?? importRun.period_label;
         // Satu siklus per impor (unique) — run baru mendapat impor turunan.
@@ -505,6 +544,121 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
       });
     },
     { body: t.Optional(t.Object({ period: t.Optional(t.String()) })) },
+  )
+  // Impor data register oleh bidan (Tahap 1): tiga file tidy CSV,
+  // laporan diterima/ditolak per file + per baris, lalu konfirmasi
+  // bidan sebelum snapshot dipakai POST /api/agent/run.
+  .post(
+    "/imports",
+    async ({ body, headers }) => {
+      const user = requireUser(headers, "BIDAN");
+      if (user instanceof Response) return user;
+      return handleAsync(async () => ({
+        ok: true,
+        ...(await uploadImportForBidan(user, {
+          period: body.period,
+          childrenCsv: await body.children.text(),
+          measurementsCsv: await body.measurements.text(),
+          immunizationsCsv: await body.immunizations.text(),
+        })),
+      }));
+    },
+    {
+      body: t.Object({
+        period: t.String(),
+        children: t.File(),
+        measurements: t.File(),
+        immunizations: t.File(),
+      }),
+    },
+  )
+  .get("/imports/latest", ({ headers }) => {
+    const user = requireUser(headers, "BIDAN");
+    if (user instanceof Response) return user;
+    return { importRun: getLatestImportDetail(user) };
+  })
+  .get("/imports/:id", ({ params, headers }) => {
+    const user = requireUser(headers, "BIDAN");
+    if (user instanceof Response) return user;
+    return handle(() => getImportDetail(user, params.id));
+  })
+  .post("/imports/:id/confirm", ({ params, headers }) => {
+    const user = requireUser(headers, "BIDAN");
+    if (user instanceof Response) return user;
+    return handle(() => ({
+      ok: true,
+      ...confirmImportForBidan(user, params.id),
+    }));
+  })
+  // Pengaturan bidan Tahap 0: aturan pindaian (ambang, kapasitas, jadwal,
+  // bobot), template pengingat teretujui, dan penugasan kader ↔ RT.
+  // Semua khusus BIDAN — kader ditolak 403 oleh requireUser.
+  .get("/settings", ({ headers }) => {
+    const user = requireUser(headers, "BIDAN");
+    if (user instanceof Response) return user;
+    return getBidanSettings(user);
+  })
+  .put(
+    "/settings/scan-config",
+    ({ body, headers }) => {
+      const user = requireUser(headers, "BIDAN");
+      if (user instanceof Response) return user;
+      return handle(() => updateScanConfig(user, body));
+    },
+    {
+      body: t.Object({
+        absent_months_trigger: t.Optional(t.Number()),
+        weekly_visit_capacity_per_kader: t.Optional(t.Number()),
+        posyandu_schedule: t.Optional(t.Union([t.String(), t.Null()])),
+        weights: t.Optional(
+          t.Object({
+            absentCurrent: t.Optional(t.Number()),
+            absentStreak: t.Optional(t.Number()),
+            weightNotUp: t.Optional(t.Number()),
+            immunizationMissed: t.Optional(t.Number()),
+            ageUnder12: t.Optional(t.Number()),
+          }),
+        ),
+      }),
+    },
+  )
+  .put(
+    "/settings/message-template",
+    ({ body, headers }) => {
+      const user = requireUser(headers, "BIDAN");
+      if (user instanceof Response) return user;
+      return handle(() =>
+        updateMessageTemplate(user, {
+          code: body.code ?? undefined,
+          text: body.text,
+        }),
+      );
+    },
+    {
+      body: t.Object({
+        code: t.Optional(t.String()),
+        text: t.String(),
+      }),
+    },
+  )
+  .put(
+    "/kader-assignments/:id",
+    ({ params, body, headers }) => {
+      const user = requireUser(headers, "BIDAN");
+      if (user instanceof Response) return user;
+      return handle(() =>
+        updateKaderAssignmentForBidan(user, params.id, {
+          rt_rw: body.rt_rw,
+          dasawisma: body.dasawisma ?? null,
+        }),
+      );
+    },
+    {
+      body: t.Object({
+        rt_rw: t.String(),
+        dasawisma: t.Optional(t.Union([t.String(), t.Null()])),
+      }),
+    },
   )
   .post("/demo/reset", async ({ headers }) => {
     const user = requireUser(headers, "BIDAN");

@@ -34,7 +34,19 @@ export function scanMissingServices(input: {
     immunizationMissed: number;
     ageUnder12: number;
   };
+  /**
+   * Bulan absen beruntun minimal pemicu flag absen (pengaturan bidan,
+   * default 1). Bonus absen beruntun diberikan mulai trigger+1 bulan.
+   */
+  absentMonthsTrigger?: number;
 }): Flag[] {
+  const triggerRaw = input.absentMonthsTrigger;
+  const absentTrigger =
+    typeof triggerRaw === "number" &&
+    Number.isFinite(triggerRaw) &&
+    Math.floor(triggerRaw) >= 1
+      ? Math.floor(triggerRaw)
+      : 1;
   const w = input.weights ?? {
     absentCurrent: 20,
     absentStreak: 30,
@@ -89,11 +101,14 @@ export function scanMissingServices(input: {
         else break;
       }
     }
-    if (absentNow) {
+    // Flag absen mengikuti ambang bidan; bila periode berjalan tidak ada
+    // di daftar periode pengukuran sama sekali (currentIdx < 0), perilaku
+    // lama dipertahankan: semua anak absen pada periode itu terflag.
+    if (absentNow && (currentIdx < 0 || streak >= absentTrigger)) {
       score += w.absentCurrent;
       codes.push("ABSENT_CURRENT");
       reasons.push(`Tidak tercatat ditimbang pada ${input.period}`);
-      if (streak >= 2) {
+      if (streak >= absentTrigger + 1) {
         score += w.absentStreak;
         codes.push("ABSENT_STREAK");
         reasons.push(
@@ -170,6 +185,7 @@ export function computeSKDN(input: {
   D: number;
   N: number;
   dPerS: number | null;
+  dPerK: number | null;
   nPerD: number | null;
 } {
   const S = input.children.length;
@@ -196,6 +212,7 @@ export function computeSKDN(input: {
     D,
     N,
     dPerS: S ? Math.round((D / S) * 1000) / 10 : null,
+    dPerK: K ? Math.round((D / K) * 1000) / 10 : null,
     nPerD: D ? Math.round((N / D) * 1000) / 10 : null,
   };
 }

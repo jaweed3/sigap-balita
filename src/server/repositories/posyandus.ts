@@ -56,6 +56,31 @@ export function mergePosyanduScanConfig(
   );
 }
 
+/** Gabungkan (merge) satu template teretujui ke message_templates JSON posyandu. */
+export function mergePosyanduMessageTemplate(
+  posyanduId: string,
+  code: string,
+  text: string,
+): void {
+  const row = findPosyandu(posyanduId);
+  let templates: Record<string, unknown> = {};
+  try {
+    templates = JSON.parse(row?.message_templates ?? "{}") as Record<
+      string,
+      unknown
+    >;
+  } catch {
+    templates = {};
+  }
+  db.query(
+    `UPDATE posyandus SET message_templates = ?, updated_at = ? WHERE id = ?`,
+  ).run(
+    JSON.stringify({ ...templates, [code]: text }),
+    new Date().toISOString(),
+    posyanduId,
+  );
+}
+
 export function countPosyandus(): number {
   return (
     db.query(`SELECT COUNT(*) AS n FROM posyandus`).get() as { n: number }
