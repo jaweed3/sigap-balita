@@ -3,14 +3,23 @@ import { nowIso, uuid } from "../infrastructure/db";
 import {
   insertImportRowError,
   insertImportRun,
+  markImportConfirmed,
   updateImportRunResult,
 } from "../repositories/imports";
 import {
   insertChild,
   insertImmunization,
   insertMeasurement,
+  listChildren,
+  listImmunizations,
+  listMeasurements,
 } from "../repositories/children";
 import { normalizePhone } from "../domain/phone";
+import {
+  validateChildImportRow,
+  validateImmunizationImportRow,
+  validateMeasurementImportRow,
+} from "../domain/importValidation";
 
 export interface ImportBundleInput {
   posyanduId: string;
@@ -24,11 +33,22 @@ export interface ImportBundleInput {
   confirmImmediately?: boolean;
 }
 
+export interface ImportFileStat {
+  accepted: number;
+  rejected: number;
+}
+
 export interface ImportBundleResult {
   importRunId: string;
   childIdByAlias: Map<string, string>;
   accepted: number;
   rejected: number;
+  /** Laporan diterima/ditolak per file untuk ditampilkan bidan. */
+  files: {
+    children: ImportFileStat;
+    measurements: ImportFileStat;
+    immunizations: ImportFileStat;
+  };
 }
 
 function parse<T extends Record<string, string>>(text: string): T[] {
@@ -39,11 +59,17 @@ function parse<T extends Record<string, string>>(text: string): T[] {
  * Mengimpor satu bundle tidy-CSV (format mengikuti register Format 2 /
  * kohort / e-PPGBM / ASIK). Baris buruk dicatat ke import_row_errors dan
  * tidak menggagalkan seluruh impor.
+ *
+ * Idempoten per periode: alias anak / baris timbang / baris imunisasi
+ * yang sudah ada dicatat sebagai baris ditolak (DUPLICATE_*) dengan
+ * alasan jelas — impor ulang file yang sama tidak menggandakan data,
+ * dan baris turunan (timbang/imunisasi) tetap tertaut ke anak lama.
  */
 export async function importBundle(
   input: ImportBundleInput,
 ): Promise<ImportBundleResult> {
   const now = nowIso();
+  const todayIso = now.slice(0, 10);
   const importRunId = uuid();
   const errors: {
     file: string;
@@ -53,7 +79,11 @@ export async function importBundle(
     message: string;
   }[] = [];
   const childIdByAlias = new Map<string, string>();
-  let accepted = 0;
+  const files = {
+    children: { accepted: 0, rejected: 0 } satisfies ImportFileStat,
+    measurements: { accepted: 0, rejected: 0 } satisfies ImportFileStat,
+    immunizations: { accepted: 0, rejected: 0 } satisfies ImportFileStat,
+  };
 
   insertImportRun({
     id: importRunId,
@@ -75,35 +105,78 @@ export async function importBundle(
   });
 
   const fail = (
-    file: string,
+    file: "children" | "measurements" | "immunizations",
+    fileName: string,
     row: number,
     payload: Record<string, string>,
     code: string,
     message: string,
-  ) => errors.push({ file, row, payload, code, message });
+  ) => {
+    files[file].rejected++;
+    errors.push({ file: fileName, row, payload, code, message });
+  };
+
+  // Anak/timbang/imunisasi yang sudah ada (impor periode sebelumnya):
+  // kunci uniknya dipakai menolak baris duplikat tanpa menggandakan data.
+  const existingChildIdByAlias = new Map<string, string>();
+  for (const c of listChildren(input.posyanduId)) {
+    existingChildIdByAlias.set(c.child_alias.trim(), c.id);
+  }
+  const measurementKeys = new Set(
+    listMeasurements(input.posyanduId).map(
+      (m) => `${m.child_id}|${m.measured_date}|${m.source}`,
+    ),
+  );
+  const immunizationKeys = new Set(
+    listImmunizations(input.posyanduId).map(
+      (i) => `${i.child_id}|${i.antigen}|${i.due_date ?? ""}`,
+    ),
+  );
 
   const children = parse<Record<string, string>>(input.files.childrenCsv);
+  const seenChildAliases = new Set<string>();
   children.forEach((c, i) => {
     const rowNo = i + 2;
-    if (!c.child_alias || !c.date_of_birth || !["L", "P"].includes(c.sex)) {
+    const issue = validateChildImportRow(c, todayIso);
+    if (issue) {
+      fail("children", "children.csv", rowNo, c, issue.code, issue.message);
+      return;
+    }
+    const alias = c.child_alias.trim();
+    if (seenChildAliases.has(alias)) {
       fail(
+        "children",
         "children.csv",
         rowNo,
         c,
-        "INVALID_CHILD",
-        "Alias, tanggal lahir, atau jenis kelamin tidak valid",
+        "DUPLICATE_CHILD",
+        `Alias ${alias} muncul lebih dari sekali dalam file — baris ini dilewati`,
+      );
+      return;
+    }
+    seenChildAliases.add(alias);
+    const existingId = existingChildIdByAlias.get(alias);
+    if (existingId) {
+      childIdByAlias.set(alias, existingId);
+      fail(
+        "children",
+        "children.csv",
+        rowNo,
+        c,
+        "DUPLICATE_CHILD",
+        `Alias ${alias} sudah terdaftar dari impor sebelumnya — data lama dipakai apa adanya, tidak digandakan`,
       );
       return;
     }
     const id = uuid();
-    childIdByAlias.set(c.child_alias, id);
+    childIdByAlias.set(alias, id);
     insertChild({
       id,
       posyandu_id: input.posyanduId,
-      child_alias: c.child_alias,
-      child_name: c.child_name_synthetic || c.child_name || c.child_alias,
-      date_of_birth: c.date_of_birth,
-      sex: c.sex,
+      child_alias: alias,
+      child_name: c.child_name_synthetic || c.child_name || alias,
+      date_of_birth: c.date_of_birth.trim(),
+      sex: c.sex.trim(),
       mother_name: c.mother_name_synthetic || c.mother_name || null,
       mother_phone: normalizePhone(
         c.mother_phone_synthetic || c.mother_phone || c.phone || null,
@@ -119,15 +192,28 @@ export async function importBundle(
       created_at: now,
       updated_at: now,
     });
-    accepted++;
+    files.children.accepted++;
   });
 
   parse<Record<string, string>>(input.files.measurementsCsv).forEach((m, i) => {
     const rowNo = i + 2;
-    const childId = childIdByAlias.get(m.child_alias);
-    const weight = Number(m.weight_kg);
+    const issue = validateMeasurementImportRow(m);
+    if (issue) {
+      fail(
+        "measurements",
+        "measurements.csv",
+        rowNo,
+        m,
+        issue.code,
+        issue.message,
+      );
+      return;
+    }
+    const alias = (m.child_alias ?? "").trim();
+    const childId = childIdByAlias.get(alias);
     if (!childId) {
       fail(
+        "measurements",
         "measurements.csv",
         rowNo,
         m,
@@ -136,32 +222,57 @@ export async function importBundle(
       );
       return;
     }
-    if (!Number.isFinite(weight) || weight <= 0) {
-      fail("measurements.csv", rowNo, m, "INVALID_WEIGHT", "Berat tidak valid");
+    const source = m.source || "POSYANDU";
+    const measuredDate = m.measured_date.trim();
+    const key = `${childId}|${measuredDate}|${source}`;
+    if (measurementKeys.has(key)) {
+      fail(
+        "measurements",
+        "measurements.csv",
+        rowNo,
+        m,
+        "DUPLICATE_MEASUREMENT",
+        `Penimbangan ${alias} tanggal ${measuredDate} sudah tercatat — baris ini dilewati agar tidak ganda`,
+      );
       return;
     }
+    measurementKeys.add(key);
     insertMeasurement({
       id: uuid(),
       posyandu_id: input.posyanduId,
       child_id: childId,
       import_run_id: importRunId,
-      measured_date: m.measured_date,
-      period_label: m.period,
-      weight_kg: weight,
+      measured_date: measuredDate,
+      period_label: m.period?.trim() || measuredDate.slice(0, 7),
+      weight_kg: Number(m.weight_kg),
       height_cm: m.height_cm ? Number(m.height_cm) : null,
-      source: m.source || "POSYANDU",
+      source,
       status_marker_from_source: m.status_marker_from_source || null,
       created_at: now,
     });
-    accepted++;
+    files.measurements.accepted++;
   });
 
   parse<Record<string, string>>(input.files.immunizationsCsv).forEach(
     (im, i) => {
       const rowNo = i + 2;
-      const childId = childIdByAlias.get(im.child_alias);
+      const issue = validateImmunizationImportRow(im);
+      if (issue) {
+        fail(
+          "immunizations",
+          "immunizations.csv",
+          rowNo,
+          im,
+          issue.code,
+          issue.message,
+        );
+        return;
+      }
+      const alias = (im.child_alias ?? "").trim();
+      const childId = childIdByAlias.get(alias);
       if (!childId) {
         fail(
+          "immunizations",
           "immunizations.csv",
           rowNo,
           im,
@@ -170,29 +281,34 @@ export async function importBundle(
         );
         return;
       }
-      if (!["GIVEN", "DUE", "MISSED"].includes(im.dose_status)) {
+      const antigen = im.antigen.trim();
+      const dueDate = im.due_date?.trim() || null;
+      const key = `${childId}|${antigen}|${dueDate ?? ""}`;
+      if (immunizationKeys.has(key)) {
         fail(
+          "immunizations",
           "immunizations.csv",
           rowNo,
           im,
-          "INVALID_STATUS",
-          "Status imunisasi tidak valid",
+          "DUPLICATE_IMMUNIZATION",
+          `Imunisasi ${antigen} untuk ${alias} dengan jadwal yang sama sudah tercatat — baris ini dilewati`,
         );
         return;
       }
+      immunizationKeys.add(key);
       insertImmunization({
         id: uuid(),
         posyandu_id: input.posyanduId,
         child_id: childId,
         import_run_id: importRunId,
-        antigen: im.antigen,
+        antigen,
         dose_status: im.dose_status,
-        date_given: im.date_given || null,
-        due_date: im.due_date || null,
+        date_given: im.date_given?.trim() || null,
+        due_date: dueDate,
         place: im.place || null,
         created_at: now,
       });
-      accepted++;
+      files.immunizations.accepted++;
     },
   );
 
@@ -209,12 +325,26 @@ export async function importBundle(
     });
   }
 
-  updateImportRunResult(
-    importRunId,
-    input.confirmImmediately ? "IMPORTED" : "NEEDS_ATTENTION",
-    accepted,
-    errors.length,
-    now,
-  );
-  return { importRunId, childIdByAlias, accepted, rejected: errors.length };
+  const accepted =
+    files.children.accepted +
+    files.measurements.accepted +
+    files.immunizations.accepted;
+  const rejected = errors.length;
+  // Tanpa konfirmasi langsung, bidan wajib menekan "konfirmasi impor"
+  // sebelum snapshot dipakai agen — dengan baris ditolak statusnya
+  // NEEDS_ATTENTION agar laporan error dibaca dulu.
+  const status = input.confirmImmediately
+    ? "CONFIRMED"
+    : rejected > 0
+      ? "NEEDS_ATTENTION"
+      : "UPLOADED";
+  updateImportRunResult(importRunId, status, accepted, rejected, now, [
+    { file: "children.csv", ...files.children },
+    { file: "measurements.csv", ...files.measurements },
+    { file: "immunizations.csv", ...files.immunizations },
+  ]);
+  if (input.confirmImmediately) {
+    markImportConfirmed(importRunId, input.uploadedBy, now);
+  }
+  return { importRunId, childIdByAlias, accepted, rejected, files };
 }

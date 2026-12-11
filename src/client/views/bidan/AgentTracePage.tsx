@@ -4,6 +4,7 @@ import { IconAgent, IconBot, FlagIcon, ToolIcon } from "../../components/Icons";
 import mascotCalm from "../../assets/mascot-calm.webp"; // tenang — tidak ada alasan terdeteksi
 import { parseJson, TOOL_NAME_LABEL } from "../../lib/format";
 import AgentBriefPanel from "./AgentBriefPanel";
+import ImportPanel from "./ImportPanel";
 import type { ActFn, AgentBrief } from "./types";
 
 /** Warna node flow agen: approval menunggu bidan (amber), orkestrasi LLM (violet), sisanya emerald. */
@@ -30,6 +31,8 @@ export default function AgentTracePage(props: AgentTracePageProps) {
 
   return (
     <>
+      <ImportPanel act={act} />
+
       <Show when={data().agent_brief}>
         {(brief) => <AgentBriefPanel brief={brief() as AgentBrief} />}
       </Show>
@@ -299,6 +302,14 @@ export default function AgentTracePage(props: AgentTracePageProps) {
                     </div>
                   )}
                 </For>
+              </div>
+            )}
+          </Show>
+          <Show when={data().summary}>
+            {(s) => (
+              <div class="small muted num" style={{ "margin-top": "12px" }}>
+                D/S {s().dPerS ?? "—"}% · D/K {s().dPerK ?? "—"}% · N/D{" "}
+                {s().nPerD ?? "—"}% — artinya di Panduan → SKDN
               </div>
             )}
           </Show>

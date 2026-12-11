@@ -35,12 +35,16 @@ export function insertImportRun(r: ImportRunInput): void {
   );
 }
 
-/** Impor terbaru satu posyandu (dipakai endpoint "jalankan agen" on-demand). */
+/**
+ * Impor terbaru satu posyandu berdasarkan waktu unggah — status apa pun.
+ * Sengaja BUKAN prioritas CONFIRMED: guard agent/run dan panel impor
+ * bidan harus melihat impor mentah terbaru, bukan yang lama terkonfirmasi.
+ */
 export function latestImportRun(posyanduId: string): ImportRunInput | null {
   return (
     (db
       .query(
-        `SELECT * FROM import_runs WHERE posyandu_id = ? ORDER BY (status = 'CONFIRMED') DESC, created_at DESC LIMIT 1`,
+        `SELECT * FROM import_runs WHERE posyandu_id = ? ORDER BY created_at DESC LIMIT 1`,
       )
       .get(posyanduId) as ImportRunInput | null) ?? null
   );
@@ -82,10 +86,76 @@ export function updateImportRunResult(
   accepted: number,
   rejected: number,
   updatedAt: string,
+  filesMeta?: unknown,
+): void {
+  if (filesMeta !== undefined) {
+    db.query(
+      `UPDATE import_runs SET status = ?, accepted_count = ?, rejected_count = ?, files_meta = ?, updated_at = ? WHERE id = ?`,
+    ).run(status, accepted, rejected, json(filesMeta), updatedAt, id);
+  } else {
+    db.query(
+      `UPDATE import_runs SET status = ?, accepted_count = ?, rejected_count = ?, updated_at = ? WHERE id = ?`,
+    ).run(status, accepted, rejected, updatedAt, id);
+  }
+}
+
+export function getImportRun(
+  id: string,
+  posyanduId: string,
+): ImportRunInput | null {
+  return (
+    (db
+      .query(`SELECT * FROM import_runs WHERE id = ? AND posyandu_id = ?`)
+      .get(id, posyanduId) as ImportRunInput | null) ?? null
+  );
+}
+
+/**
+ * Impor terkonfirmasi terbaru — satu-satunya yang boleh dipakai
+ * `POST /api/agent/run`. Impor legacy berstatus IMPORTED (seed lama)
+ * diperlakukan setara CONFIRMED.
+ */
+export function latestConfirmedImportRun(
+  posyanduId: string,
+): ImportRunInput | null {
+  return (
+    (db
+      .query(
+        `SELECT * FROM import_runs WHERE posyandu_id = ? AND status IN ('CONFIRMED', 'IMPORTED') ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(posyanduId) as ImportRunInput | null) ?? null
+  );
+}
+
+/** Tandai impor terkonfirmasi bidan (Tahap 1): status + siapa/kapan. */
+export function markImportConfirmed(
+  id: string,
+  userId: string,
+  now: string,
 ): void {
   db.query(
-    `UPDATE import_runs SET status = ?, accepted_count = ?, rejected_count = ?, updated_at = ? WHERE id = ?`,
-  ).run(status, accepted, rejected, updatedAt, id);
+    `UPDATE import_runs SET status = 'CONFIRMED', confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`,
+  ).run(userId, now, now, id);
+}
+
+export interface ImportRowErrorRow {
+  id: string;
+  source_file: string;
+  row_number: number;
+  error_code: string;
+  error_message: string;
+  resolution_status: string;
+  created_at: string;
+}
+
+/** Laporan baris ditolak satu impor, terurut file lalu nomor baris. */
+export function listImportRowErrors(importRunId: string): ImportRowErrorRow[] {
+  return db
+    .query(
+      `SELECT id, source_file, row_number, error_code, error_message, resolution_status, created_at
+       FROM import_row_errors WHERE import_run_id = ? ORDER BY source_file, row_number`,
+    )
+    .all(importRunId) as ImportRowErrorRow[];
 }
 
 export function insertImportRowError(input: {

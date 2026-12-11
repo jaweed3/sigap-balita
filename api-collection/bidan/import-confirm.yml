@@ -1,0 +1,29 @@
+info:
+  name: Konfirmasi impor
+  type: http
+  seq: 21
+  tags:
+    - bidan
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/imports/:id/confirm"
+  params:
+    - name: id
+      value: "{{importRunId}}"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Konfirmasi bidan atas impor (UPLOADED/NEEDS_ATTENTION → CONFIRMED).
+  Idempoten untuk impor yang sudah terkonfirmasi. Setelah ini snapshot
+  boleh dipakai POST /api/agent/run. Status impor terakhir:
+  GET /api/imports/latest.

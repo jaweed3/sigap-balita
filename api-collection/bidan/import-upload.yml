@@ -1,0 +1,42 @@
+info:
+  name: Impor data register (unggah 3 CSV)
+  type: http
+  seq: 20
+  tags:
+    - bidan
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/imports"
+  body:
+    type: multipart
+    fields:
+      - name: period
+        value: "2026-12"
+        type: text
+      - name: children
+        value: "{{workspacePath}}/sample-data/children.csv"
+        type: file
+      - name: measurements
+        value: "{{workspacePath}}/sample-data/measurements.csv"
+        type: file
+      - name: immunizations
+        value: "{{workspacePath}}/sample-data/immunizations.csv"
+        type: file
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Unggah bundle tidy-CSV (children, measurements, immunizations) untuk satu
+  periode. Respons berisi importRun (status UPLOADED/NEEDS_ATTENTION,
+  diterima/ditolak per file) dan errors per baris. Baris buruk tidak
+  menggagalkan impor; impor ulang periode sama tidak menggandakan data.
+  POST /api/agent/run ditolak 409 sampai impor ini dikonfirmasi
+  (import-confirm.yml).
