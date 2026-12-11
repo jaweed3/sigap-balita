@@ -12,7 +12,9 @@ export const MAX_HEALTH_TEXT = 200;
 export function normalizeBloodType(raw: unknown): BloodType | null {
   if (typeof raw !== "string") return null;
   const v = raw.trim().toUpperCase();
-  return (BLOOD_TYPES as readonly string[]).includes(v) ? (v as BloodType) : null;
+  return (BLOOD_TYPES as readonly string[]).includes(v)
+    ? (v as BloodType)
+    : null;
 }
 
 /**

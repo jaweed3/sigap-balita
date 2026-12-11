@@ -2,7 +2,14 @@ import type { RtCoverageDrop, RtLoadRow } from "../../../shared/agentContext";
 
 /** Tab halaman dashboard bidan (disimpan di URL hash, lihat useHashPageTab). */
 export type PageTab =
-  "visits" | "ibu" | "vaksin" | "referrals" | "eval" | "agent" | "settings";
+  | "visits"
+  | "ibu"
+  | "vaksin"
+  | "referrals"
+  | "eval"
+  | "agent"
+  | "settings"
+  | "panduan";
 
 /** Saringan antrean kunjungan di halaman Perlu Kunjungan. */
 export type QueueFilter = "all" | "pending" | "approved" | "postponed" | "sent";
@@ -24,6 +31,7 @@ export interface SkdnSummary {
   D: number;
   N: number;
   dPerS: number | null;
+  dPerK: number | null;
   nPerD: number | null;
 }
 

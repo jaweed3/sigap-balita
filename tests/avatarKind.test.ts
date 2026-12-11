@@ -10,13 +10,19 @@ describe("avatarKindFor (issue #10)", () => {
   });
 
   test("bentuk teks panjang & huruf kecil tetap dikenali", () => {
-    expect(avatarKindFor({ sex: "Perempuan", child_alias: "BAL-003" })).toBe("female1");
-    expect(avatarKindFor({ sex: "laki-laki", child_alias: "BAL-003" })).toBe("male1");
+    expect(avatarKindFor({ sex: "Perempuan", child_alias: "BAL-003" })).toBe(
+      "female1",
+    );
+    expect(avatarKindFor({ sex: "laki-laki", child_alias: "BAL-003" })).toBe(
+      "male1",
+    );
     expect(avatarKindFor({ sex: "p", child_alias: "BAL-004" })).toBe("female2");
   });
 
   test("sex kosong/tidak dikenal → neutral, bukan default laki-laki", () => {
-    expect(avatarKindFor({ sex: null, child_alias: "BAL-001" })).toBe("neutral");
+    expect(avatarKindFor({ sex: null, child_alias: "BAL-001" })).toBe(
+      "neutral",
+    );
     expect(avatarKindFor({ sex: "", child_alias: "BAL-001" })).toBe("neutral");
     expect(avatarKindFor({ sex: "?", child_alias: "BAL-001" })).toBe("neutral");
     expect(avatarKindFor({})).toBe("neutral");

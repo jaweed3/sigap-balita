@@ -16,7 +16,8 @@ export function avatarKindFor(child: {
   const male =
     s === "L" || s === "LELAKI" || s === "PRIA" || s.startsWith("LAKI");
   if (!female && !male) return "neutral";
-  const num = parseInt(/\d+/.exec(child.child_alias ?? "")?.[0] ?? "0", 10) || 0;
+  const num =
+    parseInt(/\d+/.exec(child.child_alias ?? "")?.[0] ?? "0", 10) || 0;
   const second = num % 2 === 0;
   return female ? (second ? "female2" : "female1") : second ? "male2" : "male1";
 }

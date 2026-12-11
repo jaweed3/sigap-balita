@@ -1,5 +1,7 @@
 # Fondasi Masalah & Cetak Biru Proyek: Co-Pilot Pengadaan APJ Apotek Mandiri
 
+> **Status — DIARSIPKAN 11 Desember 2026:** Dokumen ini **tidak lagi dipakai**. Fondasi aktif proyek adalah [`fondasi-posyandu.md`](fondasi-posyandu.md) (SigapBalita — bidan penanggung jawab + kader Posyandu). Isi di bawah dipertahankan hanya sebagai arsip arah ide lama (pengadaan APJ) dan tidak menjadi dasar scope, proposal, atau klaim lomba.
+
 Dokumen ini membedah akar masalah operasional, ekonomi, dan regulasi di balik pengadaan obat pada apotek mandiri di Indonesia sebagai dasar kajian tim serta fondasi arsitektur proyek Software Development — Tech League GDGoC IPB 2026 (Agentic Era: Human-AI Collaboration in the Digital Economy).
 
 ## Daftar Isi

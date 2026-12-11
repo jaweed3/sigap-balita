@@ -45,9 +45,12 @@ case "${1:-up}" in
     podman build --format docker -t "$IMAGE" .
     echo "== jalankan $CONTAINER (port $PORT, volume $VOLUME) =="
     podman rm -f "$CONTAINER" >/dev/null 2>&1 || true
+    # --restart always (bukan unless-stopped): podman-restart.service systemd
+    # hanya menjalankan "podman start --all --filter restart-policy=always"
+    # saat boot, jadi unless-stopped tidak akan auto-start setelah WSL mati.
     podman run -d \
       --name "$CONTAINER" \
-      --restart unless-stopped \
+      --restart always \
       -p "${PORT}:3000" \
       -v "${VOLUME}:/data:U" \
       -e NODE_ENV=production \

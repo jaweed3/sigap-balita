@@ -38,7 +38,9 @@ export const MAX_ANTIGENS = 40;
 export function isPlausibleAntigen(name: unknown): name is string {
   if (typeof name !== "string") return false;
   const n = name.trim().replace(/\s+/g, " ");
-  return n.length >= 2 && n.length <= 40 && /^[A-Za-z0-9][A-Za-z0-9\s\-+.]*$/.test(n);
+  return (
+    n.length >= 2 && n.length <= 40 && /^[A-Za-z0-9][A-Za-z0-9\s\-+.]*$/.test(n)
+  );
 }
 
 /**
@@ -48,7 +50,8 @@ export function isPlausibleAntigen(name: unknown): name is string {
  * pemanggil menampilkan error, bukan menyimpan katalog setengah rusak.
  */
 export function normalizeAntigenList(raw: unknown): string[] | null {
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_ANTIGENS) return null;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_ANTIGENS)
+    return null;
   const out: string[] = [];
   const seen = new Set<string>();
   for (const item of raw) {
@@ -64,7 +67,10 @@ export function normalizeAntigenList(raw: unknown): string[] | null {
 }
 
 /** Antigen kanonik dari katalog untuk input bebas (case-insensitive), atau null. */
-export function matchCatalogAntigen(catalog: readonly string[], raw: unknown): string | null {
+export function matchCatalogAntigen(
+  catalog: readonly string[],
+  raw: unknown,
+): string | null {
   if (typeof raw !== "string") return null;
   const wanted = raw.trim().replace(/\s+/g, " ").toLowerCase();
   if (!wanted) return null;
@@ -72,7 +78,9 @@ export function matchCatalogAntigen(catalog: readonly string[], raw: unknown): s
 }
 
 /** Resolusi katalog efektif dari scan_config posyandu (JSON string). */
-export function resolveAntigenCatalog(scanConfigJson: string | null | undefined): string[] {
+export function resolveAntigenCatalog(
+  scanConfigJson: string | null | undefined,
+): string[] {
   try {
     const cfg = JSON.parse(scanConfigJson ?? "{}") as { antigens?: unknown };
     const normalized = normalizeAntigenList(cfg.antigens);

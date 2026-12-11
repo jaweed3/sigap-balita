@@ -82,20 +82,22 @@ bawah ini terhadap server disposable dengan screenshot ke
 ### 2.2 Bidan — dashboard ko-pilot
 
 Halaman: **Perlu Kunjungan · Data Ibu & Balita · Vaksinasi · Rujukan ·
-Evaluasi & WA · Jejak Agen · Pengaturan** (`src/client/views/bidan/`).
+Evaluasi & WA · Jejak Agen · Pengaturan** (`src/client/views/bidan/`),
+plus section khusus **Panduan** (`src/client/views/panduan/`, `#/panduan`).
 
 | Fitur | Endpoint kunci | Invariant |
 | --- | --- | --- |
-| Impor & pindaian agen | `POST /api/agent/run` | Hasil selalu `PENDING_MIDWIFE_APPROVAL`; agen tidak pernah menulis status selain itu |
+| Impor & pindaian agen | `POST /api/imports` (3 CSV) → `GET /api/imports/latest` → `POST /api/imports/:id/confirm` → `POST /api/agent/run` | Baris buruk tercatat per baris (`import_row_errors`), tidak menggagalkan impor; impor ulang periode sama tidak menggandakan data; `agent/run` 409 bila impor terbaru belum dikonfirmasi bidan; hasil scan selalu `PENDING_MIDWIFE_APPROVAL` |
 | Antrean kunjungan | `POST /api/tasks/:id/approve` (APPROVE/POSTPONE+reason) | Tidak ada dispatch tanpa persetujuan bidan per anak |
 | Dispatch | `POST /api/cycles/:id/dispatch` | Hanya APPROVED → ASSIGNED; WA ke kader+ibu; respons `delivered` vs `queued` jujur |
 | Monitoring ibu/balita | `GET /api/children` | Penilaian dihitung server; BGM = penanda sumber, verifikasi bidan |
 | Vaksinasi | `GET /api/vaccinations`, `POST …/immunizations/:id/status` | Update status hanya bidan |
 | Rujukan 4 langkah | decide → send → resolve (`/api/referrals…`) | Transisi di luar urutan: 409; tujuan selalu puskesmas binaan |
 | Evaluasi & WA | `GET /api/evaluation`, followup, whatsapp status/connect/disconnect | Pesan keluar hanya teks yang sudah diperiksa bidan; mode simulasi dilaporkan apa adanya |
+| Ekspor hasil kunjungan | `GET /api/cycles/:id/export.csv` | Alias anak saja (tanpa NIK/nomor telepon); isi deterministik per siklus (idempoten); siklus kosong = header saja; hanya BIDAN |
 | Register WA | invite, draft, decide, tambah anak | Bot tidak membuat record; bidan yang menyimpan; perubahan WA menunggu keputusan |
 | Jejak agen | `GET /api/summary` (agentRun, toolCalls, agent_brief) | Tool LLM read-only; nama anak/NIK tidak dikirim ke model |
-| Pengaturan | koneksi WA, demo reset | Reset demo destruktif — hanya untuk data sintetis |
+| Pengaturan | `GET /api/settings`, `PUT /api/settings/scan-config`, `PUT /api/settings/message-template`, `PUT /api/kader-assignments/:id`, koneksi WA, demo reset | Ambang/bobot divalidasi server (400 di luar rentang) dan berlaku pada run agen berikutnya; template wajib `{mother}`+`{kader}`; penugasan RT dipakai penugasan tugas run berikutnya; reset demo destruktif — hanya untuk data sintetis |
 
 ### 2.3 Kader — kunjungan lapangan
 

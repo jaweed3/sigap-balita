@@ -72,7 +72,7 @@ export default function KaderSettingsPage(props: Props) {
           class="btn btn-outline btn-sm"
           onClick={props.onHelp}
         >
-          Buka kembali panduan
+          Buka Panduan
         </button>
         <button
           type="button"

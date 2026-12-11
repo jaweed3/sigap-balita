@@ -3,6 +3,7 @@ import {
   setConversationDraft,
   upsertConversation,
 } from "../repositories/whatsapp";
+import { logger } from "../infrastructure/logger";
 import { setChildPendingRegister } from "../repositories/children";
 import { findPosyandu } from "../repositories/posyandus";
 import { audit } from "../repositories/audit";
@@ -120,7 +121,7 @@ async function submitNewRegistration(
     submittedNewRegistrationPayload(pending, ctx.now, viaWa),
     ctx.now,
   );
-  console.info(
+  logger.info(
     `[wa-register] pendaftaran baru terkonfirmasi, menunggu bidan membuka form: fields=${Object.keys(pending).join(",")} via=${viaWa}`,
   );
   audit({
@@ -183,7 +184,7 @@ async function submitExistingRegistration(
       }),
       ctx.now,
     );
-    console.info(
+    logger.info(
       `[wa-register] nama anak draf tidak cocok dengan catatan untuk ${maskPhone(ctx.phone)}`,
     );
     const mm = buildRegisterMismatchText();
@@ -213,7 +214,7 @@ async function submitExistingRegistration(
     JSON.stringify({ fields, via: viaWa, submittedAt: ctx.now }),
     ctx.now,
   );
-  console.info(
+  logger.info(
     `[wa-register] data masuk antrean verifikasi bidan child=${target.id.slice(0, 8)} fields=${Object.keys(fields).join(",")} via=${viaWa}`,
   );
   upsertConversation(ctx.phone, ctx.posyanduId, target.id, ctx.now);
@@ -257,7 +258,7 @@ async function answerPendingDraft(
       : submitExistingRegistration(ctx, pending, pendingIsNewRegistration);
   }
   if (answer === "no") {
-    console.info(
+    logger.info(
       `[wa-register] ibu ${maskPhone(ctx.phone)} menolak klarifikasi — draf dibatalkan, sesi pendataan tetap aktif untuk kirim ulang`,
     );
     writeDraft(
@@ -301,7 +302,7 @@ async function startDraftClarification(
   ctx: RegisterFlowContext,
   parsed: RegisterDraft,
 ): Promise<ParentReplyResult> {
-  console.info(
+  logger.info(
     `[wa-register] draf baru dari ${maskPhone(ctx.phone)}: fields=${Object.keys(parsed).join(",")} (menunggu klarifikasi ya/salah)`,
   );
   const isNew = ctx.candidates.length === 0;

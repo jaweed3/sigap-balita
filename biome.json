@@ -58,7 +58,7 @@
       "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
     },
     {
-      "includes": ["src/server/interfaces/adapters/**", "src/server/index.ts"],
+      "includes": ["src/server/adapters/**"],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     }
   ]

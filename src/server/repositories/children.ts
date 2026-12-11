@@ -276,8 +276,16 @@ export function updateChildProfileFields(
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const col of [
-    "mother_name", "mother_phone", "child_name", "date_of_birth", "sex",
-    "rt_rw", "dasawisma", "health_history", "allergies", "blood_type",
+    "mother_name",
+    "mother_phone",
+    "child_name",
+    "date_of_birth",
+    "sex",
+    "rt_rw",
+    "dasawisma",
+    "health_history",
+    "allergies",
+    "blood_type",
   ] as const) {
     if (col in fields) {
       sets.push(`${col} = ?`);

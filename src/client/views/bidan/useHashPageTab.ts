@@ -9,6 +9,7 @@ const PAGE_TABS: PageTab[] = [
   "eval",
   "agent",
   "settings",
+  "panduan",
 ];
 
 function pageFromHash(): PageTab {

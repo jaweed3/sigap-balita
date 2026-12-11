@@ -71,5 +71,6 @@ export function pageTitleFor(page: PageTab, cyclePeriod?: string): string {
   if (page === "eval") return "Evaluasi & WA";
   if (page === "agent") return "Jejak Agen";
   if (page === "settings") return "Pengaturan";
+  if (page === "panduan") return "Panduan";
   return cyclePeriod ?? "Perlu Kunjungan";
 }

@@ -18,7 +18,10 @@ describe("katalog antigen", () => {
   });
 
   test("normalisasi: trim, dedupe case-insensitive, urutan pertama menang", () => {
-    expect(normalizeAntigenList([" BCg ", "bcg", "MR  1"])).toEqual(["BCg", "MR 1"]);
+    expect(normalizeAntigenList([" BCg ", "bcg", "MR  1"])).toEqual([
+      "BCg",
+      "MR 1",
+    ]);
   });
 
   test("entri invalid / daftar kosong / bukan array → null", () => {
@@ -30,8 +33,12 @@ describe("katalog antigen", () => {
   });
 
   test("resolusi katalog: kustom valid dipakai, sisanya jatuh ke bawaan", () => {
-    expect(resolveAntigenCatalog(JSON.stringify({ antigens: ["BCG", "MR1"] }))).toEqual(["BCG", "MR1"]);
-    expect(resolveAntigenCatalog(JSON.stringify({ antigens: ["x"] }))).toEqual([...DEFAULT_ANTIGENS]);
+    expect(
+      resolveAntigenCatalog(JSON.stringify({ antigens: ["BCG", "MR1"] })),
+    ).toEqual(["BCG", "MR1"]);
+    expect(resolveAntigenCatalog(JSON.stringify({ antigens: ["x"] }))).toEqual([
+      ...DEFAULT_ANTIGENS,
+    ]);
     expect(resolveAntigenCatalog("{}")).toEqual([...DEFAULT_ANTIGENS]);
     expect(resolveAntigenCatalog("bukan json")).toEqual([...DEFAULT_ANTIGENS]);
     expect(resolveAntigenCatalog(null)).toEqual([...DEFAULT_ANTIGENS]);

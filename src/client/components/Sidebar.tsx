@@ -1,6 +1,6 @@
 import { For, Show, type JSX } from "solid-js";
 import type { PublicUser } from "../../shared/types";
-import { IconChevron, IconHelp, IconLogout } from "./Icons";
+import { IconChevron, IconLogout } from "./Icons";
 import mascotHello from "../assets/mascot-hello.webp";
 
 export interface NavItem {
@@ -9,6 +9,8 @@ export interface NavItem {
   icon?: JSX.Element;
   badge?: number;
   warn?: boolean;
+  /** Label section baru yang ditampilkan di atas item ini (mis. "Panduan"). */
+  section?: string;
 }
 
 export default function Sidebar(props: {
@@ -18,7 +20,6 @@ export default function Sidebar(props: {
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   onSelect: (id: string) => void;
-  onHelp: () => void;
   onLogout: () => void;
 }) {
   const displayName = () =>
@@ -73,31 +74,47 @@ export default function Sidebar(props: {
         </Show>
         <nav class="sidebar-nav" aria-label="Navigasi utama">
           <For each={props.items}>
-            {(item) => (
-              <button
-                type="button"
-                title={item.label}
-                class={`nav-item ${props.activeId === item.id ? "active" : ""}`}
-                onClick={() => props.onSelect(item.id)}
-              >
-                <span class="nav-item-label">
-                  <Show when={item.icon}>{item.icon}</Show>
-                  <Show when={!props.collapsed}>
-                    <span>{item.label}</span>
-                  </Show>
-                </span>
+            {(item, i) => (
+              <>
                 <Show
                   when={
                     !props.collapsed &&
-                    item.badge !== undefined &&
-                    item.badge > 0
+                    item.section &&
+                    item.section !== props.items[i() - 1]?.section
                   }
                 >
-                  <span class={`nav-badge num ${item.warn ? "warn" : ""}`}>
-                    {item.badge}
-                  </span>
+                  <div
+                    class="sidebar-section-label"
+                    style={{ "margin-top": "16px" }}
+                  >
+                    {item.section}
+                  </div>
                 </Show>
-              </button>
+                <button
+                  type="button"
+                  title={item.label}
+                  class={`nav-item ${props.activeId === item.id ? "active" : ""}`}
+                  onClick={() => props.onSelect(item.id)}
+                >
+                  <span class="nav-item-label">
+                    <Show when={item.icon}>{item.icon}</Show>
+                    <Show when={!props.collapsed}>
+                      <span>{item.label}</span>
+                    </Show>
+                  </span>
+                  <Show
+                    when={
+                      !props.collapsed &&
+                      item.badge !== undefined &&
+                      item.badge > 0
+                    }
+                  >
+                    <span class={`nav-badge num ${item.warn ? "warn" : ""}`}>
+                      {item.badge}
+                    </span>
+                  </Show>
+                </button>
+              </>
             )}
           </For>
         </nav>
@@ -118,18 +135,6 @@ export default function Sidebar(props: {
           </Show>
         </div>
         <div class="sidebar-footer-btns">
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            title="Panduan"
-            aria-label="Panduan"
-            onClick={props.onHelp}
-          >
-            <IconHelp />
-            <Show when={!props.collapsed}>
-              <span>Panduan</span>
-            </Show>
-          </button>
           <button
             type="button"
             class="btn btn-outline btn-sm"

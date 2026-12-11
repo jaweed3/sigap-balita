@@ -18,7 +18,9 @@ services:
     build: .
     image: localhost/sigapbalita:latest
     container_name: sigapbalita
-    restart: unless-stopped
+    # always (bukan unless-stopped): podman-restart.service hanya menyalakan
+    # container ber-policy always saat boot (lihat scripts/deploy.sh).
+    restart: always
     ports:
       - "3000:3000"
     environment:

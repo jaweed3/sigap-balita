@@ -14,6 +14,7 @@ import FeedbackPopup from "../components/FeedbackPopup";
 import ErrorPage from "../components/ErrorPage";
 import {
   IconCheckCircle,
+  IconHelp,
   IconMothers,
   IconSettings,
   IconVisits,
@@ -26,6 +27,7 @@ import { childDisplayName } from "../lib/format";
 import { useOnboarding } from "../lib/useOnboarding";
 import type { OutcomeCode, PublicUser } from "../../shared/types";
 import { summarizeKaderTasks } from "../../shared/kaderSummary";
+import HelpPage from "./panduan/HelpPage";
 import KaderTaskCard from "./kader/KaderTaskCard";
 import KaderTaskDetail from "./kader/KaderTaskDetail";
 import KaderWilayahPage from "./kader/KaderWilayahPage";
@@ -40,13 +42,14 @@ import {
 } from "./kader/selectors";
 import { isActionableStatus } from "./kader/outcomes";
 
-type KaderPage = "hari" | "wilayah" | "riwayat" | "pengaturan";
+type KaderPage = "hari" | "wilayah" | "riwayat" | "pengaturan" | "panduan";
 
 const PAGE_TITLES: Record<KaderPage, string> = {
   hari: "Perlu Dikunjungi",
   wilayah: "Wilayah Saya",
   riwayat: "Riwayat",
   pengaturan: "Pengaturan",
+  panduan: "Panduan",
 };
 
 /**
@@ -149,6 +152,12 @@ export default function KaderView(props: {
       badge: historyLoaded() ? historyTasks().length : undefined,
     },
     { id: "pengaturan", label: "Pengaturan", icon: <IconSettings /> },
+    {
+      id: "panduan",
+      label: "Buka panduan",
+      icon: <IconHelp />,
+      section: "Panduan",
+    },
   ]);
 
   function resetDraft() {
@@ -364,7 +373,6 @@ export default function KaderView(props: {
           collapsed={sidebarCollapsed()}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onSelect={(id) => goPage(id as KaderPage)}
-          onHelp={reopenOnboarding}
           onLogout={props.onLogout}
         />
 
@@ -408,11 +416,14 @@ export default function KaderView(props: {
           <Show when={page() === "riwayat"}>
             <KaderHistoryPage tasks={historyTasks()} loaded={historyLoaded()} />
           </Show>
+          <Show when={page() === "panduan"}>
+            <HelpPage role="KADER" onReplayTour={reopenOnboarding} />
+          </Show>
           <Show when={page() === "pengaturan"}>
             <KaderSettingsPage
               user={props.user}
               summary={summary()}
-              onHelp={reopenOnboarding}
+              onHelp={() => goPage("panduan")}
               onLogout={props.onLogout}
             />
           </Show>

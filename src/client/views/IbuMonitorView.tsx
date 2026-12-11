@@ -118,9 +118,9 @@ export default function IbuMonitorView(props: {
     setBusyRef(true);
     try {
       await unwrap(
-        (api.api as any).children({ childId: child.id }).profile.post(
-          input,
-        ) as any,
+        (api.api as any)
+          .children({ childId: child.id })
+          .profile.post(input) as any,
       );
       setFeedback({
         kind: "success",

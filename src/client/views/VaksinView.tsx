@@ -61,8 +61,12 @@ export default function VaksinView() {
   const [showAddForm, setShowAddForm] = createSignal(false);
   const [addChildId, setAddChildId] = createSignal("");
   const [addAntigen, setAddAntigen] = createSignal("");
-  const [addStatus, setAddStatus] = createSignal<"GIVEN" | "DUE" | "MISSED">("GIVEN");
-  const [addDate, setAddDate] = createSignal(new Date().toISOString().slice(0, 10));
+  const [addStatus, setAddStatus] = createSignal<"GIVEN" | "DUE" | "MISSED">(
+    "GIVEN",
+  );
+  const [addDate, setAddDate] = createSignal(
+    new Date().toISOString().slice(0, 10),
+  );
   const [addDueDate, setAddDueDate] = createSignal("");
   const [addPlace, setAddPlace] = createSignal("");
   const [addingVaccine, setAddingVaccine] = createSignal(false);
@@ -122,7 +126,6 @@ export default function VaksinView() {
       setAddChildId(list[0].id);
     }
   });
-
 
   const selectedImm = createMemo(() => {
     const key = selectedKey();
@@ -199,11 +202,20 @@ export default function VaksinView() {
     const childId = addChildId();
     const antigen = addAntigen();
     if (!childId) {
-      setFeedback({ kind: "error", message: "Pilih anaknya dulu ya — cari lewat pencarian bila tidak ada di daftar.", key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message:
+          "Pilih anaknya dulu ya — cari lewat pencarian bila tidak ada di daftar.",
+        key: Date.now(),
+      });
       return;
     }
     if (!antigen) {
-      setFeedback({ kind: "error", message: "Pilih jenis vaksinnya dulu ya.", key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message: "Pilih jenis vaksinnya dulu ya.",
+        key: Date.now(),
+      });
       return;
     }
     setAddingVaccine(true);
@@ -212,9 +224,11 @@ export default function VaksinView() {
         (api.api as any).children({ childId }).immunizations.post({
           antigen,
           dose_status: addStatus(),
-          date_given: addStatus() === "GIVEN" ? (addDate().trim() || undefined) : null,
-          due_date: addStatus() !== "GIVEN" ? (addDueDate().trim() || null) : null,
-          place: addStatus() === "GIVEN" ? (addPlace().trim() || null) : null,
+          date_given:
+            addStatus() === "GIVEN" ? addDate().trim() || undefined : null,
+          due_date:
+            addStatus() !== "GIVEN" ? addDueDate().trim() || null : null,
+          place: addStatus() === "GIVEN" ? addPlace().trim() || null : null,
         }) as any,
       );
       const child = children().find((c) => c.id === childId);
@@ -245,11 +259,19 @@ export default function VaksinView() {
   function addCatalogDraft() {
     const name = newAntigen().trim().replace(/\s+/g, " ");
     if (name.length < 2) {
-      setFeedback({ kind: "error", message: "Nama jenis vaksin minimal 2 karakter.", key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message: "Nama jenis vaksin minimal 2 karakter.",
+        key: Date.now(),
+      });
       return;
     }
     if (catalogDraft().some((a) => a.toLowerCase() === name.toLowerCase())) {
-      setFeedback({ kind: "error", message: `Jenis vaksin "${name}" sudah ada di daftar.`, key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message: `Jenis vaksin "${name}" sudah ada di daftar.`,
+        key: Date.now(),
+      });
       return;
     }
     setCatalogDraft([...catalogDraft(), name]);
@@ -264,7 +286,8 @@ export default function VaksinView() {
       );
       setCatalog(res.antigens ?? []);
       setCatalogCustom(true);
-      if (!catalog().includes(addAntigen())) setAddAntigen((res.antigens ?? [])[0] ?? "");
+      if (!catalog().includes(addAntigen()))
+        setAddAntigen((res.antigens ?? [])[0] ?? "");
       setFeedback({
         kind: "success",
         message: `Daftar jenis vaksin posyandu disimpan (${(res.antigens ?? []).length} jenis).`,
@@ -312,14 +335,24 @@ export default function VaksinView() {
     setBusyProfile(true);
     try {
       await unwrap(
-        (api.api as any).children({ childId: child.id }).profile.post(input) as any,
+        (api.api as any)
+          .children({ childId: child.id })
+          .profile.post(input) as any,
       );
-      setFeedback({ kind: "success", message: `Profil ${childDisplayName(child)} diperbarui.`, key: Date.now() });
+      setFeedback({
+        kind: "success",
+        message: `Profil ${childDisplayName(child)} diperbarui.`,
+        key: Date.now(),
+      });
       await load();
       await refreshProfile();
       return true;
     } catch (e: any) {
-      setFeedback({ kind: "error", message: e?.message ?? "Gagal menyimpan profil.", key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message: e?.message ?? "Gagal menyimpan profil.",
+        key: Date.now(),
+      });
       return false;
     } finally {
       setBusyProfile(false);
@@ -330,12 +363,22 @@ export default function VaksinView() {
     setBusyProfile(true);
     try {
       await unwrap(
-        (api.api as any).children({ childId: child.id }).phone.post({ phone }) as any,
+        (api.api as any)
+          .children({ childId: child.id })
+          .phone.post({ phone }) as any,
       );
-      setFeedback({ kind: "success", message: `Nomor WA ibu ${childDisplayName(child)} tersimpan.`, key: Date.now() });
+      setFeedback({
+        kind: "success",
+        message: `Nomor WA ibu ${childDisplayName(child)} tersimpan.`,
+        key: Date.now(),
+      });
       await refreshProfile();
     } catch (e: any) {
-      setFeedback({ kind: "error", message: e?.message ?? "Gagal menyimpan nomor WA ibu.", key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message: e?.message ?? "Gagal menyimpan nomor WA ibu.",
+        key: Date.now(),
+      });
     } finally {
       setBusyProfile(false);
     }
@@ -344,7 +387,9 @@ export default function VaksinView() {
   async function createReferralFromVaccine(child: any, reason: string) {
     setBusyProfile(true);
     try {
-      await unwrap((api.api as any).referrals.post({ child_id: child.id, reason }) as any);
+      await unwrap(
+        (api.api as any).referrals.post({ child_id: child.id, reason }) as any,
+      );
       setFeedback({
         kind: "success",
         message: `Kandidat rujukan ${childDisplayName(child)} dibuat — lanjutkan keputusan & pengirimannya di menu Rujukan.`,
@@ -352,7 +397,11 @@ export default function VaksinView() {
       });
       await refreshProfile();
     } catch (e: any) {
-      setFeedback({ kind: "error", message: e?.message ?? "Gagal membuat kandidat rujukan.", key: Date.now() });
+      setFeedback({
+        kind: "error",
+        message: e?.message ?? "Gagal membuat kandidat rujukan.",
+        key: Date.now(),
+      });
     } finally {
       setBusyProfile(false);
     }
@@ -489,7 +538,10 @@ export default function VaksinView() {
           Atur jenis vaksin
         </button>
         <Show when={catalogCustom()}>
-          <span class="chip chip-teal" title="Daftar jenis vaksin diatur khusus posyandu ini">
+          <span
+            class="chip chip-teal"
+            title="Daftar jenis vaksin diatur khusus posyandu ini"
+          >
             Daftar vaksin kustom
           </span>
         </Show>
@@ -499,7 +551,9 @@ export default function VaksinView() {
         <div class="panel vax-record-panel">
           <strong class="small">Catat vaksin untuk anak</strong>
           <span class="small muted">
-            {" "}— pilih dari daftar di halaman ini (cari dulu bila anaknya tidak muncul).
+            {" "}
+            — pilih dari daftar di halaman ini (cari dulu bila anaknya tidak
+            muncul).
           </span>
           <div class="add-form-grid" style={{ "margin-top": "10px" }}>
             <div class="field">
@@ -511,7 +565,11 @@ export default function VaksinView() {
                 onChange={(e) => setAddChildId(e.currentTarget.value)}
               >
                 <For each={children()}>
-                  {(c) => <option value={c.id}>{childDisplayName(c)} · {c.rt_rw}</option>}
+                  {(c) => (
+                    <option value={c.id}>
+                      {childDisplayName(c)} · {c.rt_rw}
+                    </option>
+                  )}
                 </For>
               </select>
             </div>
@@ -535,7 +593,9 @@ export default function VaksinView() {
                 class="add-input"
                 value={addStatus()}
                 onChange={(e) =>
-                  setAddStatus(e.currentTarget.value as "GIVEN" | "DUE" | "MISSED")
+                  setAddStatus(
+                    e.currentTarget.value as "GIVEN" | "DUE" | "MISSED",
+                  )
                 }
               >
                 <option value="GIVEN">Sudah vaksin</option>
@@ -579,8 +639,18 @@ export default function VaksinView() {
               </div>
             </Show>
           </div>
-          <div style={{ display: "flex", "justify-content": "flex-end", gap: "8px" }}>
-            <button type="button" class="btn btn-outline btn-sm" onClick={() => setShowAddForm(false)}>
+          <div
+            style={{
+              display: "flex",
+              "justify-content": "flex-end",
+              gap: "8px",
+            }}
+          >
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onClick={() => setShowAddForm(false)}
+            >
               Batal
             </button>
             <button
@@ -599,7 +669,8 @@ export default function VaksinView() {
         <div class="panel vax-record-panel">
           <strong class="small">Jenis vaksin posyandu ini</strong>
           <span class="small muted">
-            {" "}— daftar ini yang dipakai untuk mencatat vaksin baru. Hapus jenis
+            {" "}
+            — daftar ini yang dipakai untuk mencatat vaksin baru. Hapus jenis
             yang tidak dilayani di sini; catatan lama anak tidak ikut terhapus.
           </span>
           <div class="vax-catalog-chips">
@@ -625,12 +696,27 @@ export default function VaksinView() {
               value={newAntigen()}
               onInput={(e) => setNewAntigen(e.currentTarget.value)}
             />
-            <button type="button" class="btn btn-outline btn-sm" onClick={addCatalogDraft}>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onClick={addCatalogDraft}
+            >
               + Tambah jenis
             </button>
           </div>
-          <div style={{ display: "flex", "justify-content": "flex-end", gap: "8px", "margin-top": "10px" }}>
-            <button type="button" class="btn btn-outline btn-sm" onClick={() => setShowCatalogEditor(false)}>
+          <div
+            style={{
+              display: "flex",
+              "justify-content": "flex-end",
+              gap: "8px",
+              "margin-top": "10px",
+            }}
+          >
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onClick={() => setShowCatalogEditor(false)}
+            >
               Batal
             </button>
             <button
@@ -771,7 +857,9 @@ export default function VaksinView() {
                                 class="add-input"
                                 type="date"
                                 value={editorDate()}
-                                onInput={(e) => setEditorDate(e.currentTarget.value)}
+                                onInput={(e) =>
+                                  setEditorDate(e.currentTarget.value)
+                                }
                               />
                             </div>
                             <div class="field" style={{ "margin-bottom": "0" }}>
@@ -784,7 +872,9 @@ export default function VaksinView() {
                                 type="text"
                                 placeholder="Posyandu / Puskesmas"
                                 value={editorPlace()}
-                                onInput={(e) => setEditorPlace(e.currentTarget.value)}
+                                onInput={(e) =>
+                                  setEditorPlace(e.currentTarget.value)
+                                }
                               />
                             </div>
                           </div>

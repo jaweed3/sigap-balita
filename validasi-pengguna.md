@@ -73,21 +73,29 @@ Target minimal: **1 bidan posyandu, 1 kader, 1 bidan lagi (posyandu berbeda),
 
 ## 4. Template keputusan target pengguna
 
-Isi setelah wawancara; keputusan harus eksplisit agar roadmap punya arah:
+Keputusan scope lomba dicatat di sini secara eksplisit agar roadmap punya arah; bukti wawancara/observasi (Bagian 3) tetap melengkapi dan dapat merevisi keputusan ini:
 
 ```
-Tanggal keputusan:
-Pengguna utama:        (posyandu / praktik mandiri-caregiver / keduanya-mode terpisah)
-Bukan target (sengaja): 
-Bukti pendukung:       (siapa, kapan, temuan kunci)
-Konsekuensi ke produk: (fitur dipertahankan / diubah / ditunda)
-Asumsi yang gugur:     (daftar asumsi awal yang terbukti salah)
-Langkah berikutnya:    (pilot di posyandu mana / caregiver mana, kapan)
+Tanggal keputusan:     11 Desember 2026 (keputusan scope lomba oleh tim — bukan hasil wawancara)
+Pengguna utama:        Bidan penanggung jawab Posyandu + kader Posyandu (siklus kunjungan rumah balita)
+Bukan target (sengaja): Praktik mandiri/caregiver umum dan apotek/APJ — keduanya bukan target produk ini
+Bukti pendukung:       Data publik resmi (Profil Kesehatan Indonesia 2024; SSGI 2024; Susenas Maret 2024;
+                       Pedoman Kerja Puskesmas Klaster Manajemen/ILP Kemenkes) — lihat Bagian 2E
+                       fondasi-posyandu.md. Umpan balik lapangan Mbak Tyas (Bagian 1) hanya bukti
+                       pendukung parsial, bukan bukti kecocokan seluruh alur.
+Konsekuensi ke produk: Fondasi aktif = fondasi-posyandu.md (SigapBalita). fondasi.md (apotek/APJ)
+                       diarsipkan. Fitur di luar satu siklus Posyandu tidak dibangun untuk lomba.
+Asumsi yang gugur:     Hipotesis "berlaku umum untuk caregiver/praktik mandiri" — ditolak untuk scope
+                       lomba karena framework-nya (ILP/SKDN/Buku KIA) spesifik Posyandu. Asumsi
+                       "satu siklus penuh sudah cocok dengan cara Posyandu bekerja" BELUM terbukti
+                       dan tetap diuji lewat wawancara + observasi Bagian 3.
+Langkah berikutnya:    Wawancara 1 bidan + 1 kader Posyandu dan observasi pemakaian di HP mereka;
+                       isi kriteria gugur di fondasi-posyandu.md Bagian 8 sebelum klaim diperluas.
 ```
 
 ## 5. Status
 
 - [x] 1 sumber feedback nyata terdokumentasi (Mbak Tyas via Si Ngok) → issue #1–#4, #6, #7
 - [ ] Wawancara bidan/kader posyandu (di luar tim pengembang)
-- [ ] Wawancara caregiver/praktik mandiri
-- [ ] Keputusan target pengguna tertulis di bagian 4 dokumen ini
+- [ ] Wawancara caregiver/praktik mandiri — **dibatalkan untuk scope lomba** (bukan target produk; lihat Bagian 4)
+- [x] Keputusan target pengguna tertulis di bagian 4 dokumen ini (11 Desember 2026 — posyandu; bukti wawancara masih terbuka)

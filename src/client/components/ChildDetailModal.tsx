@@ -141,7 +141,10 @@ export default function ChildDetailModal(props: {
       [editRt(), "RT/RW belum diisi"],
     ];
     const missing = required.find(([v]) => !v.trim());
-    if (missing) { setEditError(missing[1]); return; }
+    if (missing) {
+      setEditError(missing[1]);
+      return;
+    }
     if (!props.onSaveProfile) return;
     setEditError("");
     const ok = await props.onSaveProfile(c(), {
@@ -157,7 +160,10 @@ export default function ChildDetailModal(props: {
       blood_type: editBlood() || null,
     });
     if (ok) setEditing(false);
-    else setEditError("Perubahan belum tersimpan — periksa kembali isian atau pesan kesalahan di layar.");
+    else
+      setEditError(
+        "Perubahan belum tersimpan — periksa kembali isian atau pesan kesalahan di layar.",
+      );
   }
 
   // Shortcut Esc untuk menutup popup
@@ -215,14 +221,25 @@ export default function ChildDetailModal(props: {
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", "align-items": "center", gap: "8px", "flex-wrap": "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              "align-items": "center",
+              gap: "8px",
+              "flex-wrap": "wrap",
+            }}
+          >
             <span
               class={`chip ${c().needs_attention ? "chip-amber" : "chip-green"}`}
             >
               {c().needs_attention ? "Perlu Perhatian" : "Terpantau"}
             </span>
             <Show when={props.onSaveProfile && !editing()}>
-              <button type="button" class="btn btn-outline btn-sm" onClick={startEdit}>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={startEdit}
+              >
                 Edit profil
               </button>
             </Show>
@@ -233,29 +250,65 @@ export default function ChildDetailModal(props: {
           <div class="monitor-box" style={{ "margin-top": "14px" }}>
             <strong class="small">Edit profil</strong>
             <span class="small muted">
-              {" "}— koreksi data register langsung di sini (termasuk field kesehatan
+              {" "}
+              — koreksi data register langsung di sini (termasuk field kesehatan
               opsional, isi hanya bila memang tercatat).
             </span>
             <div class="add-form-grid" style={{ "margin-top": "10px" }}>
               <div class="field">
                 <label for="edit-mother">Nama ibu</label>
-                <input id="edit-mother" class="add-input" type="text" placeholder="Nama ibu kandung" value={editMother()} onInput={(e) => setEditMother(e.currentTarget.value)} />
+                <input
+                  id="edit-mother"
+                  class="add-input"
+                  type="text"
+                  placeholder="Nama ibu kandung"
+                  value={editMother()}
+                  onInput={(e) => setEditMother(e.currentTarget.value)}
+                />
               </div>
               <div class="field">
                 <label for="edit-phone">Nomor WhatsApp ibu</label>
-                <input id="edit-phone" class="add-input" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" value={editPhone()} onInput={(e) => setEditPhone(e.currentTarget.value)} />
+                <input
+                  id="edit-phone"
+                  class="add-input"
+                  type="tel"
+                  inputmode="tel"
+                  placeholder="08xxxxxxxxxx"
+                  value={editPhone()}
+                  onInput={(e) => setEditPhone(e.currentTarget.value)}
+                />
               </div>
               <div class="field">
                 <label for="edit-child">Nama anak</label>
-                <input id="edit-child" class="add-input" type="text" placeholder="Nama balita" value={editChild()} onInput={(e) => setEditChild(e.currentTarget.value)} />
+                <input
+                  id="edit-child"
+                  class="add-input"
+                  type="text"
+                  placeholder="Nama balita"
+                  value={editChild()}
+                  onInput={(e) => setEditChild(e.currentTarget.value)}
+                />
               </div>
               <div class="field">
                 <label for="edit-dob">Tanggal lahir anak</label>
-                <input id="edit-dob" class="add-input" type="date" value={editDob()} onInput={(e) => setEditDob(e.currentTarget.value)} />
+                <input
+                  id="edit-dob"
+                  class="add-input"
+                  type="date"
+                  value={editDob()}
+                  onInput={(e) => setEditDob(e.currentTarget.value)}
+                />
               </div>
               <div class="field">
                 <label for="edit-sex">Jenis kelamin anak</label>
-                <select id="edit-sex" class="add-input" value={editSex()} onChange={(e) => setEditSex(e.currentTarget.value as "L" | "P" | "")}>
+                <select
+                  id="edit-sex"
+                  class="add-input"
+                  value={editSex()}
+                  onChange={(e) =>
+                    setEditSex(e.currentTarget.value as "L" | "P" | "")
+                  }
+                >
                   <option value="">Pilih…</option>
                   <option value="L">Laki-laki</option>
                   <option value="P">Perempuan</option>
@@ -263,15 +316,34 @@ export default function ChildDetailModal(props: {
               </div>
               <div class="field">
                 <label for="edit-rt">RT/RW</label>
-                <input id="edit-rt" class="add-input" type="text" placeholder="RT 01/RW 05" value={editRt()} onInput={(e) => setEditRt(e.currentTarget.value)} />
+                <input
+                  id="edit-rt"
+                  class="add-input"
+                  type="text"
+                  placeholder="RT 01/RW 05"
+                  value={editRt()}
+                  onInput={(e) => setEditRt(e.currentTarget.value)}
+                />
               </div>
               <div class="field">
                 <label for="edit-dasawisma">Dasawisma (opsional)</label>
-                <input id="edit-dasawisma" class="add-input" type="text" placeholder="Nama dasawisma" value={editDasawisma()} onInput={(e) => setEditDasawisma(e.currentTarget.value)} />
+                <input
+                  id="edit-dasawisma"
+                  class="add-input"
+                  type="text"
+                  placeholder="Nama dasawisma"
+                  value={editDasawisma()}
+                  onInput={(e) => setEditDasawisma(e.currentTarget.value)}
+                />
               </div>
               <div class="field">
                 <label for="edit-blood">Golongan darah (opsional)</label>
-                <select id="edit-blood" class="add-input" value={editBlood()} onChange={(e) => setEditBlood(e.currentTarget.value)}>
+                <select
+                  id="edit-blood"
+                  class="add-input"
+                  value={editBlood()}
+                  onChange={(e) => setEditBlood(e.currentTarget.value)}
+                >
                   <option value="">Belum diketahui</option>
                   <option value="A">A</option>
                   <option value="B">B</option>
@@ -281,19 +353,55 @@ export default function ChildDetailModal(props: {
               </div>
             </div>
             <div class="field">
-              <label for="edit-health">Riwayat penyakit (opsional, bila tercatat)</label>
-              <textarea id="edit-health" class="add-input" rows={2} value={editHealth()} onInput={(e) => setEditHealth(e.currentTarget.value)} />
+              <label for="edit-health">
+                Riwayat penyakit (opsional, bila tercatat)
+              </label>
+              <textarea
+                id="edit-health"
+                class="add-input"
+                rows={2}
+                value={editHealth()}
+                onInput={(e) => setEditHealth(e.currentTarget.value)}
+              />
             </div>
             <div class="field">
-              <label for="edit-allergies">Alergi (opsional, bila tercatat)</label>
-              <input id="edit-allergies" class="add-input" type="text" placeholder="Contoh: alergi susu sapi" value={editAllergies()} onInput={(e) => setEditAllergies(e.currentTarget.value)} />
+              <label for="edit-allergies">
+                Alergi (opsional, bila tercatat)
+              </label>
+              <input
+                id="edit-allergies"
+                class="add-input"
+                type="text"
+                placeholder="Contoh: alergi susu sapi"
+                value={editAllergies()}
+                onInput={(e) => setEditAllergies(e.currentTarget.value)}
+              />
             </div>
             <Show when={editError()}>
-              <div class="alert alert-err"><span>{editError()}</span></div>
+              <div class="alert alert-err">
+                <span>{editError()}</span>
+              </div>
             </Show>
-            <div style={{ display: "flex", "justify-content": "flex-end", gap: "8px" }}>
-              <button type="button" class="btn btn-outline btn-sm" onClick={() => setEditing(false)}>Batal</button>
-              <button type="button" class="btn btn-sm" disabled={props.busyRef} onClick={() => void submitEdit()}>
+            <div
+              style={{
+                display: "flex",
+                "justify-content": "flex-end",
+                gap: "8px",
+              }}
+            >
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={() => setEditing(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={props.busyRef}
+                onClick={() => void submitEdit()}
+              >
                 {props.busyRef ? "Menyimpan…" : "Simpan profil"}
               </button>
             </div>
@@ -362,14 +470,19 @@ export default function ChildDetailModal(props: {
               {(m: any) => (
                 <div class="meas-row">
                   <span class="num">{fmtDateOnly(m.measured_date)}</span>
-                  <span class="num"><b>{Number(m.weight_kg).toFixed(2)} kg</b></span>
+                  <span class="num">
+                    <b>{Number(m.weight_kg).toFixed(2)} kg</b>
+                  </span>
                   <Show when={m.height_cm}>
-                    <span class="num muted">{Number(m.height_cm).toFixed(1)} cm</span>
+                    <span class="num muted">
+                      {Number(m.height_cm).toFixed(1)} cm
+                    </span>
                   </Show>
                   <span class="small muted">
                     {m.assessment?.label}
                     <Show when={m.assessment?.delta_kg != null}>
-                      {" "}({fmtDelta(m.assessment.delta_kg)})
+                      {" "}
+                      ({fmtDelta(m.assessment.delta_kg)})
                     </Show>
                   </span>
                 </div>
@@ -431,7 +544,8 @@ export default function ChildDetailModal(props: {
                           : "chip-grey"
                     }`}
                   >
-                    {IMMUNIZATION_STATUS_LABEL[im.dose_status] ?? im.dose_status}
+                    {IMMUNIZATION_STATUS_LABEL[im.dose_status] ??
+                      im.dose_status}
                   </span>
                   <span class="small muted">
                     {im.dose_status === "GIVEN" && im.date_given

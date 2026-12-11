@@ -42,7 +42,10 @@ import {
   setConversationDraft,
   upsertConversation,
 } from "../repositories/whatsapp";
-import { findPosyandu, mergePosyanduScanConfig } from "../repositories/posyandus";
+import {
+  findPosyandu,
+  mergePosyanduScanConfig,
+} from "../repositories/posyandus";
 import {
   matchCatalogAntigen,
   normalizeAntigenList,
@@ -140,8 +143,8 @@ export class WorkflowService {
         templates.REMINDER_PARENT ??
           "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Anak Ibu belum tercatat ditimbang bulan ini. Balas 1 untuk kunjungan, 2 untuk posyandu.",
       )
-        .replace("{mother}", t.mother_name ?? "")
-        .replace("{kader}", kaderName);
+        .replaceAll("{mother}", t.mother_name ?? "")
+        .replaceAll("{kader}", kaderName);
 
       const a = await this.notifier.send({
         posyanduId: actor.posyandu_id,
@@ -511,20 +514,36 @@ export class WorkflowService {
     };
 
     if ("mother_name" in input) {
-      const v = sanitizeRegisterDraft({ motherName: input.mother_name }).motherName;
-      if (!v) throw new DomainError(400, "Nama ibu tidak valid — isi nama tanpa gelar");
+      const v = sanitizeRegisterDraft({
+        motherName: input.mother_name,
+      }).motherName;
+      if (!v)
+        throw new DomainError(
+          400,
+          "Nama ibu tidak valid — isi nama tanpa gelar",
+        );
       fields.mother_name = v;
       note("mother_name", child.mother_name, v);
     }
     if ("child_name" in input) {
-      const v = sanitizeRegisterDraft({ childName: input.child_name }).childName;
-      if (!v) throw new DomainError(400, "Nama anak tidak valid — isi nama tanpa kata 'anak'");
+      const v = sanitizeRegisterDraft({
+        childName: input.child_name,
+      }).childName;
+      if (!v)
+        throw new DomainError(
+          400,
+          "Nama anak tidak valid — isi nama tanpa kata 'anak'",
+        );
       fields.child_name = v;
       note("child_name", child.child_name, v);
     }
     if ("mother_phone" in input) {
       const v = normalizePhone(input.mother_phone);
-      if (!v) throw new DomainError(400, "Format nomor WA tidak valid. Contoh: 081234567890");
+      if (!v)
+        throw new DomainError(
+          400,
+          "Format nomor WA tidak valid. Contoh: 081234567890",
+        );
       fields.mother_phone = v;
       if (child.mother_phone !== v) {
         changes.mother_phone = {
@@ -535,20 +554,27 @@ export class WorkflowService {
     }
     if ("date_of_birth" in input) {
       const v = parseIndonesianDate(input.date_of_birth ?? "");
-      if (!v) throw new DomainError(400, "Tanggal lahir tidak valid. Contoh: 2025-03-12");
-      if (v > nowIso().slice(0, 10)) throw new DomainError(400, "Tanggal lahir tidak boleh di masa depan");
+      if (!v)
+        throw new DomainError(
+          400,
+          "Tanggal lahir tidak valid. Contoh: 2025-03-12",
+        );
+      if (v > nowIso().slice(0, 10))
+        throw new DomainError(400, "Tanggal lahir tidak boleh di masa depan");
       fields.date_of_birth = v;
       note("date_of_birth", child.date_of_birth, v);
     }
     if ("sex" in input) {
-      if (input.sex !== "L" && input.sex !== "P") throw new DomainError(400, "Jenis kelamin wajib Laki-laki/Perempuan");
+      if (input.sex !== "L" && input.sex !== "P")
+        throw new DomainError(400, "Jenis kelamin wajib Laki-laki/Perempuan");
       fields.sex = input.sex;
       note("sex", child.sex, input.sex);
     }
     if ("rt_rw" in input) {
       const raw = (input.rt_rw ?? "").trim().replace(/\s+/g, " ");
       const v = normalizeRtRw(raw) ?? (raw.length >= 2 ? raw : null);
-      if (!v) throw new DomainError(400, "RT/RW wajib diisi. Contoh: RT 01/RW 05");
+      if (!v)
+        throw new DomainError(400, "RT/RW wajib diisi. Contoh: RT 01/RW 05");
       fields.rt_rw = v;
       note("rt_rw", child.rt_rw, v);
     }
@@ -560,7 +586,8 @@ export class WorkflowService {
     if ("health_history" in input) {
       const v = sanitizeOptionalHealthText(input.health_history);
       fields.health_history = v;
-      if (child.health_history !== v) changes.health_history = { changed: true };
+      if (child.health_history !== v)
+        changes.health_history = { changed: true };
     }
     if ("allergies" in input) {
       const v = sanitizeOptionalHealthText(input.allergies);
@@ -571,7 +598,11 @@ export class WorkflowService {
       let v: string | null = null;
       if (input.blood_type != null && String(input.blood_type).trim() !== "") {
         v = normalizeBloodType(input.blood_type);
-        if (!v) throw new DomainError(400, "Golongan darah tidak valid — isi A, B, AB, atau O (atau kosongkan)");
+        if (!v)
+          throw new DomainError(
+            400,
+            "Golongan darah tidak valid — isi A, B, AB, atau O (atau kosongkan)",
+          );
       }
       fields.blood_type = v;
       note("blood_type", child.blood_type, v);
@@ -586,10 +617,15 @@ export class WorkflowService {
         (c) =>
           c.id !== child.id &&
           c.posyandu_id === actor.posyandu_id &&
-          c.child_name.trim().toLowerCase() === resultName.trim().toLowerCase() &&
+          c.child_name.trim().toLowerCase() ===
+            resultName.trim().toLowerCase() &&
           c.date_of_birth === resultDob,
       );
-      if (clash) throw new DomainError(409, "Anak dengan nama, nomor, dan tanggal lahir yang sama sudah terdaftar untuk nomor ini");
+      if (clash)
+        throw new DomainError(
+          409,
+          "Anak dengan nama, nomor, dan tanggal lahir yang sama sudah terdaftar untuk nomor ini",
+        );
     }
 
     updateChildProfileFields(child.id, fields);
@@ -609,7 +645,10 @@ export class WorkflowService {
   }
 
   /** Katalog antigen efektif posyandu (issue #2) + penanda kustom vs bawaan. */
-  getAntigenCatalog(actor: UserRow): { antigens: string[]; is_custom: boolean } {
+  getAntigenCatalog(actor: UserRow): {
+    antigens: string[];
+    is_custom: boolean;
+  } {
     const raw = findPosyandu(actor.posyandu_id)?.scan_config;
     const antigens = resolveAntigenCatalog(raw);
     let isCustom = false;
@@ -623,7 +662,10 @@ export class WorkflowService {
   }
 
   /** Bidan mengatur daftar jenis vaksin yang dilayani posyandunya (issue #2). */
-  updateAntigenCatalog(actor: UserRow, rawAntigens: unknown): { antigens: string[] } {
+  updateAntigenCatalog(
+    actor: UserRow,
+    rawAntigens: unknown,
+  ): { antigens: string[] } {
     const antigens = normalizeAntigenList(rawAntigens);
     if (!antigens) {
       throw new DomainError(
@@ -662,7 +704,9 @@ export class WorkflowService {
   ): { id: string } {
     const child = getChild(childId, actor.posyandu_id);
     if (!child) throw new DomainError(404, "Balita tidak ditemukan");
-    const catalog = resolveAntigenCatalog(findPosyandu(actor.posyandu_id)?.scan_config);
+    const catalog = resolveAntigenCatalog(
+      findPosyandu(actor.posyandu_id)?.scan_config,
+    );
     const antigen = matchCatalogAntigen(catalog, input.antigen);
     if (!antigen) {
       throw new DomainError(
@@ -670,31 +714,50 @@ export class WorkflowService {
         `Jenis vaksin "${input.antigen}" tidak ada di daftar posyandu — tambahkan dulu di pengaturan jenis vaksin`,
       );
     }
-    if (input.dose_status !== "GIVEN" && input.dose_status !== "DUE" && input.dose_status !== "MISSED") {
+    if (
+      input.dose_status !== "GIVEN" &&
+      input.dose_status !== "DUE" &&
+      input.dose_status !== "MISSED"
+    ) {
       throw new DomainError(400, "Status vaksin tidak valid");
     }
-    const parseOptDate = (raw: string | null | undefined, label: string): string | null => {
+    const parseOptDate = (
+      raw: string | null | undefined,
+      label: string,
+    ): string | null => {
       if (raw == null || String(raw).trim() === "") return null;
       const v = parseIndonesianDate(String(raw));
-      if (!v) throw new DomainError(400, `${label} tidak valid. Contoh: 2025-03-12`);
+      if (!v)
+        throw new DomainError(400, `${label} tidak valid. Contoh: 2025-03-12`);
       return v;
     };
     let dateGiven: string | null = null;
     const dueDate = parseOptDate(input.due_date, "Tanggal jatuh tempo");
     if (input.dose_status === "GIVEN") {
-      dateGiven = parseOptDate(input.date_given, "Tanggal diberikan") ?? nowIso().slice(0, 10);
-      if (dateGiven > nowIso().slice(0, 10)) throw new DomainError(400, "Tanggal diberikan tidak boleh di masa depan");
+      dateGiven =
+        parseOptDate(input.date_given, "Tanggal diberikan") ??
+        nowIso().slice(0, 10);
+      if (dateGiven > nowIso().slice(0, 10))
+        throw new DomainError(
+          400,
+          "Tanggal diberikan tidak boleh di masa depan",
+        );
     }
     const place = input.place?.trim().slice(0, 60) || null;
 
     const existing = listImmunizationsByChild(childId);
-    const sameAntigen = existing.filter((i) => i.antigen.toLowerCase() === antigen.toLowerCase());
+    const sameAntigen = existing.filter(
+      (i) => i.antigen.toLowerCase() === antigen.toLowerCase(),
+    );
     const givenRow = sameAntigen.find((i) => i.dose_status === "GIVEN");
     const scheduledRow = sameAntigen.find(
       (i) => i.dose_status === "DUE" || i.dose_status === "MISSED",
     );
     if (input.dose_status === "GIVEN" && givenRow) {
-      throw new DomainError(409, `${antigen} untuk ${child.child_name} sudah tercatat diberikan`);
+      throw new DomainError(
+        409,
+        `${antigen} untuk ${child.child_name} sudah tercatat diberikan`,
+      );
     }
     if (!givenRow && scheduledRow) {
       // Antigen ini sudah terjadwal (bawaan katalog/import): pencatatan baru
@@ -703,7 +766,10 @@ export class WorkflowService {
         scheduledRow.dose_status === input.dose_status &&
         (dueDate ? scheduledRow.due_date === dueDate : !scheduledRow.due_date)
       ) {
-        throw new DomainError(409, `${antigen} dengan status & jadwal yang sama sudah tercatat`);
+        throw new DomainError(
+          409,
+          `${antigen} dengan status & jadwal yang sama sudah tercatat`,
+        );
       }
       updateImmunizationStatus(
         scheduledRow.id,
@@ -732,10 +798,22 @@ export class WorkflowService {
       return { id: scheduledRow.id };
     }
     if (givenRow) {
-      throw new DomainError(409, `${antigen} untuk ${child.child_name} sudah tercatat diberikan`);
+      throw new DomainError(
+        409,
+        `${antigen} untuk ${child.child_name} sudah tercatat diberikan`,
+      );
     }
-    if (sameAntigen.some((i) => i.dose_status === input.dose_status && (dueDate ? i.due_date === dueDate : !dueDate))) {
-      throw new DomainError(409, `${antigen} dengan status & jadwal yang sama sudah tercatat`);
+    if (
+      sameAntigen.some(
+        (i) =>
+          i.dose_status === input.dose_status &&
+          (dueDate ? i.due_date === dueDate : !dueDate),
+      )
+    ) {
+      throw new DomainError(
+        409,
+        `${antigen} dengan status & jadwal yang sama sudah tercatat`,
+      );
     }
 
     const id = uuid();
@@ -758,7 +836,14 @@ export class WorkflowService {
       entity_type: "immunization",
       entity_id: id,
       action: "IMMUNIZATION_CREATED",
-      payload: { child_id: childId, antigen, dose_status: input.dose_status, date_given: dateGiven, due_date: dueDate, place },
+      payload: {
+        child_id: childId,
+        antigen,
+        dose_status: input.dose_status,
+        date_given: dateGiven,
+        due_date: dueDate,
+        place,
+      },
     });
     return { id };
   }
@@ -1011,8 +1096,8 @@ export class WorkflowService {
         templates.REMINDER_PARENT ??
           "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Anak Ibu belum tercatat ditimbang bulan ini. Balas 1 untuk kunjungan, 2 untuk posyandu.",
       )
-        .replace("{mother}", child.mother_name ?? "")
-        .replace("{kader}", actor.display_name);
+        .replaceAll("{mother}", child.mother_name ?? "")
+        .replaceAll("{kader}", actor.display_name);
       templateCode = "REMINDER_PARENT";
       idempotencyKey = `kader-reminder:${task.id}:${nowIso().slice(0, 10)}`;
     } else {
@@ -1293,12 +1378,25 @@ export class WorkflowService {
     const imm = getImmunization(immunizationId, actor.posyandu_id);
     if (!imm || imm.child_id !== childId)
       throw new DomainError(404, "Catatan imunisasi tidak ditemukan");
-    const parsedDate = dateGiven?.trim() ? parseIndonesianDate(dateGiven.trim()) : null;
-    if (dateGiven?.trim() && !parsedDate) throw new DomainError(400, "Tanggal diberikan tidak valid. Contoh: 2025-03-12");
+    const parsedDate = dateGiven?.trim()
+      ? parseIndonesianDate(dateGiven.trim())
+      : null;
+    if (dateGiven?.trim() && !parsedDate)
+      throw new DomainError(
+        400,
+        "Tanggal diberikan tidak valid. Contoh: 2025-03-12",
+      );
     const effectiveDate =
-      doseStatus === "GIVEN" ? parsedDate || imm.date_given || nowIso().slice(0, 10) : null;
+      doseStatus === "GIVEN"
+        ? parsedDate || imm.date_given || nowIso().slice(0, 10)
+        : null;
     const cleanPlace = place?.trim().slice(0, 60) || null;
-    updateImmunizationStatus(immunizationId, doseStatus, effectiveDate, cleanPlace);
+    updateImmunizationStatus(
+      immunizationId,
+      doseStatus,
+      effectiveDate,
+      cleanPlace,
+    );
     audit({
       posyandu_id: actor.posyandu_id,
       actor_type: "MIDWIFE",

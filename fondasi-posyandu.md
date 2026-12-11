@@ -1,8 +1,23 @@
-# Fondasi Masalah & Cetak Biru Proyek (Draft v0.1): Co-Pilot Kunjungan Rumah Balita Posyandu
+# Fondasi Masalah & Cetak Biru Proyek: Co-Pilot Kunjungan Rumah Balita Posyandu
 
-> **Status:** draft arah ide untuk validasi lapangan — belum dikunci. Fondasi pengadaan apotek (`fondasi.md`) dan ide TB-PMO tidak dipakai ulang di sini; yang dipakai kembali hanya pola arsitekturnya (agen back-office + gerbang approval manusia).
+> **Status — TERKUNCI 11 Desember 2026 untuk lomba:** Posyandu (bidan penanggung jawab + kader) adalah satu-satunya target pengguna. Fondasi pengadaan apotek (`fondasi.md`) dan ide TB-PMO **tidak dipakai**; dari keduanya hanya pola arsitekturnya yang dipakai ulang (agen back-office + gerbang approval manusia). Keputusan scope lomba ini bukan klaim bahwa alur sudah terbukti di lapangan — uji satu siklus penuh dengan bidan/kader tetap berjalan sesuai [`validasi-pengguna.md`](validasi-pengguna.md).
 
 Dokumen ini membedah masalah tindak lanjut layanan kesehatan balita di Posyandu sebagai dasar kajian tim untuk proyek Software Development — Tech League GDGoC IPB 2026 (Agentic Era: Human-AI Collaboration in the Digital Economy).
+
+### Kenapa proyek ini harus ada — ringkasan justifikasi data
+
+Rinciannya di Bagian 2E–2H; ringkasannya untuk proposal/juri:
+
+| Bukti (sumber resmi/terverifikasi) | Angka | Celah yang diisi SigapBalita |
+| --- | --- | --- |
+| Balita tidak tercatat ditimbang setiap bulan (Profil Kesehatan Indonesia 2024) | Rata-rata bulanan 80,96% dari sasaran (S 15.940.488; D 12.906.206) — selisih ±3,03 juta anak/bulan yang tidak tercatat ditimbang, dengan sebaran timpang antarprovinsi | Angka SKDN tidak menyebut nama anak/alasan/rumah. SigapBalita mengubahnya menjadi daftar kunjungan terprioritas per anak, per RT |
+| Skala jaringan (Renstra Kemenkes, Permenkes No. 12/2025) | 304.282 Posyandu bidang kesehatan, 1.415.919 kader (2024); 178.799 Posyandu sudah melayani seluruh siklus hidup | Tugas pasca-hari-buka tidak bisa dikerjakan manual oleh >1,4 juta relawan untuk seluruh siklus hidup — daftar kerja jadi dan brief per rumah tangga mengurangi beban audit register |
+| Alur resmi menuntut kunjungan rumah, praktiknya sering tidak jalan (Pedoman Kerja Puskesmas Klaster Manajemen Kemenkes; studi kualitatif kader Puskesmas Binaus, Kab. TTS) | Pedoman mewajibkan kader mengidentifikasi *missing services* lewat kunjungan rumah + evaluasi mingguan; studi Binaus (19 informan) menemukan kader umumnya tidak menilai hasil, tidak merencanakan bulan berikutnya, dan tidak melakukan kunjungan rumah | SigapBalita menyediakan alat penyusunan daftar yang tidak disediakan pedoman: pindai → antrean beralasan → approval bidan → tugas kader → evaluasi — satu siklus, tanpa aplikasi orang tua |
+| Imunisasi dasar lengkap jauh dari target (BPS Susenas Maret 2024; Strategi Imunisasi Nasional 2025–2029) | 63,69% anak 12–23 bulan vs target RPJMN 90%; dokumen strategi mencatat selisih cakupan laporan digital vs manual 15–30% | Imunisasi terlewat dari catatan sumber masuk antrean yang sama dengan absen timbang/berat tidak naik, masing-masing dengan alasan satu kalimat |
+| Masalah gizi tetap besar (SSGI 2024) | Stunting 19,8% (±4,48 juta balita), wasting 7,4%, underweight 16,8%; ±50% balita stunting terkonsentrasi di 6 provinsi; target RPJMN 14,2% pada 2029 | Penimbangan rutin adalah jalur resmi deteksi dini; produk **tidak** mengklaim menurunkan stunting — klaimnya proses: layanan terlewat terdeteksi per anak, terkunjungi, dan loop-nya tertutup |
+| Intervensi kader/komunitas punya bukti, *growth monitoring* sendiri belum (Cochrane LHW; Cochrane GMP 2023) | Dukungan kader cenderung meningkatkan imunisasi anak sampai tuntas (RR 1,22); bukti GMP berdiri sendiri masih terbatas/tidak pasti | Karena itu agen hanya memindai *missing services* deterministik dan mengorkestrasi kerja kader+bidan (HITL) — bukan mesin diagnosis/klasifikasi gizi baru |
+
+**Framework yang mengikat alur di atas:** Kemenkes — ILP/Pedoman Kerja Puskesmas Klaster Manajemen (evaluasi cakupan → Posyandu → kunjungan rumah *missing services* → evaluasi mingguan), 25 Keterampilan Dasar Kader + SAJI, SKDN, Buku KIA 2024, Permenkes No. 2/2020 (Standar Antropometri Anak); otoritas bidan dari UU No. 4/2019 tentang Kebidanan + Kepmenkes No. 320/2020 (Standar Profesi Bidan). WHO/ICM dipakai sebagai legitimasi global pendamping (ICM Essential Competencies for Midwifery Practice; WHO Framework for Action to Strengthen Midwifery Education; pedoman WHO program kader kesehatan masyarakat), bukan SOP operasional Indonesia. Kemnaker (SKKNI) tidak dipakai sebagai framework alur layanan — ranahnya pelatihan/sertifikasi kerja, bukan kewenangan klinis bidan/kader.
 
 ## 1. Definisi Fokus Tunggal
 

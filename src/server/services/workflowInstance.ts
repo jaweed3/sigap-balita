@@ -1,6 +1,7 @@
 import { createNotifierFromEnv } from "../adapters/baileysWhatsApp";
 import { createTranscriberFromEnv } from "../adapters/stt";
 import { createRegisterExtractorFromEnv } from "../adapters/llmParse";
+import { logger } from "../infrastructure/logger";
 import { ParentReplyService } from "./parentReplyService";
 import { WorkflowService } from "./workflowService";
 
@@ -23,7 +24,7 @@ export function getWorkflowService(): WorkflowService {
         m.audio ?? null,
       );
     } catch (e) {
-      console.warn("[baileys] gagal menangani balasan masuk:", e);
+      logger.warn({ err: e }, "[baileys] gagal menangani balasan masuk");
     }
   });
   const parentReplies = new ParentReplyService(

@@ -1,4 +1,5 @@
 import { nowIso, uuid } from "../infrastructure/db";
+import { logger } from "../infrastructure/logger";
 import type { Notifier } from "../ports/notifier";
 import {
   findLatestTaskByChild,
@@ -110,7 +111,7 @@ export class ParentReplyService {
       earlyDraft && (earlyDraft.stage !== "invited" || invitedRecently),
     );
     if (input.audio && !registerActive) {
-      console.info(
+      logger.info(
         `[wa-voice] voice note dari ${maskPhone(phone)} diabaikan — tidak ada undangan pendataan aktif`,
       );
       return {
@@ -129,13 +130,13 @@ export class ParentReplyService {
         (await this.transcriber
           .transcribe(input.audio.bytes, input.audio.mimeType)
           .catch(() => null)) ?? "";
-      console.info(
+      logger.info(
         bodyText
           ? `[wa-voice] transkrip voice note dari ${maskPhone(phone)} diterima (${bodyText.length} karakter)`
           : `[wa-voice] voice note dari ${maskPhone(phone)} tidak tertranskrip (STT absen/gagal/kosong)`,
       );
     } else if (!bodyText.trim() && input.audio) {
-      console.info(
+      logger.info(
         `[wa-voice] voice note dari ${maskPhone(phone)} diterima tanpa audio yang bisa ditranskripsikan`,
       );
     }
@@ -218,7 +219,7 @@ export class ParentReplyService {
     if (candidates.length === 0 && !newRegActive) {
       if (newRegSubmitted) {
         // Invariant: pendaftaran "submitted" menunggu bidan — pesan susulan tidak membuka klarifikasi ulang.
-        console.info(
+        logger.info(
           `[wa-register] pesan susulan dari ${maskPhone(phone)} diabaikan — pendaftaran baru sudah terkirim ke bidan`,
         );
         return { handled: true, intent, replyCode, replied: false };
@@ -235,7 +236,7 @@ export class ParentReplyService {
 
     // Voice note yang tidak tertranskripsikan (STT absen/gagal): minta diketik, jangan pura-pura paham.
     if (input.audio && !bodyText.trim()) {
-      console.info(`[wa-voice] membalas fallback ketik ke ${maskPhone(phone)}`);
+      logger.info(`[wa-voice] membalas fallback ketik ke ${maskPhone(phone)}`);
       const fb = buildVoiceFallbackText();
       const replied = await sendReply(
         fb.templateCode,
@@ -455,7 +456,7 @@ export class ParentReplyService {
       if (alreadyGreeted) {
         forwardedThanksSkipped = true;
         repliedTemplate = null;
-        console.info(
+        logger.info(
           `[wa] balasan terima-kasih dilewati untuk ${maskPhone(phone)} (sudah pernah) — pesan tetap tercatat`,
         );
       } else {
