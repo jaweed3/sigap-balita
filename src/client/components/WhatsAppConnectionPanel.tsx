@@ -123,9 +123,9 @@ export default function WhatsAppConnectionPanel() {
       case "error":
         return "Koneksi bermasalah — lihat pesan di bawah, lalu coba hubungkan lagi.";
       case "simulated":
-        return "Mode simulasi — pesan hanya tercatat di server.";
+        return "Pesan tercatat di aplikasi (mode demo).";
       default:
-        return "Login Baileys dengan nomor khusus posyandu/kader.";
+        return "";
     }
   };
 
@@ -179,14 +179,6 @@ export default function WhatsAppConnectionPanel() {
           </div>
         </Show>
 
-        <Show when={status() === "simulated"}>
-          <p class="small muted" style={{ margin: "0 0 10px" }}>
-            Server sedang memakai WA simulasi (pesan hanya tercatat). Untuk
-            login Baileys sungguhan, atur <code>WHATSAPP_PROVIDER=baileys</code>{" "}
-            di <code>.env</code> server lalu restart.
-          </p>
-        </Show>
-
         <Show when={status() === "qr" && st()?.qrDataUrl}>
           <div class="wa-qr-wrap">
             <img
@@ -204,13 +196,6 @@ export default function WhatsAppConnectionPanel() {
               <li>Pindai QR di atas. QR berganti otomatis bila kedaluwarsa.</li>
             </ol>
           </div>
-        </Show>
-
-        <Show when={status() === "disconnected"}>
-          <p class="small muted" style={{ margin: "0 0 10px" }}>
-            Tekan <b>Hubungkan</b> lalu pindai QR yang muncul. Pakai nomor
-            khusus posyandu/kader — jangan nomor pribadi.
-          </p>
         </Show>
 
         <div style={{ display: "flex", gap: "8px", "flex-wrap": "wrap" }}>

@@ -36,26 +36,44 @@ const AUDIT_ACTOR_LABEL: Record<string, string> = {
   SYSTEM: "Sistem",
 };
 
-const AUDIT_ACTION_LABEL: Record<string, string> = {
-  IMPORT_CONFIRMED: "Impor data dikonfirmasi",
-  SCAN_COMPLETED: "Pindaian layanan terlewat selesai",
-  TASK_APPROVED: "Tugas kunjungan disetujui",
-  TASK_POSTPONED: "Tugas kunjungan ditunda",
+/**
+ * Label bahasa manusia untuk setiap action audit yang ditulis server.
+ * Action baru WAJIB ditambah di sini — fallback di bawah hanya jaring
+ * pengaman (kode mentah), bukan tampilan yang diharapkan user. Test di
+ * tests/auditLabels.test.ts menjaga daftar ini tetap lengkap.
+ */
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  ANTIGEN_CATALOG_UPDATED: "Katalog vaksin diubah bidan",
+  CHILD_CREATED: "Data anak baru disimpan",
+  CHILD_PROFILE_UPDATED: "Profil anak diperbarui",
+  CYCLE_CLOSED: "Siklus ditutup",
   CYCLE_DISPATCHED: "Tugas dikirim ke kader",
-  OUTCOME_RECORDED: "Hasil kunjungan kader dicatat",
+  CYCLE_EXPORTED: "Hasil siklus diekspor ke CSV",
   FOLLOWUP_SENT: "Draf tindak lanjut dikirim ke ibu",
+  IMMUNIZATION_CREATED: "Imunisasi baru dicatat",
+  IMMUNIZATION_STATUS_UPDATED: "Status vaksin diubah bidan",
+  IMPORT_CONFIRMED: "Impor data dikonfirmasi",
+  IMPORT_UPLOADED: "File register diunggah bidan",
+  KADER_ASSIGNMENT_UPDATED: "Penugasan kader diubah bidan",
+  KADER_PARENT_MESSAGE_SENT: "Pengingat kader ke ibu terkirim",
+  MESSAGE_TEMPLATE_UPDATED: "Template pengingat diubah bidan",
   MOTHER_PHONE_UPDATED: "Nomor WA ibu dicatat",
-  REGISTER_INVITE_SENT: "Undangan isi data WA dikirim ke ibu",
+  OUTCOME_RECORDED: "Hasil kunjungan kader dicatat",
   PARENT_REGISTER_SUBMITTED: "Data register dari WA menunggu verifikasi bidan",
+  PARENT_REGISTER_UPDATED: "Data anak diperbarui dari WA",
+  PARENT_REPLY_RECORDED: "Balasan ibu tercatat",
+  REGISTER_INVITE_SENT: "Undangan isi data WA dikirim ke ibu",
   REGISTER_UPDATE_APPROVED: "Perubahan data WA disetujui bidan",
   REGISTER_UPDATE_REJECTED: "Perubahan data WA ditolak bidan",
   REFERRAL_CREATED: "Kandidat rujukan dibuat",
   REFERRAL_APPROVED: "Rujukan disetujui bidan",
   REFERRAL_REJECTED: "Rujukan ditolak bidan",
-  REFERRAL_SENT_TO_PUSKESMAS: "Rujukan dikirim ke Puskesmas",
   REFERRAL_RESOLVED: "Rujukan ditandai selesai ditangani",
-  IMMUNIZATION_STATUS_UPDATED: "Status vaksin diubah bidan",
-  CYCLE_CLOSED: "Siklus ditutup",
+  REFERRAL_SENT_TO_PUSKESMAS: "Rujukan dikirim ke Puskesmas",
+  SCAN_COMPLETED: "Pindaian layanan terlewat selesai",
+  SCAN_CONFIG_UPDATED: "Aturan pindaian diubah bidan",
+  TASK_APPROVED: "Tugas kunjungan disetujui",
+  TASK_POSTPONED: "Tugas kunjungan ditunda",
 };
 
 /** Jejak audit terakhir sebagai label UI yang siap render. */

@@ -9,6 +9,11 @@ interface KaderAssignmentsFormProps {
   onSaved: (next: BidanSettings) => void;
 }
 
+/** Nama kader untuk UI: penanda data demo “(sintetis)” tidak ditampilkan ke user. */
+function cleanLabel(label: string | null | undefined): string {
+  return (label ?? "Kader").replace(/\s*\(sintetis\)\s*$/i, "");
+}
+
 /** Penugasan kader ↔ RT/dasawisma: dilihat dan diubah bidan; dipakai run agen berikutnya. */
 export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
   const [drafts, setDrafts] = createSignal<
@@ -34,23 +39,18 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
         props.onSaved(next);
         return next;
       },
-      `Penugasan ${a.kader_label ?? "kader"} disimpan — run agen berikutnya memakai wilayah baru.`,
+      `Penugasan ${cleanLabel(a.kader_label)} disimpan — run agen berikutnya memakai wilayah baru.`,
     );
   }
 
   return (
     <div class="panel">
       <h2>Penugasan kader &amp; wilayah</h2>
-      <p class="small muted" style={{ margin: "0 0 12px" }}>
-        Anak di RT ini akan ditugaskan ke kader bersangkutan pada pindaian
-        berikutnya.
-      </p>
       <Show
         when={props.initial.length > 0}
         fallback={
           <p class="small muted" style={{ margin: 0 }}>
-            Belum ada penugasan kader. Kader baru didaftarkan lewat seed/demo
-            reset pada scope ini.
+            Belum ada penugasan kader.
           </p>
         }
       >
@@ -62,7 +62,7 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
                 padding: "10px 0",
               }}
             >
-              <strong>{a.kader_label ?? "Kader"}</strong>
+              <strong>{cleanLabel(a.kader_label)}</strong>
               <div class="field" style={{ "margin-top": "8px" }}>
                 <label for={`assign-rt-${a.id}`}>RT/RW</label>
                 <input
@@ -99,7 +99,7 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
               </div>
               <button
                 type="button"
-                class="btn btn-outline btn-sm"
+                class="btn btn-sm"
                 disabled={props.busy}
                 onClick={() => save(a)}
               >

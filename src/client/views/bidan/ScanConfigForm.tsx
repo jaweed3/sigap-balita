@@ -69,42 +69,38 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
   return (
     <div class="panel">
       <h2>Aturan pindaian</h2>
-      <p class="small muted" style={{ margin: "0 0 12px" }}>
-        Ambang dan bobot ini dipakai scanner pada run agen berikutnya. Rentang
-        divalidasi server (ambang 1–6, kapasitas 1–50, bobot 0–100).
-      </p>
-      <div class="field">
-        <label for="scan-trigger">
-          Ambang absen beruntun (bulan) pemicu flag
-        </label>
-        <input
-          id="scan-trigger"
-          type="number"
-          min="1"
-          max="6"
-          value={trigger()}
-          onInput={(e) => setTrigger(e.currentTarget.value)}
-        />
-        <div class="small muted" style={{ "margin-top": "4px" }}>
-          1 = absen bulan berjalan langsung terflag; bonus absen beruntun mulai
-          satu bulan sesudahnya.
+      <div
+        style={{
+          display: "grid",
+          "grid-template-columns": "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: "0 16px",
+        }}
+      >
+        <div class="field">
+          <label for="scan-trigger">Ambang absen beruntun (bulan)</label>
+          <input
+            id="scan-trigger"
+            type="number"
+            min="1"
+            max="6"
+            style={{ "max-width": "180px" }}
+            value={trigger()}
+            onInput={(e) => setTrigger(e.currentTarget.value)}
+          />
         </div>
-      </div>
-      <div class="field">
-        <label for="scan-capacity">
-          Kapasitas kunjungan per kader per minggu
-        </label>
-        <input
-          id="scan-capacity"
-          type="number"
-          min="1"
-          max="50"
-          value={capacity()}
-          onInput={(e) => setCapacity(e.currentTarget.value)}
-        />
-        <div class="small muted" style={{ "margin-top": "4px" }}>
-          Panduan beban kerja yang tampil di ringkasan agen — antrean tetap
-          disetujui bidan per anak.
+        <div class="field">
+          <label for="scan-capacity">
+            Kapasitas kunjungan per kader per minggu
+          </label>
+          <input
+            id="scan-capacity"
+            type="number"
+            min="1"
+            max="50"
+            style={{ "max-width": "180px" }}
+            value={capacity()}
+            onInput={(e) => setCapacity(e.currentTarget.value)}
+          />
         </div>
       </div>
       <div class="field">
@@ -116,30 +112,36 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
           value={schedule()}
           onInput={(e) => setSchedule(e.currentTarget.value)}
         />
-        <div class="small muted" style={{ "margin-top": "4px" }}>
-          Disebutkan bot WA saat ibu bertanya jadwal. Kosongkan untuk bawaan.
-        </div>
       </div>
       <div class="small" style={{ "font-weight": 700, "margin-bottom": "6px" }}>
         Bobot skor per alasan
       </div>
-      <For each={WEIGHT_FIELDS}>
-        {(f) => (
-          <div class="field">
-            <label for={`scan-weight-${f.key}`}>{f.label}</label>
-            <input
-              id={`scan-weight-${f.key}`}
-              type="number"
-              min="0"
-              max="100"
-              value={weights()[f.key]}
-              onInput={(e) =>
-                setWeights({ ...weights(), [f.key]: e.currentTarget.value })
-              }
-            />
-          </div>
-        )}
-      </For>
+      <div
+        style={{
+          display: "grid",
+          "grid-template-columns": "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: "0 16px",
+        }}
+      >
+        <For each={WEIGHT_FIELDS}>
+          {(f) => (
+            <div class="field">
+              <label for={`scan-weight-${f.key}`}>{f.label}</label>
+              <input
+                id={`scan-weight-${f.key}`}
+                type="number"
+                min="0"
+                max="100"
+                style={{ "max-width": "160px" }}
+                value={weights()[f.key]}
+                onInput={(e) =>
+                  setWeights({ ...weights(), [f.key]: e.currentTarget.value })
+                }
+              />
+            </div>
+          )}
+        </For>
+      </div>
       <Show when={localError()}>
         <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>
           {localError()}
