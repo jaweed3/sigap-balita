@@ -21,9 +21,10 @@ export const IMPORT_STATUS_TONE: Record<string, string> = {
 };
 
 /**
- * Panel impor data register (Tahap 1): unggah 3 CSV tidy → laporan
- * diterima/ditolak per file & per baris → konfirmasi bidan. Agen hanya
- * boleh berjalan atas impor yang sudah terkonfirmasi (guard di server).
+ * Panel impor data register (Tahap 1): unggah 1 file register lebar
+ * (Format 2) atau 3 CSV tidy → halaman Validasi Impor per baris →
+ * konfirmasi bidan. Agen hanya boleh berjalan atas impor yang sudah
+ * terkonfirmasi (guard di server).
  */
 export default function ImportPanel(props: {
   act: ActFn;
@@ -42,6 +43,8 @@ export default function ImportPanel(props: {
   const [detail, setDetail] = createSignal<ImportRunDetail | null>(null);
   const [localError, setLocalError] = createSignal("");
   const [uploading, setUploading] = createSignal(false);
+  const [mode, setMode] = createSignal<"register" | "triple">("register");
+  const [registerFile, setRegisterFile] = createSignal<File | null>(null);
 
   onMount(async () => {
     try {
@@ -63,7 +66,16 @@ export default function ImportPanel(props: {
       );
       return;
     }
-    if (!childrenFile() || !measurementsFile() || !immunizationsFile()) {
+    if (mode() === "register" && !registerFile()) {
+      setLocalError(
+        "Pilih satu file register dulu — atau unduh templatenya dan isi sesuai register.",
+      );
+      return;
+    }
+    if (
+      mode() === "triple" &&
+      (!childrenFile() || !measurementsFile() || !immunizationsFile())
+    ) {
       setLocalError(
         "Pilih ketiga file dulu: children.csv, measurements.csv, immunizations.csv.",
       );
@@ -76,9 +88,13 @@ export default function ImportPanel(props: {
       try {
         const form = new FormData();
         form.append("period", period().trim());
-        form.append("children", childrenFile() as File);
-        form.append("measurements", measurementsFile() as File);
-        form.append("immunizations", immunizationsFile() as File);
+        if (mode() === "register") {
+          form.append("register", registerFile() as File);
+        } else {
+          form.append("children", childrenFile() as File);
+          form.append("measurements", measurementsFile() as File);
+          form.append("immunizations", immunizationsFile() as File);
+        }
         const d = await bidanApi.uploadImport(form);
         setDetail(d);
         props.onValidated?.(d.importRun.id);
@@ -117,11 +133,11 @@ export default function ImportPanel(props: {
       <div class="panel">
         <h2>Impor data register</h2>
         <p class="small muted" style={{ margin: "0 0 12px" }}>
-          Unggah ekspor bulan berjalan (format mengikuti{" "}
-          <span class="num">sample-data/</span>): identitas anak, penimbangan,
-          dan imunisasi. Baris buruk tidak menggagalkan impor — laporkan
-          diterima/ditolak tampil di bawah. Impor ulang periode yang sama tidak
-          menggandakan data.
+          Unggah data bulan berjalan: satu file register lengkap (paling mudah —
+          isinya mengikuti buku register), atau tiga file ekspor terpisah bila
+          data didapat dari sistem. Setiap baris diperiksa formatnya; baris yang
+          gagal tidak akan dimasukkan ke data. Impor ulang periode yang sama
+          tidak menggandakan data.
         </p>
 
         <div class="field">
@@ -134,43 +150,96 @@ export default function ImportPanel(props: {
             onInput={(e) => setPeriod(e.currentTarget.value)}
           />
         </div>
-        <div class="field">
-          <label for="import-children">Anak — children.csv</label>
-          <input
-            id="import-children"
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(e) =>
-              setChildrenFile(e.currentTarget.files?.[0] ?? null)
+        <div style={{ display: "flex", gap: "8px", "margin-bottom": "14px" }}>
+          <button
+            type="button"
+            class={
+              mode() === "register" ? "btn btn-sm" : "btn btn-outline btn-sm"
             }
-          />
-        </div>
-        <div class="field">
-          <label for="import-measurements">
-            Penimbangan — measurements.csv
-          </label>
-          <input
-            id="import-measurements"
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(e) =>
-              setMeasurementsFile(e.currentTarget.files?.[0] ?? null)
+            onClick={() => setMode("register")}
+          >
+            1 file register
+          </button>
+          <button
+            type="button"
+            class={
+              mode() === "triple" ? "btn btn-sm" : "btn btn-outline btn-sm"
             }
-          />
+            onClick={() => setMode("triple")}
+          >
+            3 file terpisah
+          </button>
         </div>
-        <div class="field">
-          <label for="import-immunizations">
-            Imunisasi — immunizations.csv
-          </label>
-          <input
-            id="import-immunizations"
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(e) =>
-              setImmunizationsFile(e.currentTarget.files?.[0] ?? null)
-            }
-          />
-        </div>
+
+        <Show when={mode() === "register"}>
+          <div class="field">
+            <label for="import-register">
+              File register lengkap — satu CSV
+            </label>
+            <input
+              id="import-register"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) =>
+                setRegisterFile(e.currentTarget.files?.[0] ?? null)
+              }
+            />
+            <div class="small muted" style={{ "margin-top": "4px" }}>
+              Satu baris per anak. Kolom <span class="num">bb_2026_01</span> dst
+              diisi bila anak ditimbang bulan itu; isi{" "}
+              <span class="num">BGM</span> di kolom{" "}
+              <span class="num">ket_…</span> bila di bawah garis merah.
+            </div>
+            <a
+              class="btn btn-outline btn-sm"
+              href="/template-register.csv"
+              download="template-register.csv"
+              style={{ "margin-top": "8px" }}
+            >
+              Unduh template register
+            </a>
+          </div>
+        </Show>
+
+        <Show when={mode() === "triple"}>
+          <div class="field">
+            <label for="import-children">Anak — children.csv</label>
+            <input
+              id="import-children"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) =>
+                setChildrenFile(e.currentTarget.files?.[0] ?? null)
+              }
+            />
+          </div>
+          <div class="field">
+            <label for="import-measurements">
+              Penimbangan — measurements.csv
+            </label>
+            <input
+              id="import-measurements"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) =>
+                setMeasurementsFile(e.currentTarget.files?.[0] ?? null)
+              }
+            />
+          </div>
+          <div class="field">
+            <label for="import-immunizations">
+              Imunisasi — immunizations.csv
+            </label>
+            <input
+              id="import-immunizations"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) =>
+                setImmunizationsFile(e.currentTarget.files?.[0] ?? null)
+              }
+            />
+          </div>
+        </Show>
 
         <Show when={localError()}>
           <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>

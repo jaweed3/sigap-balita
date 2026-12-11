@@ -25,6 +25,7 @@ export function createApp() {
       ".png": "image/png",
       ".jpg": "image/jpeg",
       ".webp": "image/webp",
+      ".csv": "text/csv; charset=utf-8",
       ".ico": "image/x-icon",
     };
     app

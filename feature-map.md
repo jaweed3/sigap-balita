@@ -87,7 +87,7 @@ plus section khusus **Panduan** (`src/client/views/panduan/`, `#/panduan`).
 
 | Fitur | Endpoint kunci | Invariant |
 | --- | --- | --- |
-| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (3 CSV) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); impor ulang periode sama tidak menggandakan data; halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
+| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (1 file register lebar Format 2 **atau** 3 CSV tidy) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); impor ulang periode sama tidak menggandakan data; halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
 | Validasi Impor (`#/import-validation/<id>`) | `GET /api/imports/:id/rows`, `POST /api/imports/:id/confirm` | Verdict per baris (Diterima/Ditolak + alasan) tersimpan di `import_rows` untuk SEMUA baris; threshold tolak utuh: total ditolak >10%, atau satu file >20%, atau 0 anak diterima → konfirmasi 409 dan tidak ada satu pun baris masuk data; baris ditolak tidak pernah masuk tabel anak/timbang/imunisasi |
 | Pindaian agen (ringkasan paling atas) | `POST /api/agent/run` | `agent/run` 409 bila impor terbaru belum dikonfirmasi bidan; hasil scan selalu `PENDING_MIDWIFE_APPROVAL`; nama tool teknis hanya tampil di balik “Detail teknis” |
 | Antrean kunjungan | `POST /api/tasks/:id/approve` (APPROVE/POSTPONE+reason) | Tidak ada dispatch tanpa persetujuan bidan per anak |
@@ -127,6 +127,10 @@ Ibu hanya membalas WA. Bot (`ParentReplyService`) berperilaku deterministik:
 | `1` | tugas tercatat VISIT_OK | Terikat ke tugas dari nomor pengirim |
 | `2` | POSYANDU_OK | — |
 | Minta jadwal ulang | tugas → RESCHEDULED | Muncul lagi di Hari Ini kader untuk dikunjungi ulang |
+| "status anak" / "apakah normal?" | ringkasan faktual CHECK_STATUS (`TANYA_STATUS`) | Bot **tidak menilai normal/tidak/gizi**; hanya timbang terakhir (+ sebelumnya & tercatat/belum bulan ini), ringkasan imunisasi, jadwal, dan arahan verifikasi ke bidan. Sapaan memakai **nama anak** (mis. Adit), bukan alias `BAL-xxx` |
+| Tanya data ke-4 dst. dalam 24 jam | stop sekali (`LIMIT`), lalu diam | Maks. 3 pertanyaan pull/nomor/24 jam (rolling, dihitung dari `wa_inbound`); tanda bahaya, `1`/`2`, & jadwal ulang **bypass** limit. Reset natural saat pertanyaan lama keluar jendela 24 jam |
+| Nomor ambigus (2 ibu / 2 posyandu) | fail-closed `IDENTITY_AMBIGUOUS` | Tidak ada nama/data anak ditampilkan; task binding wajib cocok nomor pengirim. Tanda bahaya hanya arahan generik, tanpa rujukan terikat anak |
+| Data record tidak wajar | ditahan dari jawaban | Umur ukur >72 bulan, BB di luar 0,5–40 kg, TB di luar 35–140 cm, tanggal tak nyata/masa depan, selisih >10 kg, atau imunisasi tak valid → tidak diecho; ibu diarahkan verifikasi ke bidan |
 | Kata kunci bahaya | ESCALATED + kandidat rujukan | Klasifikasi bahaya **selalu pertama**, tidak tertelan alur lain; bot tidak memberi nasihat klinis |
 | Data register (teks/voice) | klarifikasi ya/salah → antrean bidan | Tanpa ya: tidak ada yang disimpan; tahap `invited` bukan draf |
 | Voice note tanpa sesi pendataan | diabaikan (hanya terlog) | Tidak ditranskrip, tidak dibalas |

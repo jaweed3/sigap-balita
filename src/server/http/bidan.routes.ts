@@ -558,18 +558,25 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
         ok: true,
         ...(await uploadImportForBidan(user, {
           period: body.period,
-          childrenCsv: await body.children.text(),
-          measurementsCsv: await body.measurements.text(),
-          immunizationsCsv: await body.immunizations.text(),
+          registerCsv: body.register ? await body.register.text() : undefined,
+          childrenCsv: body.children ? await body.children.text() : undefined,
+          measurementsCsv: body.measurements
+            ? await body.measurements.text()
+            : undefined,
+          immunizationsCsv: body.immunizations
+            ? await body.immunizations.text()
+            : undefined,
         })),
       }));
     },
     {
+      // Dua mode: register (1 file lebar Format 2) atau tiga file tidy.
       body: t.Object({
         period: t.String(),
-        children: t.File(),
-        measurements: t.File(),
-        immunizations: t.File(),
+        register: t.Optional(t.File()),
+        children: t.Optional(t.File()),
+        measurements: t.Optional(t.File()),
+        immunizations: t.Optional(t.File()),
       }),
     },
   )

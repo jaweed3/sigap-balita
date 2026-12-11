@@ -15,6 +15,7 @@ import {
   isValidPeriodLabel,
   type ImportThresholdResult,
 } from "../domain/importValidation";
+import { wideRegisterToTidy } from "../domain/registerWide";
 import { importBundle, type ImportFileStat } from "./importService";
 import { DomainError } from "./workflowService";
 
@@ -190,36 +191,59 @@ export async function uploadImportForBidan(
   actor: UserRow,
   input: {
     period: string;
-    childrenCsv: string;
-    measurementsCsv: string;
-    immunizationsCsv: string;
+    /** Mode 1 file: register lebar gaya Format 2 — dipecah server menjadi tidy. */
+    registerCsv?: string;
+    /** Mode 3 file: ekspor tidy terpisah per sumber sistem. */
+    childrenCsv?: string;
+    measurementsCsv?: string;
+    immunizationsCsv?: string;
   },
 ): Promise<ImportRunDetail> {
   const period = input.period.trim();
   if (!isValidPeriodLabel(period)) {
     throw new DomainError(400, "Format periode tidak valid. Contoh: 2026-12");
   }
-  for (const [label, text] of [
-    ["children.csv", input.childrenCsv],
-    ["measurements.csv", input.measurementsCsv],
-    ["immunizations.csv", input.immunizationsCsv],
-  ] as const) {
-    if (!text.trim()) {
+  let tidy: {
+    childrenCsv: string;
+    measurementsCsv: string;
+    immunizationsCsv: string;
+  };
+  let source: "register-1-file" | "tiga-file";
+  if (input.registerCsv?.trim()) {
+    try {
+      tidy = wideRegisterToTidy(input.registerCsv);
+    } catch (e) {
       throw new DomainError(
         400,
-        `File ${label} kosong — pilih file CSV yang berisi data`,
+        e instanceof Error ? e.message : "File register tidak bisa dibaca.",
       );
     }
+    source = "register-1-file";
+  } else {
+    for (const [label, text] of [
+      ["children.csv", input.childrenCsv],
+      ["measurements.csv", input.measurementsCsv],
+      ["immunizations.csv", input.immunizationsCsv],
+    ] as const) {
+      if (!text?.trim()) {
+        throw new DomainError(
+          400,
+          `File ${label} kosong — pilih 1 file register, atau ketiga file terpisah yang berisi data`,
+        );
+      }
+    }
+    tidy = {
+      childrenCsv: input.childrenCsv as string,
+      measurementsCsv: input.measurementsCsv as string,
+      immunizationsCsv: input.immunizationsCsv as string,
+    };
+    source = "tiga-file";
   }
   const result = await importBundle({
     posyanduId: actor.posyandu_id,
     uploadedBy: actor.id,
     period,
-    files: {
-      childrenCsv: input.childrenCsv,
-      measurementsCsv: input.measurementsCsv,
-      immunizationsCsv: input.immunizationsCsv,
-    },
+    files: tidy,
     confirmImmediately: false,
   });
   audit({
@@ -231,6 +255,7 @@ export async function uploadImportForBidan(
     action: "IMPORT_UPLOADED",
     payload: {
       period,
+      source,
       accepted: result.accepted,
       rejected: result.rejected,
       files: result.files,

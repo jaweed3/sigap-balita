@@ -19,6 +19,12 @@ Generator deterministik (seed 42). Menghasilkan `children.csv` (48 anak), `measu
 | e-PPGBM (Sigizi Terpadu) | Data individu: identitas, tanggal lahir, jenis kelamin, alamat, tanggal pengukuran, berat & tinggi; sistem mengolahnya menjadi status gizi dan daftar balita tidak naik/BB kurang/gizi kurang/gizi buruk | `children` + `measurements` meniru variabel individunya. Kolom `status_marker_from_source` (`NORMAL`/`BGM`) meniru **status yang sudah dihitung sistem sumber** — aplikasi kita tidak menghitung ulang klasifikasi gizi (Permenkes 2/2020 adalah milik sistem sumber/bidan). |
 | ASIK / SSI Mobile (imunisasi) | Pencarian sasaran (NIK atau nama+tgl lahir), antigen yang muncul mengikuti umur, tanggal & pos imunisasi | `immunizations.csv`: `antigen`, `dose_status` (`GIVEN`/`MISSED`), `date_given`, `due_date`, `place`. Jadwal antigen disederhanakan mengikuti Buku KIA 2024 (HB0, BCG, OPV, DPT-HB-Hib, RV, PCV, IPV, MR); status di file adalah status *menurut sumber*, bukan hasil mesin jadwal klinis. |
 
+## Template 1 file — register lebar gaya Format 2 (`public/template-register.csv`)
+
+Satu CSV untuk seluruh data, mengikuti buku Register Posyandu (Format 2): satu baris per anak berisi identitas, lalu per bulan kolom `bb_YYYY_MM` (berat, kg), `tb_YYYY_MM` (tinggi, cm), `ket_YYYY_MM` (isi `BGM` bila di bawah garis merah menurut sumber — kode N/T/O/B tidak diisi, scanner yang menurunkannya), dan per antigen katalog kolom `<antigen>_status` (`GIVEN`/`DUE`/`MISSED`) + `<antigen>_date`. Impor Halaman Impor Data menerima file ini sebagai mode utama; server memecahnya menjadi tiga tabel tidy yang sama dengan jalur 3 file — validasi per baris, verdict, dan threshold-nya identik. File `contoh-validasi/template-register-contoh.csv` adalah contoh terisi (6 anak) untuk mencoba.
+
+Tidak ada template CSV universal resmi dari Kemenkes/WHO untuk pencatatan posyandu yang tinggal diisi manusia: Format 2 adalah format buku register Kemenkes, dan standar interoperabilitas resminya adalah HL7 FHIR SatuSehat (resource `Observation` antropometri + `Immunization`) untuk integrasi antar-sistem — itu jalur adapter API pasca-lomba, bukan file isian bidan. Karena itu template ini disebut "mengikuti Format 2", bukan "format resmi CSV Kemenkes".
+
 ## Kasus yang sengaja ditanam (design.json / expected-flags.csv)
 
 Periode demo: Juni–November 2026, "bulan berjalan" = November 2026. Dua RT (Melati 1 dan Melati 2) dengan kader sintetis berbeda.

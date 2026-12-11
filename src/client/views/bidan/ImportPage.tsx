@@ -25,8 +25,9 @@ export default function ImportPage(props: {
           }}
         >
           <li>
-            Unggah tiga file ekspor bulan berjalan (data anak, penimbangan,
-            imunisasi) untuk satu periode.
+            Unggah satu file register lengkap (template Format 2) — atau tiga
+            file ekspor terpisah bila data didapat dari sistem — untuk satu
+            periode.
           </li>
           <li>
             Sistem memeriksa setiap baris, lalu Bidan diarahkan ke halaman{" "}
