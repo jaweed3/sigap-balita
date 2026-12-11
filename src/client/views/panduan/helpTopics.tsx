@@ -4,7 +4,7 @@ import { SAJI_SLIDES } from "./topics/SajiTopic";
 import { FUNDAMENTAL_SLIDES } from "./topics/FundamentalTopic";
 import type { HelpSlide } from "./topics/shared";
 import mascotWonder from "../../assets/mascot-wonder.webp"; // berpikir — memantau angka SKDN
-import mascotReview from "../../assets/mascot-review.webp"; // memeriksa — kewenangan memutuskan
+import mascotAnnoyed from "../../assets/mascot-annoyed.png"; // meneliti kesal — kewenangan memutuskan (pengganti mascot-review yang dibuang)
 import mascotCook from "../../assets/mascot-cook.webp"; // juru masak — Jelaskan/MPASI pada SAJI
 import mascotAsking from "../../assets/mascot-asking.webp"; // "?" — rumusan masalah
 
@@ -38,7 +38,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Kewenangan Bidan: siapa memutuskan apa",
     desc: "Yang hanya bidan yang boleh memutuskan, yang dikerjakan kader, dan yang tidak pernah dilakukan agen.",
     audience: "Bidan & Kader",
-    img: mascotReview,
+    img: mascotAnnoyed,
     imgAlt: "Maskot SigapBalita memeriksa dengan teliti",
     slides: KEWENANGAN_SLIDES,
   },
