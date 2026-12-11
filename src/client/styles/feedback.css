@@ -1,0 +1,89 @@
+/* ── Feedback popup: sukses/gagal di tengah + overlay semi-transparan ── */
+.feedback-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(251, 247, 240, 0.5);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: overlay-in 0.18s ease;
+}
+.feedback-card {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 44px -18px rgba(20, 28, 24, 0.3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 26px 28px 20px;
+  text-align: center;
+  animation: feedback-pop 0.22s ease;
+}
+@keyframes feedback-pop {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.feedback-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+}
+.feedback-close:hover { color: var(--ink); }
+.feedback-mascot-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.feedback-bubble {
+  white-space: normal;
+  max-width: 300px;
+  margin-bottom: 4px;
+}
+.feedback-mascot {
+  /* PNG mascot banyak padding transparan — ukuran box dibuat lebih besar. */
+  width: 150px;
+  height: 150px;
+}
+.feedback-sub {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.feedback-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  margin-top: 14px;
+}
+.feedback-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--emerald);
+  transform-origin: left;
+  animation: feedback-shrink linear forwards;
+}
+@keyframes feedback-shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-overlay,
+  .feedback-card,
+  .feedback-bar span { animation: none; }
+}
+

@@ -2,15 +2,17 @@ import { nowIso, uuid } from "../infrastructure/db";
 import type { Notifier } from "../interfaces/notifier";
 import { SimulatedWhatsAppNotifier } from "../interfaces/adapters/simulatedWhatsApp";
 import {
-  closeCompletedTasks, findLatestTaskByMotherPhone, getCycle, getOutcomeByMutation, getReferral, getTask,
+  closeCompletedTasks, getCycle, getOutcomeByMutation, getOutcomeByTaskId, getReferral, getTask,
   insertOutcome, insertReferral, latestCycle, listApprovedTasks, updateCycleStatus, updateReferralStatus, updateTaskStatus,
 } from "../repositories/cycles";
-import { findChildByMotherPhone, getChild, getImmunization, updateImmunizationStatus } from "../repositories/children";
-import { recordMessageReply } from "../repositories/messages";
-import { classifyParentReply, type ParentReplyIntent } from "../domain/parentReply";
+import { getChild, getImmunization, insertChild, listChildren, listChildrenByMotherPhone, setChildPendingRegister, updateChildMotherPhone, updateChildRegisterFields, updateImmunizationStatus } from "../repositories/children";
 import { normalizePhone } from "../domain/phone";
+import { buildRegisterInviteText } from "../domain/parentBot";
+import { normalizeRtRw, parseIndonesianDate, sanitizeRegisterDraft } from "../domain/parentRegister";
+import { getConversation, setConversationDraft, upsertConversation } from "../repositories/whatsapp";
 import { findPosyandu } from "../repositories/posyandus";
 import { findUserById, type UserRow } from "../repositories/users";
+import { ParentReplyService } from "./parentReplyService";
 import { audit } from "../repositories/audit";
 import { transitionReferral, type ReferralAction } from "../domain/referral";
 import type { OutcomeCode } from "../../shared/types";
@@ -20,7 +22,11 @@ export class DomainError extends Error {
 }
 
 export class WorkflowService {
-  constructor(private readonly notifier: Notifier = new SimulatedWhatsAppNotifier()) {}
+  private readonly parentReplies: ParentReplyService;
+
+  constructor(private readonly notifier: Notifier = new SimulatedWhatsAppNotifier()) {
+    this.parentReplies = new ParentReplyService(notifier);
+  }
 
   approveTask(actor: UserRow, taskId: string): void {
     const task = getTask(taskId, actor.posyandu_id);
@@ -73,6 +79,242 @@ export class WorkflowService {
     return { dispatched: tasks.length, messages };
   }
 
+  /**
+   * Kirim draf tindak lanjut WA ke ibu setelah hasil kunjungan kader tercatat.
+   * Teks disiapkan agen (template per outcome) dan di-review bidan di UI —
+   * endpoint ini hanya mengirim teks final yang sudah diperiksa bidan.
+   */
+  async sendFollowUp(actor: UserRow, taskId: string, message: string): Promise<{ delivered: boolean }> {
+    const task = getTask(taskId, actor.posyandu_id);
+    if (!task) throw new DomainError(404, "Tugas tidak ditemukan");
+    const outcome = getOutcomeByTaskId(task.id);
+    if (!outcome) throw new DomainError(409, "Hasil kunjungan kader belum tercatat untuk tugas ini");
+    const body = message.trim();
+    if (!body) throw new DomainError(400, "Pesan tindak lanjut wajib diisi");
+    if (body.length > 1000) throw new DomainError(400, "Pesan terlalu panjang (maksimal 1000 karakter)");
+
+    const child = getChild(task.child_id, actor.posyandu_id);
+    const res = await this.notifier.send({
+      posyanduId: actor.posyandu_id, taskId: task.id, recipientType: "PARENT",
+      recipientUserId: null, recipientPseudonym: child?.mother_name ?? null,
+      recipientPhone: child?.mother_phone ?? null,
+      templateCode: "FOLLOWUP_PARENT", renderedBody: body,
+      idempotencyKey: `followup:${task.id}:${uuid()}`,
+    });
+    audit({ posyandu_id: actor.posyandu_id, actor_type: "MIDWIFE", actor_id: actor.id, entity_type: "visit_task", entity_id: task.id, action: "FOLLOWUP_SENT", payload: { outcome_code: outcome.outcome_code, delivered: res.delivered } });
+    return { delivered: res.delivered };
+  }
+
+  /**
+   * Bidan/kader mencatat nomor WA ibu dari register/kartu — nomor kanonik
+   * 62… disimpan agar balasan WA masuk (Baileys/bridge) bisa dicocokkan.
+   * Audit hanya menyimpan 4 digit terakhir nomor.
+   */
+  updateMotherPhone(actor: UserRow, childId: string, rawPhone: string): { phone: string } {
+    const child = getChild(childId, actor.posyandu_id);
+    if (!child) throw new DomainError(404, "Balita tidak ditemukan");
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new DomainError(400, "Format nomor WA tidak valid. Contoh: 081234567890");
+    updateChildMotherPhone(child.id, phone);
+    audit({ posyandu_id: actor.posyandu_id, actor_type: actor.role === "KADER" ? "KADER" : "MIDWIFE", actor_id: actor.id, entity_type: "child", entity_id: child.id, action: "MOTHER_PHONE_UPDATED", payload: { phone_last4: phone.slice(-4) } });
+    return { phone };
+  }
+
+  /** Kirim undangan melengkapi data register via WA ke ibu (setelah nomornya dicatat bidan/kader). */
+  async sendRegisterInvite(actor: UserRow, childId: string): Promise<{ delivered: boolean }> {
+    const child = getChild(childId, actor.posyandu_id);
+    if (!child) throw new DomainError(404, "Balita tidak ditemukan");
+    if (!child.mother_phone) throw new DomainError(409, "Nomor WA ibu belum diisi — catat nomornya dulu, baru kirim undangan.");
+    const posyandu = findPosyandu(actor.posyandu_id);
+    const invite = buildRegisterInviteText({ motherName: child.mother_name, posyanduName: posyandu?.name ?? null });
+    const res = await this.notifier.send({
+      posyanduId: actor.posyandu_id, taskId: null, recipientType: "PARENT",
+      recipientUserId: null, recipientPseudonym: child.mother_name,
+      recipientPhone: child.mother_phone,
+      templateCode: invite.templateCode, renderedBody: invite.text,
+      idempotencyKey: `register-invite:${child.id}:${uuid()}`,
+    });
+    // Tandai sesi percakapan ini aktif untuk pendataan — voice note ibu
+    // hanya diproses selama penanda ini ada (lihat gerbang di ParentReplyService).
+    setConversationDraft(child.mother_phone, actor.posyandu_id, JSON.stringify({ stage: "invited", invitedAt: nowIso() }), nowIso());
+    audit({ posyandu_id: actor.posyandu_id, actor_type: "MIDWIFE", actor_id: actor.id, entity_type: "child", entity_id: child.id, action: "REGISTER_INVITE_SENT", payload: { delivered: res.delivered } });
+    return { delivered: res.delivered };
+  }
+
+  /**
+   * Daftarkan ibu & balita BARU oleh bidan — dari form manual, atau dari kolom
+   * yang terisi otomatis dari WA (source="whatsapp") setelah ibu terkonfirmasi.
+   * record anak dibuat bidan di sini, bot WA tidak pernah membuat record sendiri.
+   */
+  createChild(actor: UserRow, input: {
+    mother_name: string; mother_phone: string; child_name: string;
+    date_of_birth: string; sex: "L" | "P"; rt_rw: string;
+    source?: "manual" | "whatsapp";
+  }): { id: string; child_alias: string } {
+    const motherName = sanitizeRegisterDraft({ motherName: input.mother_name }).motherName;
+    const childName = sanitizeRegisterDraft({ childName: input.child_name }).childName;
+    if (!motherName) throw new DomainError(400, "Nama ibu tidak valid — isi nama tanpa gelar, contoh: Sari Wulandari");
+    if (!childName) throw new DomainError(400, "Nama anak tidak valid — isi nama tanpa kata 'anak', contoh: Aisyah Putri");
+    const phone = normalizePhone(input.mother_phone);
+    if (!phone) throw new DomainError(400, "Format nomor WA tidak valid. Contoh: 081234567890");
+    const dob = parseIndonesianDate(input.date_of_birth ?? "");
+    if (!dob) throw new DomainError(400, "Tanggal lahir tidak valid. Contoh: 2025-03-12");
+    const today = nowIso().slice(0, 10);
+    if (dob > today) throw new DomainError(400, "Tanggal lahir tidak boleh di masa depan");
+    if (input.sex !== "L" && input.sex !== "P") throw new DomainError(400, "Jenis kelamin anak wajib dipilih (Laki-laki/Perempuan)");
+    const rtRaw = (input.rt_rw ?? "").trim().replace(/\s+/g, " ");
+    const rtRw = normalizeRtRw(rtRaw) ?? (rtRaw.length >= 2 ? rtRaw : null);
+    if (!rtRw) throw new DomainError(400, "RT/RW wajib diisi. Contoh: RT 01/RW 05");
+
+    // Duplikat persis untuk nomor yang sama (nama + tanggal lahir sama) ditolak;
+    // nomor yang sama untuk anak lain (kakak/adik) tetap boleh.
+    const duplicate = listChildrenByMotherPhone(phone).some((c) =>
+      c.posyandu_id === actor.posyandu_id &&
+      c.child_name.trim().toLowerCase() === childName.toLowerCase() &&
+      c.date_of_birth === dob);
+    if (duplicate) throw new DomainError(409, `Anak "${childName}" dengan nomor ini sudah terdaftar — periksa kembali, atau ubah datanya dari detail yang ada`);
+
+    const aliases = new Set(listChildren(actor.posyandu_id).map((c) => c.child_alias));
+    let seq = aliases.size + 1;
+    let alias = `BAL-${String(seq).padStart(3, "0")}`;
+    while (aliases.has(alias)) { seq++; alias = `BAL-${String(seq).padStart(3, "0")}`; }
+
+    const id = uuid();
+    const now = nowIso();
+    insertChild({
+      id, posyandu_id: actor.posyandu_id, child_alias: alias,
+      child_name: childName, date_of_birth: dob, sex: input.sex,
+      mother_name: motherName, mother_phone: phone,
+      pending_register_json: null, pending_register_at: null,
+      rt_rw: rtRw, dasawisma: null, has_kia_book: 0, birth_weight_kg: null,
+      status: "ACTIVE", created_at: now, updated_at: now,
+    });
+    const source = input.source ?? "manual";
+    if (source === "whatsapp") {
+      // Draf WA yang dipakai untuk auto-fill sudah berbuah record — bersihkan
+      // sesi pendataan nomor ini agar tidak terpakai dua kali, lalu tautkan
+      // percakapan ke anak yang baru dibuat.
+      setConversationDraft(phone, actor.posyandu_id, null, now);
+      upsertConversation(phone, actor.posyandu_id, id, now);
+    }
+    audit({
+      posyandu_id: actor.posyandu_id, actor_type: "MIDWIFE", actor_id: actor.id,
+      entity_type: "child", entity_id: id, action: "CHILD_CREATED",
+      payload: { via: source, phone_last4: phone.slice(-4), child_alias: alias },
+    });
+    return { id, child_alias: alias };
+  }
+
+  /**
+   * Kirim undangan pendataan WA ke nomor yang BELUM terdaftar (form Tambah
+   * Data mode WhatsApp): sesi undangan ditandai newRegistration — hanya sesi
+   * inilah yang membuat balasan teks/voice note dari nomor asing diproses bot.
+   */
+  async sendRegisterInviteToNewPhone(actor: UserRow, input: { phone: string; mother_name?: string }): Promise<{ delivered: boolean; phone: string }> {
+    const phone = normalizePhone(input.phone);
+    if (!phone) throw new DomainError(400, "Format nomor WA tidak valid. Contoh: 081234567890");
+    const existing = listChildrenByMotherPhone(phone).filter((c) => c.posyandu_id === actor.posyandu_id);
+    if (existing.length > 0) {
+      throw new DomainError(409, "Nomor ini sudah terdaftar untuk ibu/balita yang ada — gunakan tombol Kirim undangan dari detail anaknya");
+    }
+    const motherName = input.mother_name
+      ? sanitizeRegisterDraft({ motherName: input.mother_name }).motherName ?? null
+      : null;
+    const posyandu = findPosyandu(actor.posyandu_id);
+    const invite = buildRegisterInviteText({ motherName, posyanduName: posyandu?.name ?? null });
+    const res = await this.notifier.send({
+      posyanduId: actor.posyandu_id, taskId: null, recipientType: "PARENT",
+      recipientUserId: null, recipientPseudonym: motherName,
+      recipientPhone: phone,
+      templateCode: invite.templateCode, renderedBody: invite.text,
+      idempotencyKey: `register-invite-new:${uuid()}`,
+    });
+    const now = nowIso();
+    setConversationDraft(phone, actor.posyandu_id, JSON.stringify({
+      stage: "invited", invitedAt: now, newRegistration: true,
+      ...(motherName ? { motherName } : {}),
+    }), now);
+    audit({
+      posyandu_id: actor.posyandu_id, actor_type: "MIDWIFE", actor_id: actor.id,
+      entity_type: "child", entity_id: null, action: "REGISTER_INVITE_SENT",
+      payload: { delivered: res.delivered, new_registration: true, phone_last4: phone.slice(-4) },
+    });
+    return { delivered: res.delivered, phone };
+  }
+
+  /**
+   * Ambil status/draf pendaftaran baru dari WA untuk auto-fill form Tambah
+   * Data. Draf hanya dikembalikan setelah ibu mengonfirmasi "ya" ke bot
+   * (stage submitted) — status sebelumnya cukup memberi tahu UI tahapnya.
+   */
+  getNewRegisterDraft(actor: UserRow, rawPhone: string): {
+    status: string;
+    draft: { motherName: string | null; childName: string | null; dateOfBirth: string | null; sex: "L" | "P" | null; rtRw: string | null; ageText: string | null } | null;
+    submittedAt: string | null; via: string | null;
+  } {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new DomainError(400, "Format nomor WA tidak valid. Contoh: 081234567890");
+    const none = { status: "none", draft: null, submittedAt: null, via: null } as const;
+    const conv = getConversation(phone);
+    if (!conv || conv.posyandu_id !== actor.posyandu_id || !conv.draft_json) return { ...none };
+    let raw: Record<string, unknown>;
+    try { raw = JSON.parse(conv.draft_json) as Record<string, unknown>; } catch { return { ...none }; }
+    if (raw.newRegistration !== true) return { ...none };
+    const stage = typeof raw.stage === "string" ? raw.stage : "invited";
+    if (stage !== "submitted") return { status: stage, draft: null, submittedAt: null, via: null };
+    const clean = sanitizeRegisterDraft(raw as never);
+    return {
+      status: "submitted",
+      draft: {
+        motherName: clean.motherName ?? null,
+        childName: clean.childName ?? null,
+        dateOfBirth: clean.dateOfBirth ?? null,
+        sex: clean.sex ?? null,
+        rtRw: clean.rtRw ?? null,
+        ageText: clean.ageText ?? null,
+      },
+      submittedAt: typeof raw.submittedAt === "string" ? raw.submittedAt : null,
+      via: typeof raw.via === "string" ? raw.via : null,
+    };
+  }
+
+  /**
+   * Keputusan bidan atas perubahan register dari WA: APPROVE menerapkan field
+   * yang tertunda ke record anak; REJECT membuangnya. Data lama tidak berubah
+   * selama masih pending — persis pola tugas kunjungan & rujukan.
+   */
+  decideRegisterUpdate(actor: UserRow, childId: string, decision: "APPROVE" | "REJECT"): { decision: string } {
+    const child = getChild(childId, actor.posyandu_id);
+    if (!child) throw new DomainError(404, "Balita tidak ditemukan");
+    if (!child.pending_register_json) throw new DomainError(409, "Tidak ada perubahan data WA yang menunggu keputusan");
+    let fields: Record<string, string> = {};
+    try {
+      const parsed = JSON.parse(child.pending_register_json) as { fields?: Record<string, unknown> };
+      for (const [k, v] of Object.entries(parsed.fields ?? {})) {
+        if (typeof v === "string" && v.trim()) fields[k] = v;
+      }
+    } catch {
+      throw new DomainError(409, "Data perubahan tertunda tidak terbaca — tolak perubahan ini lalu minta ibu kirim ulang.");
+    }
+    if (decision === "APPROVE") {
+      updateChildRegisterFields(child.id, {
+        mother_name: fields.mother_name,
+        child_name: fields.child_name,
+        date_of_birth: fields.date_of_birth,
+        sex: fields.sex,
+        rt_rw: fields.rt_rw,
+      });
+    }
+    setChildPendingRegister(child.id, null, null);
+    audit({
+      posyandu_id: actor.posyandu_id, actor_type: "MIDWIFE", actor_id: actor.id,
+      entity_type: "child", entity_id: child.id,
+      action: decision === "APPROVE" ? "REGISTER_UPDATE_APPROVED" : "REGISTER_UPDATE_REJECTED",
+      payload: { fields: Object.keys(fields) },
+    });
+    return { decision };
+  }
+
   startTask(actor: UserRow, taskId: string): void {
     const task = getTask(taskId, actor.posyandu_id);
     if (!task) throw new DomainError(404, "Tugas tidak ditemukan");
@@ -118,58 +360,18 @@ export class WorkflowService {
    *  4. Selesai ditangani: SENT → RESOLVED (catatan hasil dari Puskesmas)
    * Transisi di luar urutan ditolak 409 agar tidak ada rujukan "melayang" tanpa jejak.
    */
-  /**
-   * Jembatan balasan ibu via WhatsApp (Baileys onInbound / endpoint demo).
-   * Ibu tidak membuka web: balasan "1"/"2"/teks bebas dicatat di pesan
-   * pengingat tugasnya, tampil di dashboard bidan (Evaluasi & WA), dan:
-   *  - tanda bahaya → tugas ESCALATED + kandidat rujukan baru untuk bidan (jalur cepat)
-   *  - minta jadwal ulang → tugas RESCHEDULED (terpantau bidan)
-   *  - "1"/"2"/lainnya → tercatat saja; kader tetap berkunjung seperti biasa
-   * Agen tidak membalas dengan nasihat klinis apa pun di jalur ini.
-   */
-  handleParentReply(input: {
-    posyanduId?: string | null;
-    taskId?: string | null;
-    fromPhone?: string | null;
-    body: string;
-  }): { handled: boolean; intent?: ParentReplyIntent; replyCode?: string; taskId?: string } {
-    const phone = normalizePhone(input.fromPhone);
-    let task: any = null;
-    if (input.taskId && input.posyanduId) {
-      task = getTask(input.taskId, input.posyanduId);
-    } else if (phone) {
-      const child = findChildByMotherPhone(phone);
-      if (child) task = findLatestTaskByMotherPhone(phone, child.posyandu_id);
-    }
-    if (!task) return { handled: false };
-
-    const now = nowIso();
-    const { intent, replyCode } = classifyParentReply(input.body);
-    recordMessageReply(task.id, replyCode, now);
-
-    if (intent === "RESCHEDULE") {
-      updateTaskStatus(task.id, "RESCHEDULED", { completed_at: now });
-    } else if (intent === "DANGER_SIGN") {
-      updateTaskStatus(task.id, "ESCALATED", { completed_at: now });
-      insertReferral({
-        id: uuid(), posyandu_id: task.posyandu_id, cycle_id: task.cycle_id, child_id: task.child_id,
-        source_task_id: task.id, reason: `Tanda bahaya dilaporkan ibu via WhatsApp: ${input.body.trim().slice(0, 160)}`,
-        status: "PENDING_MIDWIFE_APPROVAL", created_at: now, updated_at: now,
-      });
-    }
-
-    audit({
-      posyandu_id: task.posyandu_id, actor_type: "SYSTEM", actor_id: null,
-      entity_type: "visit_task", entity_id: task.id, action: "PARENT_REPLY_RECORDED",
-      payload: { intent, reply_code: replyCode, via: input.taskId ? "endpoint" : "baileys" },
-      decision_reason: intent === "DANGER_SIGN" || intent === "RESCHEDULE" ? input.body.trim().slice(0, 160) : null,
-    });
-    return { handled: true, intent, replyCode, taskId: task.id };
+    async handleParentReply(input: Parameters<ParentReplyService["handle"]>[0]) {
+    return this.parentReplies.handle(input);
   }
 
-  /** Pintasan untuk callback masuk Baileys (resolusi task dari nomor pengirim). */
-  handleParentReplyByPhone(fromPhone: string, body: string) {
-    return this.handleParentReply({ fromPhone, body });
+  /** Pintasan untuk callback masuk Baileys (resolusi balita dari nomor pengirim). */
+  async handleParentReplyByPhone(
+    fromPhone: string,
+    body: string,
+    messageId?: string | null,
+    audio?: { bytes: Uint8Array; mimeType?: string } | null,
+  ) {
+    return this.parentReplies.handleByPhone(fromPhone, body, messageId, audio ?? null);
   }
 
   /** Validasi transisi ada di domain/referral.ts; service hanya mengeksekusi + audit. */

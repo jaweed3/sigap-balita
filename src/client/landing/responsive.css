@@ -1,0 +1,45 @@
+/* ---------------- RESPONSIVE ---------------- */
+@media (max-width: 960px) {
+  .lp-container { padding: 0 18px; }
+  .lp-nav-links { display: none; }
+  .lp-hero-wrap { padding: 12px 0 64px; }
+  .lp-section { padding: 72px 0; }
+  .lp-cta-section { padding: 48px 0 80px; }
+  .lp-hero-card {
+    height: auto;
+    min-height: 520px;
+    padding-bottom: 150px;
+  }
+  .lp-hero-content { padding: 44px 18px 0; }
+  .lp-split-header,
+  .lp-bento-grid,
+  .lp-scrolly-grid,
+  .lp-cta-banner,
+  .lp-footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .lp-bento-mascot-wide {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 150px;
+    margin: 16px auto -32px;
+  }
+  .lp-scrolly-sticky {
+    position: sticky;
+    top: 82px;
+    z-index: 20;
+    order: -1;
+  }
+  .lp-showcase-card { min-height: auto; padding: 20px; }
+  .lp-showcase-card__visual { height: 150px; margin-top: 14px; }
+  .lp-showcase-mascot-stage { height: 126px; }
+  .lp-scrolly-steps { padding-bottom: 40px; }
+  .lp-scrolly-step { min-height: 180px; padding: 22px; }
+  .lp-cta-banner { padding: 36px 24px; }
+  .lp-cta-banner__visual { height: 180px; }
+  .lp-cta-mascot-main { height: 175px; }
+  .lp-cta-mascot-side { height: 118px; }
+  .lp-hero-mascot--left { left: 4%; width: 105px; bottom: 2%; }
+  .lp-hero-mascot--right { right: 4%; width: 100px; bottom: 2%; }
+}

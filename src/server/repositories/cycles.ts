@@ -73,7 +73,7 @@ export function listTasksForCycle(cycleId: string): any[] {
 
 export function listKaderTasks(kaderId: string, posyanduId: string): any[] {
   return db.query(`
-    SELECT t.*, c.child_alias, c.child_name, c.sex, c.rt_rw, c.mother_name, c.date_of_birth, c.has_kia_book,
+    SELECT t.*, c.child_alias, c.child_name, c.sex, c.rt_rw, c.mother_name, c.mother_phone, c.date_of_birth, c.has_kia_book,
            o.outcome_code, o.notes AS outcome_notes_saved
     FROM visit_tasks t
     JOIN children c ON c.id = t.child_id
@@ -95,6 +95,13 @@ export function listApprovedTasks(cycleId: string): any[] {
     SELECT t.*, c.child_alias, c.child_name, c.mother_name, c.mother_phone, c.rt_rw
     FROM visit_tasks t JOIN children c ON c.id = t.child_id
     WHERE t.cycle_id = ? AND t.status = 'APPROVED'`).all(cycleId) as any[];
+}
+
+/** Tugas terbaru milik satu balita (bot WA: tugas balita yang sedang dipilih ibu). */
+export function findLatestTaskByChild(childId: string, posyanduId: string): any {
+  return db.query(
+    `SELECT * FROM visit_tasks WHERE child_id = ? AND posyandu_id = ? ORDER BY created_at DESC LIMIT 1`
+  ).get(childId, posyanduId);
 }
 
 /** Tugas terbaru milik balita dengan nomor WA ibu ini (jembatan balasan masuk Baileys). */
@@ -185,4 +192,27 @@ export function evaluationCounts(cycleId: string): { counts: any[]; outcomes: an
     SELECT o.outcome_code, COUNT(*) AS n FROM visit_outcomes o
     JOIN visit_tasks t ON t.id = o.task_id WHERE t.cycle_id = ? GROUP BY o.outcome_code`).all(cycleId);
   return { counts, outcomes };
+}
+
+/** Siklus-siklus terbaru satu posyandu (untuk before–after ringkasan eksekutif agen). */
+export function listCycles(posyanduId: string, limit = 2): ScanCycleRow[] {
+  return db.query(`SELECT * FROM scan_cycles WHERE posyandu_id = ? ORDER BY created_at DESC LIMIT ?`).all(posyanduId, limit) as ScanCycleRow[];
+}
+
+/** Hasil kunjungan per tugas siklus ini (untuk draf tindak lanjut di Evaluasi). */
+export function listTaskOutcomes(cycleId: string): any[] {
+  return db.query(`
+    SELECT t.id AS task_id, t.status, t.priority_score, t.reason_flags,
+           c.child_name, c.mother_name, c.rt_rw, c.date_of_birth,
+           o.outcome_code, o.notes, o.reported_at,
+           u.display_name AS kader_label
+    FROM visit_outcomes o
+    JOIN visit_tasks t ON t.id = o.task_id
+    JOIN children c ON c.id = t.child_id
+    JOIN users u ON u.id = t.assigned_kader_id
+    WHERE t.cycle_id = ? ORDER BY o.reported_at DESC`).all(cycleId) as any[];
+}
+
+export function getOutcomeByTaskId(taskId: string): any {
+  return db.query(`SELECT * FROM visit_outcomes WHERE task_id = ? ORDER BY created_at DESC LIMIT 1`).get(taskId) ?? null;
 }

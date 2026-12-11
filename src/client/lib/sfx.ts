@@ -1,0 +1,74 @@
+/**
+ * Efek suara aksi ala game, disintesis WebAudio (tanpa file audio).
+ * AudioContext dibuat malas pada interaksi pengguna pertama (klik tombol),
+ * jadi tidak ada bunyi yang diputar sebelum ada gestur. Bisa dimatikan
+ * dari Pengaturan → Mode agen (tersimpan di localStorage).
+ */
+
+const STORAGE_KEY = "sigap_sfx_enabled";
+
+export function sfxEnabled(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function setSfxEnabled(on: boolean): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, on ? "1" : "0");
+  } catch {
+    // penyimpanan tidak tersedia — suara hanya sub-sesi ini
+  }
+}
+
+let ctx: AudioContext | null = null;
+
+function audioCtx(): AudioContext | null {
+  if (!sfxEnabled() || typeof window === "undefined") return null;
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    ctx ??= new AC();
+    if (ctx.state === "suspended") void ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+function tone(freqStart: number, freqEnd: number, offsetSec: number, durationSec: number, type: OscillatorType = "triangle", peak = 0.12): void {
+  const c = audioCtx();
+  if (!c) return;
+  const t = c.currentTime + offsetSec;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqStart, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), t + durationSec);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + durationSec);
+  osc.connect(gain).connect(c.destination);
+  osc.start(t);
+  osc.stop(t + durationSec + 0.05);
+}
+
+/** Setujui: chime naik dua nada + kilau — rasa "misi selesai" ala game. */
+export function playApprove(): void {
+  tone(659, 659, 0, 0.12);
+  tone(880, 880, 0.09, 0.2);
+  tone(1318, 1318, 0.18, 0.24, "sine", 0.05);
+}
+
+/** Tunda: dua nada turun lembut, bukan suara error. */
+export function playPostpone(): void {
+  tone(392, 392, 0, 0.12, "sine", 0.09);
+  tone(330, 330, 0.1, 0.18, "sine", 0.09);
+}
+
+/** Navigasi slide onboarding: klik naik sangat pendek & pelan. */
+export function playSlide(): void {
+  tone(540, 680, 0, 0.07, "sine", 0.045);
+}

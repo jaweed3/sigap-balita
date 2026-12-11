@@ -33,4 +33,12 @@ export function listMessages(posyanduId: string): MessageRecord[] {
   ).all(posyanduId) as MessageRecord[];
 }
 
+/** Template pernah terkirim ke penerima ini? (untuk balasan terima-kasih sekali saja) */
+export function hasSentTemplateTo(posyanduId: string, templateCode: string, recipientPseudonym: string): boolean {
+  const row = db
+    .query(`SELECT 1 AS ok FROM messages WHERE posyandu_id = ? AND template_code = ? AND recipient_pseudonym = ? LIMIT 1`)
+    .get(posyanduId, templateCode, recipientPseudonym) as { ok: number } | null;
+  return Boolean(row?.ok);
+}
+
 export { json };

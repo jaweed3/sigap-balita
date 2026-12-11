@@ -15,6 +15,17 @@ const childCols = db.query(`PRAGMA table_info(children)`).all() as { name: strin
 if (!childCols.some((c) => c.name === "mother_phone")) {
   db.exec(`ALTER TABLE children ADD COLUMN mother_phone TEXT`);
 }
+if (!childCols.some((c) => c.name === "pending_register_json")) {
+  db.exec(`ALTER TABLE children ADD COLUMN pending_register_json TEXT`);
+  db.exec(`ALTER TABLE children ADD COLUMN pending_register_at TEXT`);
+}
+const convCols = db.query(`PRAGMA table_info(wa_conversations)`).all() as { name: string }[];
+if (convCols.length > 0 && !convCols.some((c) => c.name === "draft_json")) {
+  db.exec(`ALTER TABLE wa_conversations ADD COLUMN draft_json TEXT`);
+}
+if (convCols.length > 0 && !convCols.some((c) => c.name === "forward_greeted_at")) {
+  db.exec(`ALTER TABLE wa_conversations ADD COLUMN forward_greeted_at TEXT`);
+}
 
 export const uuid = () => crypto.randomUUID();
 export const nowIso = () => new Date().toISOString();

@@ -22,6 +22,8 @@ export interface InboundWhatsAppMessage {
   fromPhone: string;
   body: string;
   messageId?: string | null;
+  /** Voice note: bytes diisi adapter transport (Baileys downloadMediaMessage) sebelum diteruskan. */
+  audio?: { bytes: Uint8Array; mimeType?: string } | null;
 }
 
 export interface Notifier {

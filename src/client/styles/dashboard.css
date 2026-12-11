@@ -1,0 +1,191 @@
+/* ── Main Content ── */
+.main-area {
+  padding: 26px 32px 64px;
+  max-width: 1120px;
+  width: 100%;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.page-header h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--emerald-deep);
+}
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ── 4 Spacious KPI Cards (Donezo-inspired) ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.kpi-card.hero {
+  background: linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald-bright) 100%);
+  border-color: transparent;
+  color: #fff;
+}
+.kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.kpi-card.hero .kpi-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+.kpi-value {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 8px 0 4px;
+  color: var(--ink);
+}
+.kpi-card.hero .kpi-value {
+  color: #fff;
+}
+.kpi-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--emerald);
+}
+.kpi-card.hero .kpi-sub {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ── Search & Filter Toolbar ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.search-input {
+  flex: 1;
+  min-width: 240px;
+  max-width: 380px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  font-size: 14.5px;
+}
+.search-input:focus {
+  outline: 2px solid var(--emerald-border);
+  border-color: var(--emerald);
+}
+
+.filter-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.pill-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pill-btn.active {
+  background: var(--emerald-deep);
+  border-color: var(--emerald-deep);
+  color: #fff;
+}
+
+/* ── Spacious Card List ── */
+.list-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.list-row {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.list-row:last-child { border-bottom: none; }
+.list-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.row-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: 16px;
+}
+.code-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-alt);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.row-sub {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.postpone-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.quick-reasons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.quick-chip {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.quick-chip:hover { border-color: var(--amber); background: var(--amber-soft); }
+.postpone-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+

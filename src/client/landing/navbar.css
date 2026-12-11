@@ -1,0 +1,119 @@
+/* ---------------- NAVBAR ---------------- */
+.lp-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(246, 245, 240, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(25, 36, 27, 0.04);
+}
+
+.lp-navbar-inner {
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--lp-ink);
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.lp-brand:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+.lp-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--lp-moss-dark), var(--lp-moss-mid));
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(27, 43, 31, 0.14);
+}
+
+.lp-brand-mark-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.lp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-nav-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 15px;
+  border-radius: var(--lp-radius-pill);
+  text-decoration: none;
+  color: var(--lp-ink-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: color 0.2s ease, background 0.2s ease, transform 0.2s var(--lp-ease-out);
+}
+
+.lp-nav-links a:hover {
+  color: var(--lp-ink);
+  background: rgba(75, 107, 60, 0.11);
+  transform: translateY(-1px);
+}
+
+.lp-btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: var(--lp-moss-dark, #1B2B1F);
+  color: #F7F7F2;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.lp-btn-pill:hover {
+  transform: translateY(-2px);
+  background: #253B2A;
+  box-shadow: 0 10px 24px rgba(27, 43, 31, 0.16);
+}
+
+.lp-btn-pill--light {
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--lp-ink, #19241B);
+  border: 1px solid rgba(25, 36, 27, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.lp-btn-pill--light:hover {
+  background: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(25, 36, 27, 0.08);
+}
+

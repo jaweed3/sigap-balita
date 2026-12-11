@@ -1,0 +1,39 @@
+/* Scoped styles for LandingView, EarlyAccessModal, and MaintenancePage */
+
+.landing-page {
+  --lp-bg: #F6F5F0;
+  --lp-surface: #FFFFFF;
+  --lp-ink: #19241B;
+  --lp-ink-muted: #5C675E;
+  --lp-moss-dark: #1B2B1F;
+  --lp-moss-mid: #4B6B3C;
+  --lp-moss-soft: #E5EFE0;
+  --lp-border: rgba(25, 36, 27, 0.08);
+  --lp-radius-xl: 28px;
+  --lp-radius-lg: 22px;
+  --lp-radius-pill: 999px;
+  --lp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --lp-float-duration: 5.5s;
+
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.landing-page h1,
+.landing-page h2,
+.landing-page h3,
+.ea-modal h3,
+.maint-card h1 {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.lp-container {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+

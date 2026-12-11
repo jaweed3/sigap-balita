@@ -4,10 +4,10 @@ import Pagination from "../components/Pagination";
 import VaccineChip from "../components/VaccineChip";
 import BabyAvatar from "../components/BabyAvatar";
 import LoadingOverlay from "../components/LoadingOverlay";
+import FeedbackPopup, { type Feedback } from "../components/FeedbackPopup";
 import { ageLabel, childDisplayName, fmtDateOnly, IMMUNIZATION_STATUS_LABEL, motherLabel } from "../lib/format";
 import mascotCharming from "../assets/mascot-charming.png";
 import mascotSad from "../assets/mascot-sad.png";       // sedih — gagal memuat data vaksin
-import mascotHeiyaa from "../assets/mascot-heiyaa.png"; // semangat — status vaksin berhasil diubah
 
 /**
  * Halaman Vaksinasi — kelola status vaksin per balita dalam satu tempat.
@@ -21,7 +21,7 @@ export default function VaksinView() {
   const [totals, setTotals] = createSignal<any>(null);
   const [loading, setLoading] = createSignal(true);
   const [err, setErr] = createSignal("");
-  const [msg, setMsg] = createSignal("");
+  const [feedback, setFeedback] = createSignal<Feedback | null>(null);
   const [query, setQuery] = createSignal("");
   const [filter, setFilter] = createSignal<"all" | "missed" | "incomplete">("all");
   const [page, setPage] = createSignal(1);
@@ -72,16 +72,18 @@ export default function VaksinView() {
 
   async function setStatus(child: any, im: any, doseStatus: string) {
     setBusyImm(im.id);
-    setErr("");
-    setMsg("");
     try {
       await unwrap((api.api as any).children({ childId: child.id }).immunizations({ id: im.id }).status.post({ dose_status: doseStatus }) as any);
-      setMsg(`Vaksin ${im.antigen} untuk ${childDisplayName(child)} diubah menjadi "${IMMUNIZATION_STATUS_LABEL[doseStatus]}".`);
+      setFeedback({
+        kind: "success",
+        message: `Vaksin ${im.antigen} untuk ${childDisplayName(child)} diubah menjadi "${IMMUNIZATION_STATUS_LABEL[doseStatus]}".`,
+        key: Date.now(),
+      });
       await load();
       // Mode "hanya yang belum": chip yang baru jadi GIVEN langsung hilang dari grid.
       if (doseStatus === "GIVEN" && onlyPending()) setSelectedKey(null);
     } catch (e: any) {
-      setErr(e?.message ?? "Gagal mengubah status vaksin.");
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal mengubah status vaksin.", key: Date.now() });
     } finally {
       setBusyImm(null);
     }
@@ -104,11 +106,9 @@ export default function VaksinView() {
         show={loading() || busyImm() !== null}
         message={busyImm() ? "Sebentar ya, lagi disimpan…" : undefined}
       />
+      <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
       <Show when={err()}>
         <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button type="button" class="btn btn-outline btn-sm" onClick={() => load()}>Coba lagi</button><button class="alert-close" onClick={() => setErr("")}>×</button></div>
-      </Show>
-      <Show when={msg()}>
-        <div class="alert alert-ok"><img src={mascotHeiyaa} alt="" class="alert-mascot" width="38" height="38" /><span>{msg()}</span><button class="alert-close" onClick={() => setMsg("")}>×</button></div>
       </Show>
 
       <div class="toolbar">

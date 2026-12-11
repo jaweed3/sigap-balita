@@ -2,34 +2,20 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { api, unwrap } from "../api";
 import Sidebar, { type NavItem } from "../components/Sidebar";
 import OnboardingFlow from "../components/OnboardingFlow";
-import BabyAvatar from "../components/BabyAvatar";
 import LoadingOverlay from "../components/LoadingOverlay";
+import FeedbackPopup, { type Feedback } from "../components/FeedbackPopup";
 import ErrorPage from "../components/ErrorPage";
 import { IconCheckCircle, IconVisits } from "../components/Icons";
 import mascotLetsgoo from "../assets/mascot-letsgoo.png";   // berlari — siap berkunjung
 import mascotExcited from "../assets/mascot-excited.png";   // senang — semua kunjungan selesai
 import mascotCalm from "../assets/mascot-calm.png";         // tenang — belum ada yang selesai
 import mascotAngry from "../assets/mascot-angry.png";       // kesal — aksi gagal
-import mascotBlushing from "../assets/mascot-blushing.png"; // malu-malu senang — hasil tersimpan
-import mascotCook from "../assets/mascot-cook.png";         // juru masak — Jelaskan/MPASI pada SAJI
-import { ageLabel, childDisplayName, motherLabel, outcomeLabel, parseJson, taskStatusLabel, taskStatusTone } from "../lib/format";
-import { OUTCOME_LABELS, type OutcomeCode, type PublicUser } from "../../shared/types";
-
-const MET_OUTCOMES: OutcomeCode[] = [
-  "VISITED_BRING_CHILD",
-  "VISITED_IMMUNIZATION_SCHEDULE",
-  "DANGER_SIGN",
-];
-
-const OTHER_OUTCOMES: OutcomeCode[] = [
-  "HOUSE_EMPTY",
-  "CHILD_SICK",
-  "RESCHEDULE_PARENT_CHOICE",
-  "MOVED",
-  "REFUSED",
-];
-
-type KaderFilter = "todo" | "done";
+import { childDisplayName } from "../lib/format";
+import { useOnboarding } from "../lib/useOnboarding";
+import type { OutcomeCode, PublicUser } from "../../shared/types";
+import KaderTaskCard from "./kader/KaderTaskCard";
+import KaderTaskDetail from "./kader/KaderTaskDetail";
+import { isDoneStatus, type KaderFilter } from "./kader/outcomes";
 
 export default function KaderView(props: { user: PublicUser; onLogout: () => void }) {
   const [tasks, setTasks] = createSignal<any[]>([]);
@@ -40,21 +26,17 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
   const [showOutcomeForm, setShowOutcomeForm] = createSignal(false);
   const [outcome, setOutcome] = createSignal<OutcomeCode>("VISITED_BRING_CHILD");
   const [notes, setNotes] = createSignal("");
-  const [msg, setMsg] = createSignal("");
   const [err, setErr] = createSignal("");
+  const [feedback, setFeedback] = createSignal<Feedback | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [tick, setTick] = createSignal(0);
   const [sidebarCollapsed, setSidebarCollapsed] = createSignal(false);
-  const [reopenedOnboarding, setReopenedOnboarding] = createSignal(false);
-  const [showOnboarding, setShowOnboarding] = createSignal(
-    typeof localStorage !== "undefined" && !localStorage.getItem("sigap_onboarded_kader")
-  );
-
-  function closeOnboarding() {
-    if (typeof localStorage !== "undefined") localStorage.setItem("sigap_onboarded_kader", "1");
-    setShowOnboarding(false);
-    setReopenedOnboarding(false);
-  }
+  const {
+    show: showOnboarding,
+    reopened: reopenedOnboarding,
+    close: closeOnboarding,
+    reopen: reopenOnboarding,
+  } = useOnboarding("sigap_onboarded_kader_v3");
 
   async function reload() {
     setErr("");
@@ -79,7 +61,6 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
   });
 
   const selected = createMemo(() => tasks().find((t) => t.id === selectedId()) ?? null);
-  const isDoneStatus = (s: string) => ["COMPLETED", "ESCALATED", "RESCHEDULED", "CLOSED"].includes(s);
   const doneCount = createMemo(() => tasks().filter((t) => isDoneStatus(t.status)).length);
   const todoCount = createMemo(() => tasks().filter((t) => !isDoneStatus(t.status)).length);
 
@@ -112,15 +93,13 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
   async function startVisit() {
     const t = selected();
     if (!t) return;
-    setErr("");
-    setMsg("");
     setBusy(true);
     try {
       await unwrap(api.api.tasks({ id: t.id }).start.post() as any);
       setShowOutcomeForm(true);
       setTick((n) => n + 1);
     } catch (e: any) {
-      setErr(e?.message ?? "Gagal memulai.");
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal memulai.", key: Date.now() });
     } finally {
       setBusy(false);
     }
@@ -129,8 +108,6 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
   async function saveOutcome() {
     const t = selected();
     if (!t) return;
-    setErr("");
-    setMsg("");
     setBusy(true);
     try {
       await unwrap(
@@ -140,17 +117,35 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
           client_mutation_id: crypto.randomUUID(),
         } as any) as any
       );
-      setMsg(
-        outcome() === "DANGER_SIGN"
-          ? `Tanda bahaya pada ${childDisplayName(t)} dieskalasikan ke bidan.`
-          : `Kunjungan ${childDisplayName(t)} tersimpan.`
-      );
+      setFeedback({
+        kind: "success",
+        message:
+          outcome() === "DANGER_SIGN"
+            ? `Tanda bahaya pada ${childDisplayName(t)} dieskalasikan ke bidan.`
+            : `Kunjungan ${childDisplayName(t)} tersimpan.`,
+        key: Date.now(),
+      });
       setNotes("");
       setShowOutcomeForm(false);
       setMobilePane("list");
       setTick((n) => n + 1);
     } catch (e: any) {
-      setErr(e?.message ?? "Gagal menyimpan.");
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal menyimpan.", key: Date.now() });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveMotherPhone(phone: string) {
+    const t = selected();
+    if (!t) return;
+    setBusy(true);
+    try {
+      await unwrap(api.api.children({ childId: t.child_id }).phone.post({ phone }) as any);
+      setFeedback({ kind: "success", message: `Nomor WA ibu ${childDisplayName(t)} tersimpan.`, key: Date.now() });
+      setTick((n) => n + 1);
+    } catch (e: any) {
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal menyimpan nomor WA ibu.", key: Date.now() });
     } finally {
       setBusy(false);
     }
@@ -166,6 +161,7 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
           show={loading() || busy()}
           message={busy() ? "Sebentar ya, lagi diproses…" : undefined}
         />
+        <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
         <Sidebar
           user={props.user}
           items={navItems()}
@@ -173,10 +169,7 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
           collapsed={sidebarCollapsed()}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onSelect={(id) => switchFilter(id as KaderFilter)}
-          onHelp={() => {
-            setReopenedOnboarding(true);
-            setShowOnboarding(true);
-          }}
+          onHelp={reopenOnboarding}
           onLogout={props.onLogout}
         />
 
@@ -196,14 +189,6 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
             <button class="alert-close" onClick={() => setErr("")}>×</button>
           </div>
         </Show>
-        <Show when={msg()}>
-          <div class="alert alert-ok">
-            <img src={mascotBlushing} alt="" class="alert-mascot" width="38" height="38" />
-            <span>{msg()}</span>
-            <button class="alert-close" onClick={() => setMsg("")}>×</button>
-          </div>
-        </Show>
-
         <Show
           when={!loading() && tasks().length > 0}
           fallback={
@@ -247,31 +232,7 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
               >
                 <For each={visibleTasks()}>
                   {(t: any) => (
-                    <button
-                      type="button"
-                      class={`kader-task-card ${selectedId() === t.id ? "selected" : ""}`}
-                      style={{ display: "flex", gap: "12px", "align-items": "flex-start", "text-align": "left" }}
-                      onClick={() => openTask(t)}
-                    >
-                      <BabyAvatar child={t} size={52} />
-                      <div style={{ flex: "1", "min-width": "0" }}>
-                      <div style={{ display: "flex", "justify-content": "space-between", "align-items": "center", gap: "8px" }}>
-                        <strong style={{ "font-size": "16px" }}>{childDisplayName(t)}</strong>
-                        <span class={`chip chip-${taskStatusTone(t.status)}`}>{taskStatusLabel(t.status)}</span>
-                      </div>
-                      <div class="small muted" style={{ "margin-top": "3px" }}>
-                        {motherLabel(t)} · {ageLabel(t.date_of_birth)} · {t.rt_rw}
-                      </div>
-                      <div class="small muted" style={{ "margin-top": "5px" }}>
-                        {parseJson(t.reason_flags).map((f: any) => f.detail).join(" · ")}
-                      </div>
-                      <Show when={t.outcome_code}>
-                        <div class="small" style={{ color: "var(--emerald-deep)", "font-weight": 600, "margin-top": "6px" }}>
-                          {outcomeLabel(t.outcome_code)}
-                        </div>
-                      </Show>
-                      </div>
-                    </button>
+                    <KaderTaskCard task={t} selected={selectedId() === t.id} onOpen={openTask} />
                   )}
                 </For>
               </Show>
@@ -280,117 +241,20 @@ export default function KaderView(props: { user: PublicUser; onLogout: () => voi
             <section class={mobilePane() === "list" ? "kader-pane-hidden-mobile" : ""}>
               <Show when={selected()}>
                 {(t) => (
-                  <div class="panel">
-                    <button
-                      type="button"
-                      class="btn btn-outline btn-sm mobile-back"
-                      onClick={() => setMobilePane("list")}
-                    >
-                      ← Daftar
-                    </button>
-
-                    <div style={{ display: "flex", "justify-content": "space-between", "align-items": "flex-start", gap: "10px" }}>
-                      <div style={{ display: "flex", gap: "12px", "align-items": "center", "min-width": "0" }}>
-                        <BabyAvatar child={t()} size={60} />
-                        <div style={{ "min-width": "0" }}>
-                          <h2 style={{ margin: "0 0 4px" }}>{childDisplayName(t())}</h2>
-                          <div class="small muted">
-                            {motherLabel(t())} · {ageLabel(t().date_of_birth)} · {t().rt_rw} · KIA: {t().has_kia_book ? "Ada" : "Tidak ada"}
-                          </div>
-                        </div>
-                      </div>
-                      <span class={`chip chip-${taskStatusTone(t().status)}`}>{taskStatusLabel(t().status)}</span>
-                    </div>
-
-                    <ul style={{ margin: "12px 0", "padding-left": "20px", color: "var(--ink-soft)" }}>
-                      <For each={parseJson(t().reason_flags)}>
-                        {(f: any) => <li>{f.detail}</li>}
-                      </For>
-                    </ul>
-
-                    <div class="saji-strip">
-                      <img src={mascotCook} alt="Maskot juru masak — Jelaskan MPASI saat kunjungan" class="saji-mascot" width="56" height="56" />
-                      <span class="saji-tag"><b>S</b>alam</span>
-                      <span class="saji-tag"><b>A</b>jak bicara</span>
-                      <span class="saji-tag"><b>J</b>elaskan</span>
-                      <span class="saji-tag"><b>I</b>ngatkan KIA</span>
-                    </div>
-
-                    <Show when={t().status === "ASSIGNED" && !showOutcomeForm()}>
-                      <button class="btn btn-lg" disabled={busy()} onClick={startVisit}>
-                        {busy() ? "Memulai…" : "Mulai Kunjungan"}
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        style={{ width: "100%", "margin-top": "10px" }}
-                        onClick={() => setShowOutcomeForm(true)}
-                      >
-                        Langsung catat hasil
-                      </button>
-                    </Show>
-
-                    <Show when={t().status === "IN_PROGRESS" || (t().status === "ASSIGNED" && showOutcomeForm())}>
-                      <div style={{ "border-top": "1px solid var(--line)", "padding-top": "12px" }}>
-                        <div class="outcome-group-label">Ditemui</div>
-                        <div class="outcome-grid">
-                          <For each={MET_OUTCOMES}>
-                            {(code) => (
-                              <button
-                                type="button"
-                                class={`outcome-btn ${outcome() === code ? "selected" : ""} ${code === "DANGER_SIGN" ? "danger" : ""}`}
-                                onClick={() => setOutcome(code)}
-                              >
-                                <span class="radio-dot" />
-                                <span>{OUTCOME_LABELS[code]}</span>
-                              </button>
-                            )}
-                          </For>
-                        </div>
-
-                        <div class="outcome-group-label">Belum Berhasil</div>
-                        <div class="outcome-grid">
-                          <For each={OTHER_OUTCOMES}>
-                            {(code) => (
-                              <button
-                                type="button"
-                                class={`outcome-btn ${outcome() === code ? "selected" : ""}`}
-                                onClick={() => setOutcome(code)}
-                              >
-                                <span class="radio-dot" />
-                                <span>{OUTCOME_LABELS[code]}</span>
-                              </button>
-                            )}
-                          </For>
-                        </div>
-
-                        <div class="field" style={{ "margin-top": "14px" }}>
-                          <textarea
-                            placeholder="Catatan singkat (opsional)…"
-                            value={notes()}
-                            onInput={(e) => setNotes(e.currentTarget.value)}
-                          />
-                        </div>
-
-                        <button class="btn btn-lg" disabled={busy()} onClick={saveOutcome}>
-                          {busy() ? "Menyimpan…" : "Simpan Hasil"}
-                        </button>
-                      </div>
-                    </Show>
-
-                    <Show when={isDoneStatus(t().status)}>
-                      <div class="alert alert-ok" style={{ "margin-top": "12px", "margin-bottom": 0 }}>
-                        <div>
-                          <Show when={t().outcome_code}>
-                            <div>{outcomeLabel(t().outcome_code)}</div>
-                          </Show>
-                          <Show when={t().outcome_notes_saved}>
-                            <div class="small muted">{t().outcome_notes_saved}</div>
-                          </Show>
-                        </div>
-                      </div>
-                    </Show>
-                  </div>
+                  <KaderTaskDetail
+                    task={t()}
+                    busy={busy()}
+                    showOutcomeForm={showOutcomeForm()}
+                    outcome={outcome()}
+                    notes={notes()}
+                    onBack={() => setMobilePane("list")}
+                    onStartVisit={startVisit}
+                    onShowOutcomeForm={() => setShowOutcomeForm(true)}
+                    onOutcomeChange={(code) => setOutcome(code)}
+                    onNotesChange={(value) => setNotes(value)}
+                    onSaveOutcome={saveOutcome}
+                    onSaveMotherPhone={saveMotherPhone}
+                  />
                 )}
               </Show>
             </section>

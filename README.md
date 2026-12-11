@@ -75,6 +75,7 @@ scripts/             Generator data sintetis & seed sekali jalan
 Keputusan kunci:
 
 - **Inti deterministik, LLM sebagai orkestrator.** Aturan pindaian, skor prioritas, hitung SKDN, dan transisi status adalah kode biasa yang diuji unit. Orkestrator agen menjalankan pipeline yang sama; bila provider LLM tidak tersedia, mode fallback deterministik mengeksekusinya dan jejaknya ditandai di UI (`FALLBACK_COMPLETED`).
+- **Tool-calling sesuai use case (bukan chatbot bebas).** Model memilih urutan tool domain read-only sendiri dalam loop tercatat (`src/server/domain/agentTools.ts`): `get_register_overview` → `compute_skdn` + `scan_missing_services` → `get_child_history` (telusuri anak prioritas) → `draft_household_brief` (brief kunjungan SAJI) → `get_coverage_by_rt` / `get_kader_workload` → ringkasan narasi untuk bidan. Guardrail di server: periode run dikunci (argumen periode model di-clamp), flags/SKDN yang disimpan selalu output tool kanonis penuh (bukan saringan/karangan model), model hanya menerima kode register `child_alias` — nama anak/NIK/nomor ibu tidak dikirim dan narasinya disanitasi dari kode alias — tool tak dikenal/anak tak ditemukan dikembalikan sebagai error untuk dicoba lagi, dan berhenti sebelum tool inti memicu pengingat. Tanpa `LLM_API_KEY`, orkestrator deterministik menjalankan tool inti yang sama.
 - **Guardrail di server, bukan di prompt.** Dispatch menolak antrean yang belum disetujui bidan; setiap tool call divalidasi dan diaudit (`agent_runs`, `tool_calls`, `audit_logs` append-only).
 - **Adapter untuk integrasi masa depan.** Sumber data sekarang CSV/XLSX (nanti API ASIK/SatuSehat); notifikasi sekarang simulasi WhatsApp (nanti WhatsApp Business API). Mengganti keduanya tidak menyentuh domain services.
 - **Database demo SQLite embedded** agar clone-and-run tanpa layanan eksternal; skema PostgreSQL di `db/schema.sql` adalah target produksi dengan struktur tabel yang sama.
@@ -120,6 +121,9 @@ bun start                        # pertama kali: scan QR dengan nomor posyandu/k
 | --------------- | ------------- | --------------------------------------------------------- |
 | `PORT`          | `3000`        | Port server                                               |
 | `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite demo                                   |
+| `LLM_API_KEY`   | —             | Kunci provider LLM OpenAI-compatible; kosong = agen deterministik (fallback) |
+| `LLM_BASE_URL`  | `https://api.openai.com/v1` | Base URL gateway LLM (proxy/router OpenAI-compatible boleh) |
+| `LLM_MODEL`     | `gpt-4o-mini` | Model yang mendukung tool calling                             |
 | `NODE_ENV`      | —             | `production` untuk cookie `Secure` + serving build statis |
 
 ## Lisensi

@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS children (
   sex TEXT NOT NULL CHECK (sex IN ('L','P')),
   mother_name TEXT,
   mother_phone TEXT,
+  pending_register_json TEXT,
+  pending_register_at TEXT,
   rt_rw TEXT NOT NULL,
   dasawisma TEXT,
   has_kia_book INTEGER NOT NULL DEFAULT 0,
@@ -241,6 +243,29 @@ CREATE TABLE IF NOT EXISTS messages (
   sent_at TEXT,
   reply_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Dedupe pesan WA masuk: Baileys/socket bisa redeliver event yang sama;
+-- tanpa ini satu balasan ibu bisa tercatat & dibalas berkali-kali.
+CREATE TABLE IF NOT EXISTS wa_inbound (
+  message_id TEXT PRIMARY KEY,
+  posyandu_id TEXT,
+  phone TEXT NOT NULL,
+  body TEXT NOT NULL,
+  task_id TEXT,
+  intent TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Memori percakapan bot WA per nomor ibu: balita yang sedang dipilih
+-- (ibu dengan lebih dari satu balita memilih lewat nomor urut).
+CREATE TABLE IF NOT EXISTS wa_conversations (
+  phone TEXT PRIMARY KEY,
+  posyandu_id TEXT,
+  child_id TEXT,
+  draft_json TEXT,
+  forward_greeted_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (

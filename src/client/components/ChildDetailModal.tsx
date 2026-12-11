@@ -1,11 +1,25 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import WeightChart from "./WeightChart";
 import BabyAvatar from "./BabyAvatar";
 import ReferralStepper from "./ReferralStepper";
 import {
-  ageLabel, childDisplayName, motherLabel,
+  ageLabel, childDisplayName, fmtDateOnly, motherLabel,
   parseJson, REFERRAL_STATUS_LABEL, REFERRAL_STATUS_TONE, taskStatusLabel, taskStatusTone,
 } from "../lib/format";
+
+const REGISTER_FIELD_LABELS: Record<string, string> = {
+  mother_name: "Nama ibu",
+  child_name: "Nama anak",
+  date_of_birth: "Tanggal lahir",
+  sex: "Jenis kelamin",
+  rt_rw: "RT/RW",
+};
+
+/** Nilai field register untuk ditampilkan (sex disimpan L/P, tampil dibaca manusia). */
+function registerFieldDisplay(key: string, value: unknown): string {
+  if (key === "sex") return value === "P" ? "Perempuan" : "Laki-laki";
+  return String(value);
+}
 
 /**
  * Popup detail ibu & balita — presentasi murni, sengaja ringkas:
@@ -19,10 +33,21 @@ export default function ChildDetailModal(props: {
   busyRef: boolean;
   onClose: () => void;
   onCreateReferral: (child: any, reason: string) => void;
+  onSaveMotherPhone?: (child: any, phone: string) => void;
+  onSendRegisterInvite?: (child: any) => void;
+  onDecideRegisterUpdate?: (child: any, decision: "APPROVE" | "REJECT") => void;
   onOpenReferrals?: () => void;
   onOpenVaccines?: () => void;
 }) {
   const [referralReason, setReferralReason] = createSignal("");
+  const pendingReg = () => {
+    const p = parseJson(c().pending_register_json);
+    return p && typeof p === "object" && p.fields && Object.keys(p.fields).length > 0 ? p : null;
+  };
+  const [phoneInput, setPhoneInput] = createSignal("");
+  createEffect(() => {
+    setPhoneInput(props.child?.mother_phone ?? "");
+  });
   const c = () => props.child;
   const ms: () => any[] = () => c().measurements ?? [];
   const counts: () => { given: number; missed: number; due: number; total: number } =
@@ -106,6 +131,89 @@ export default function ChildDetailModal(props: {
             </button>
           </Show>
         </div>
+
+        <div class="monitor-section-title" style={{ "margin-top": "18px" }}>WhatsApp Ibu</div>
+        <div class="small muted" style={{ "margin-bottom": "8px" }}>
+          <Show when={c().mother_phone} fallback={<span>Nomor belum tercatat — catat nomor yang diberikan ibu agar balasan WhatsApp-nya masuk ke sistem.</span>}>
+            <span>Nomor tercatat <span class="num">62•••{String(c().mother_phone).slice(-4)}</span> — balasan WA ibu masuk ke bot posyandu.</span>
+          </Show>
+        </div>
+        <Show when={props.onSaveMotherPhone}>
+          <div class="postpone-row">
+            <input
+              type="tel"
+              placeholder="08xxxxxxxxxx"
+              value={phoneInput()}
+              onInput={(e) => setPhoneInput(e.currentTarget.value)}
+            />
+            <button
+              type="button"
+              class="btn btn-sm"
+              disabled={props.busyRef || !phoneInput().trim()}
+              onClick={() => props.onSaveMotherPhone?.(c(), phoneInput().trim())}
+            >
+              Simpan Nomor
+            </button>
+            <Show when={c().mother_phone && props.onSendRegisterInvite}>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                disabled={props.busyRef}
+                onClick={() => props.onSendRegisterInvite?.(c())}
+              >
+                Kirim undangan isi data
+              </button>
+            </Show>
+          </div>
+        </Show>
+
+        <Show when={pendingReg()}>
+          {(p: any) => (
+            <div class="monitor-box warn" style={{ "margin-top": "14px" }}>
+              <div style={{ display: "flex", "justify-content": "space-between", "align-items": "center", gap: "8px" }}>
+                <strong class="small">Perubahan data dari WhatsApp</strong>
+                <span class="chip chip-amber">Menunggu keputusan Ibu</span>
+              </div>
+              <div class="small" style={{ "margin-top": "8px" }}>
+                <For each={Object.entries(p().fields ?? {})}>
+                  {([key, value]: any) => (
+                    <div style={{ display: "flex", gap: "6px", "flex-wrap": "wrap", "margin-bottom": "3px" }}>
+                      <span class="muted" style={{ "min-width": "96px" }}>{REGISTER_FIELD_LABELS[key] ?? key}:</span>
+                      <Show when={String(c()[key] ?? "") !== String(value)} fallback={<span>{registerFieldDisplay(key, value)}</span>}>
+                        <span class="muted" style={{ "text-decoration": "line-through" }}>{key === "sex" && c()[key] ? registerFieldDisplay(key, c()[key]) : (c()[key] ?? "—")}</span>
+                        <span>→</span>
+                        <b>{registerFieldDisplay(key, value)}</b>
+                      </Show>
+                    </div>
+                  )}
+                </For>
+              </div>
+              <div class="small muted" style={{ "margin-top": "6px" }}>
+                via {p().via === "voice" ? "voice note" : "teks WA"} · {fmtDateOnly(p().submittedAt)}
+              </div>
+              <Show when={props.onDecideRegisterUpdate}>
+                <div style={{ display: "flex", gap: "8px", "margin-top": "10px", "flex-wrap": "wrap" }}>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    disabled={props.busyRef}
+                    onClick={() => props.onDecideRegisterUpdate?.(c(), "APPROVE")}
+                  >
+                    Setujui Perubahan
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    disabled={props.busyRef}
+                    onClick={() => props.onDecideRegisterUpdate?.(c(), "REJECT")}
+                  >
+                    Tolak
+                  </button>
+                </div>
+              </Show>
+            </div>
+          )}
+        </Show>
 
         <div class="monitor-section-title" style={{ "margin-top": "18px" }}>Rujukan</div>
         <Show

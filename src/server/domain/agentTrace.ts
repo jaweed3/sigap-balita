@@ -43,8 +43,7 @@ export function describeToolCall(
       if (immunizations !== null) facts.push({ label: "Catatan imunisasi", value: immunizations });
       return {
         title: "Data dimuat dari register",
-        description:
-          "Register balita, catatan penimbangan, dan catatan imunisasi bulan ini dimuat ke sistem. Baris yang tidak valid dicatat sebagai error impor, bukan hilang diam-diam.",
+        description: "Ekspor register, timbang, dan imunisasi dimuat dari sumber.",
         facts,
       };
     }
@@ -52,16 +51,14 @@ export function describeToolCall(
       const flags = num(output.flags);
       return {
         title: "Layanan terlewat dipindai",
-        description:
-          "Setiap balita diperiksa dengan aturan tetap: belum ditimbang bulan ini, absen beruntun, berat tidak naik, imunisasi terlewat, dan penanda BGM dari sumber. Hasilnya berupa alasan yang bisa dibaca, bukan skor misterius.",
+        description: "Absen timbang, BB tidak naik, imunisasi terlewat, penanda BGM — per anak, dengan alasan.",
         facts: flags !== null ? [{ label: "Anak dengan layanan terlewat", value: flags }] : [],
       };
     }
     case "build_home_visit_queue":
       return {
         title: "Antrean kunjungan disusun",
-        description:
-          "Anak terpilih disusun jadi daftar kunjungan rumah yang sudah dikelompokkan per RT dan diurutkan prioritasnya, lengkap dengan usulan kader penanggung jawab tiap wilayah.",
+        description: "Terflag disusun per RT, terurut prioritas, dengan usulan kader wilayah.",
         facts: [
           { label: "Tugas kunjungan disiapkan", value: ctx.taskCount },
           { label: "Kandidat rujukan menunggu bidan", value: ctx.referralPending },
@@ -70,10 +67,103 @@ export function describeToolCall(
     case "request_midwife_approval":
       return {
         title: "Menunggu keputusan bidan",
-        description:
-          "Antrean dikunci untuk diperiksa bidan. Agen tidak mengirim apa pun: tugas ke kader, pesan ke orang tua, dan rujukan hanya berjalan setelah bidan menyetujui satu per satu.",
+        description: "Antrean terkunci — tugas jalan hanya setelah bidan menyetujui satu per satu.",
         facts: [{ label: "Status antrean", value: "Menunggu persetujuan bidan" }],
       };
+    case "compute_skn":
+    case "compute_skdn": {
+      const facts: TraceFact[] = [];
+      for (const [label, key] of [["Sasaran (S)", "S"], ["Buku KIA (K)", "K"], ["Ditimbang (D)", "D"], ["Berat naik (N)", "N"]] as const) {
+        const v = num(output[key]);
+        if (v !== null) facts.push({ label, value: v });
+      }
+      return {
+        title: "Ringkasan SKDN dihitung",
+        description: "S / K / D / N bulan ini dari register.",
+        facts,
+      };
+    }
+    case "get_register_overview": {
+      const facts: TraceFact[] = [];
+      const children = num(output.children);
+      const measurements = num(output.measurements);
+      const immunizations = num(output.immunizations);
+      const periods = num(output.periods_available);
+      if (children !== null) facts.push({ label: "Balita aktif", value: children });
+      if (measurements !== null) facts.push({ label: "Catatan penimbangan", value: measurements });
+      if (immunizations !== null) facts.push({ label: "Catatan imunisasi", value: immunizations });
+      if (periods !== null) facts.push({ label: "Periode tercatat", value: periods });
+      return {
+        title: "Keadaan register diperiksa",
+        description: "Kelengkapan data diperiksa sebelum agen menyimpulkan.",
+        facts,
+      };
+    }
+    case "get_child_history": {
+      const facts: TraceFact[] = [];
+      if (typeof output.rt_rw === "string") facts.push({ label: "Wilayah anak", value: output.rt_rw });
+      const measurements = num(output.measurements);
+      const missed = num(output.missed_immunizations);
+      const score = num(output.priority_score);
+      if (measurements !== null) facts.push({ label: "Riwayat timbang", value: measurements });
+      if (missed !== null) facts.push({ label: "Imunisasi terlewat", value: missed });
+      if (score !== null) facts.push({ label: "Skor prioritas", value: score });
+      return {
+        title: "Riwayat satu balita ditelusuri",
+        description: "Tren timbang + imunisasi satu anak dari hasil scan.",
+        facts,
+      };
+    }
+    case "get_coverage_by_rt": {
+      const facts: TraceFact[] = [];
+      const rtCount = num(output.rt_count);
+      const flagged = num(output.flagged_total);
+      if (rtCount !== null) facts.push({ label: "Wilayah RT", value: rtCount });
+      if (flagged !== null) facts.push({ label: "Total anak terflag", value: flagged });
+      return {
+        title: "Sebaran per RT diperiksa",
+        description: "Temuan dikelompokkan per RT dan kader wilayahnya.",
+        facts,
+      };
+    }
+    case "get_kader_workload": {
+      const facts: TraceFact[] = [];
+      const kaders = num(output.kaders);
+      const assignments = num(output.assignments);
+      if (kaders !== null) facts.push({ label: "Kader bertugas", value: kaders });
+      if (assignments !== null) facts.push({ label: "Penugasan wilayah", value: assignments });
+      return {
+        title: "Beban kader diperiksa",
+        description: "Kader dan wilayah penugasannya diperiksa.",
+        facts,
+      };
+    }
+    case "draft_household_brief": {
+      const facts: TraceFact[] = [];
+      if (typeof output.rt_rw === "string") facts.push({ label: "Wilayah anak", value: output.rt_rw });
+      const reasons = num(output.reasons);
+      const score = num(output.priority_score);
+      if (reasons !== null) facts.push({ label: "Alasan kunjungan", value: reasons });
+      if (score !== null) facts.push({ label: "Skor prioritas", value: score });
+      return {
+        title: "Brief kunjungan SAJI disusun",
+        description: "Brief dari data terstruktur — tanpa diagnosis.",
+        facts,
+      };
+    }
+    case "llm_orchestration": {
+      const facts: TraceFact[] = [];
+      if (typeof output.model === "string") facts.push({ label: "Model", value: output.model });
+      const iterations = num(output.iterations);
+      if (iterations !== null) facts.push({ label: "Putaran penalaran", value: iterations });
+      const toolCalls = num(output.tool_calls);
+      if (toolCalls !== null) facts.push({ label: "Langkah tool tercatat", value: toolCalls });
+      return {
+        title: "Model bahasa mengorkestrasi",
+        description: "Model memilih urutan tool, merangkumnya — tetap menunggu persetujuan bidan.",
+        facts,
+      };
+    }
     default:
       return {
         title: toolName,

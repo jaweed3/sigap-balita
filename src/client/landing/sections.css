@@ -1,0 +1,149 @@
+/* ---------------- SECTIONS & BENTO ---------------- */
+.lp-section {
+  padding: 112px 0;
+}
+
+.lp-split-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+  margin-bottom: 42px;
+}
+
+.lp-section-title {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  font-weight: 700;
+  margin: 0 0 18px;
+}
+
+.lp-section-desc {
+  font-size: 1.12rem;
+  line-height: 1.55;
+  color: var(--lp-ink-muted);
+  max-width: 490px;
+  margin: 0;
+}
+
+.lp-bento-grid {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr 1fr;
+  gap: 18px;
+}
+
+.lp-bento-card {
+  position: relative;
+  border-radius: var(--lp-radius-lg);
+  padding: 32px;
+  min-height: 310px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: transform 0.35s var(--lp-ease-out), box-shadow 0.35s var(--lp-ease-out);
+}
+
+.lp-bento-card:hover { transform: translateY(-4px); }
+
+.lp-bento-card--soft {
+  background: linear-gradient(135deg, #DCEAD3 0%, #EFF3E8 55%, #F8F7F2 100%);
+  border: 1px solid rgba(75, 107, 60, 0.14);
+  color: var(--lp-ink);
+}
+
+.lp-bento-card--dark {
+  background: var(--lp-moss-dark);
+  color: #F6F5F0;
+  box-shadow: 0 18px 36px -18px rgba(27, 43, 31, 0.45);
+}
+
+.lp-bento-card__title {
+  font-size: 1.38rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  max-width: 240px;
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+
+.lp-bento-card__body {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  opacity: 0.84;
+  max-width: 280px;
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+
+.lp-bento-mascot-wide {
+  position: absolute;
+  right: 14px;
+  bottom: -8px;
+  width: 210px;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 20px rgba(45, 70, 32, 0.16));
+}
+
+.lp-bento-mascot-corner {
+  position: absolute;
+  right: -10px;
+  bottom: -14px;
+  width: 120px;
+  opacity: 0.22;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s var(--lp-ease-out);
+}
+
+.lp-bento-card--dark:hover .lp-bento-mascot-corner {
+  opacity: 0.42;
+  transform: translateY(-6px) scale(1.04);
+}
+
+/* ---------------- TRUST STRIP ---------------- */
+.lp-trust-strip {
+  padding: 56px 0 36px;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--lp-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.lp-trust-label {
+  font-size: 0.85rem;
+  color: var(--lp-ink-muted);
+  max-width: 240px;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.lp-trust-logos {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.lp-trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #6E7A70;
+}
+
+.lp-trust-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9BB485;
+}
+

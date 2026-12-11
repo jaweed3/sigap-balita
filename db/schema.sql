@@ -41,6 +41,25 @@ create table sessions (
   expires_at timestamptz not null
 );
 
+-- Dedupe pesan WA masuk (redelivery Baileys tidak boleh tercatat dua kali)
+create table wa_inbound (
+  message_id  text primary key,
+  posyandu_id uuid references posyandus(id) on delete cascade,
+  phone       text not null,
+  body        text not null,
+  task_id     uuid,
+  intent      text,
+  created_at  timestamptz not null default now()
+);
+
+-- Memori percakapan bot WA per nomor ibu (balita yang sedang dipilih)
+create table wa_conversations (
+  phone       text primary key,
+  posyandu_id uuid references posyandus(id) on delete cascade,
+  child_id    uuid,
+  updated_at  timestamptz not null default now()
+);
+
 create table kader_assignments (
   id            uuid primary key default gen_random_uuid(),
   posyandu_id   uuid not null references posyandus(id) on delete cascade,

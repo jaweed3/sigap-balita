@@ -4,7 +4,7 @@ import { db, json, nowIso, uuid } from "../infrastructure/db";
 import { insertPosyandu } from "../repositories/posyandus";
 import { insertKaderAssignment, insertUser } from "../repositories/users";
 import { importBundle } from "./importService";
-import { DeterministicAgentOrchestrator } from "./agentService";
+import { createAgentOrchestrator } from "./llmAgentService";
 import { audit } from "../repositories/audit";
 
 export const SEED_POSYANDU_ID = "11111111-1111-4111-8111-111111111111";
@@ -14,12 +14,20 @@ const KADER2_ID = "44444444-4444-4444-8444-444444444444";
 export const SEED_PERIOD = "2026-11";
 
 function resetTables(): void {
-  for (const t of [
-    "sessions",
-    "messages", "visit_outcomes", "referrals", "visit_tasks", "tool_calls", "scan_cycles",
-    "agent_runs", "immunizations", "measurements", "import_row_errors", "import_runs",
-    "children", "kader_assignments", "users", "audit_logs", "posyandus",
-  ]) db.exec(`DELETE FROM ${t}`);
+  // FK dimatikan selama reset: urutan hapus di bawah sudah child→parent,
+  // dan sesi login TIDAK ikut terhapus cascade dari users — ID user seed
+  // deterministik, jadi sesi bidan/kader yang sedang login tetap berlaku
+  // setelah reset demo (tidak terlempar ke layar login).
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    for (const t of [
+      "messages", "visit_outcomes", "referrals", "visit_tasks", "tool_calls", "scan_cycles",
+      "agent_runs", "immunizations", "measurements", "import_row_errors", "import_runs",
+      "children", "kader_assignments", "users", "audit_logs", "posyandus",
+    ]) db.exec(`DELETE FROM ${t}`);
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
+  }
 }
 
 /** Seed demo deterministik dari sample-data/*.csv (sintetis). */
@@ -32,7 +40,7 @@ export async function resetAndSeed() {
   insertPosyandu({
     id: SEED_POSYANDU_ID, name: "Posyandu Melati", village: "Sukamaju (sintetis)",
     puskesmas_name: "Puskesmas Sukamaju (sintetis)",
-    scan_config: json({ absent_months_trigger: 1, weekly_visit_capacity_per_kader: 6, weights: { absentCurrent: 20, absentStreak: 30, weightNotUp: 25, immunizationMissed: 25, ageUnder12: 10 } }),
+    scan_config: json({ absent_months_trigger: 1, weekly_visit_capacity_per_kader: 6, posyandu_schedule: "Sabtu pertama tiap bulan pukul 08.00–11.00 di Posyandu Melati", weights: { absentCurrent: 20, absentStreak: 30, weightNotUp: 25, immunizationMissed: 25, ageUnder12: 10 } }),
     message_templates: json({ REMINDER_PARENT: "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu Melati. Bulan ini ananda belum tercatat ditimbang. Besok saya berkunjung sekitar jam 16.00, atau Ibu berkenan ke posyandu Sabtu pagi? Balas 1 untuk kunjungan, 2 untuk posyandu." }),
     created_at: now, updated_at: now,
   });
@@ -52,7 +60,7 @@ export async function resetAndSeed() {
   });
   audit({ posyandu_id: SEED_POSYANDU_ID, actor_type: "SYSTEM", actor_id: SEED_BIDAN_ID, entity_type: "import_run", entity_id: imported.importRunId, action: "IMPORT_CONFIRMED", payload: { period: SEED_PERIOD, accepted: imported.accepted, rejected: imported.rejected } });
 
-  const agent = new DeterministicAgentOrchestrator();
+  const agent = createAgentOrchestrator();
   const result = await agent.runScan({ posyanduId: SEED_POSYANDU_ID, importRunId: imported.importRunId, period: SEED_PERIOD, triggeredByUserId: SEED_BIDAN_ID });
 
   return { cycleId: result.cycleId, agentRunId: result.agentRunId, flags: result.flags.length, summary: result.summary, importRunId: imported.importRunId };

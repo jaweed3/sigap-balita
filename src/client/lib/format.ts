@@ -97,9 +97,16 @@ export const IMMUNIZATION_STATUS_LABEL: Record<string, string> = {
 
 export const TOOL_NAME_LABEL: Record<string, string> = {
   import_source_exports: "Impor register Posyandu & e-PPGBM",
+  get_register_overview: "Periksa keadaan register",
+  compute_skdn: "Hitung SKDN (S/K/D/N)",
   scan_missing_services: "Pindai layanan terlewat (timbang, BB, imunisasi)",
+  get_child_history: "Telusuri riwayat balita",
+  get_coverage_by_rt: "Periksa cakupan per RT",
+  get_kader_workload: "Periksa beban kader",
+  draft_household_brief: "Susun brief kunjungan SAJI",
   build_home_visit_queue: "Susun prioritas antrean kunjungan",
   request_midwife_approval: "Siapkan antrean untuk persetujuan bidan",
+  llm_orchestration: "Model bahasa mengorkestrasi",
 };
 
 export function taskStatusLabel(status: string): string {
@@ -119,3 +126,13 @@ export function priorityTier(score: number): { label: string; tone: string } {
   if (score >= 25) return { label: `Prioritas Sedang (${score})`, tone: "amber" };
   return { label: `Prioritas (${score})`, tone: "grey" };
 }
+
+/** Label pendek kode pindaian untuk chip alasan di daftar tugas (bidan & kader). */
+export const FLAG_LABELS: Record<string, string> = {
+  ABSENT_CURRENT: "Tidak ditimbang bulan ini",
+  ABSENT_STREAK: "Absen beruntun",
+  WEIGHT_NOT_UP: "BB tidak naik",
+  IMMUNIZATION_MISSED: "Imunisasi terlewat",
+  SOURCE_MARKER_BGM: "Penanda BGM · review bidan",
+  AGE_UNDER_12MO: "Usia < 12 bln",
+};

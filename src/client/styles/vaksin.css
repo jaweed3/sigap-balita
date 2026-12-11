@@ -1,0 +1,75 @@
+/* ── Halaman Vaksinasi: chip kecil per antigen ── */
+.vax-list { display: grid; gap: 12px; }
+.vax-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 15px 18px;
+}
+.vax-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vax-counts { display: flex; gap: 6px; flex-wrap: wrap; }
+.vax-chip-grid {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.vax-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.vax-chip:hover { filter: brightness(0.97); }
+.vax-chip.selected { outline: 2px solid var(--emerald); outline-offset: 1px; }
+.vax-chip-given { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.vax-chip-due { background: var(--surface-alt); border-color: var(--line); color: var(--muted); }
+.vax-chip-missed { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
+.vax-editor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.vax-editor-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.vax-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.vax-controls .pagination { margin-top: 0; }
+.vax-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+

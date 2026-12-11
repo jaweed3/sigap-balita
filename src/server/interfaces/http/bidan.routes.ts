@@ -3,14 +3,17 @@ import { errorResponse, requireUser } from "../../infrastructure/http";
 import { getChildrenMonitoring, getEvaluation, getSummary, getVaccinationBoard } from "../../services/summaryService";
 import { DomainError, WorkflowService } from "../../services/workflowService";
 import { resetAndSeed } from "../../services/seedService";
-import { createNotifierFromEnv } from "../adapters/baileysWhatsApp";
+import { createAgentOrchestrator } from "../../services/llmAgentService";
+import { createRerunImportRun, latestImportRun } from "../../repositories/imports";
+import { nowIso, uuid } from "../../infrastructure/db";
+import { createNotifierFromEnv, getBaileysNotifier, whatsappProviderFromEnv } from "../adapters/baileysWhatsApp";
 
 // Provider WA dari env (WHATSAPP_PROVIDER=baileys|simulated). Balasan masuk
 // Baileys diteruskan ke workflow yang sama (jembatan ibu → bidan/kader).
 let workflow: WorkflowService;
 const notifier = createNotifierFromEnv(async (m) => {
   try {
-    workflow.handleParentReplyByPhone(m.fromPhone, m.body);
+    await workflow.handleParentReplyByPhone(m.fromPhone, m.body, m.messageId, m.audio ?? null);
   } catch (e) {
     console.warn("[baileys] gagal menangani balasan masuk:", e);
   }
@@ -73,6 +76,10 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
       ? (workflow.approveTask(user, params.id), { ok: true })
       : (workflow.postponeTask(user, params.id, body.reason ?? ""), { ok: true }));
   }, { body: t.Object({ action: t.Union([t.Literal("APPROVE"), t.Literal("POSTPONE")]), reason: t.Optional(t.String()) }) })
+  .post("/tasks/:id/followup", async ({ params, body, headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handleAsync(async () => ({ ok: true, ...(await workflow.sendFollowUp(user, params.id, body.message)) }));
+  }, { body: t.Object({ message: t.String() }) })
   .post("/cycles/:id/dispatch", async ({ params, headers }) => {
     const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
     return handleAsync(async () => ({ ok: true, ...(await workflow.dispatchCycle(user, params.id)) }));
@@ -101,20 +108,97 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
     const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
     return handle(() => (workflow.updateImmunization(user, params.childId, params.id, body.dose_status, body.date_given), { ok: true }));
   }, { body: t.Object({ dose_status: t.Union([t.Literal("GIVEN"), t.Literal("DUE"), t.Literal("MISSED")]), date_given: t.Optional(t.String()) }) })
+  // Daftarkan ibu & balita baru (form Tambah Data: manual, atau kolom hasil
+  // auto-fill WA yang diperiksa bidan sebelum disimpan).
+  .post("/children", ({ body, headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handle(() => ({ ok: true, ...workflow.createChild(user, body) }));
+  }, { body: t.Object({ mother_name: t.String(), mother_phone: t.String(), child_name: t.String(), date_of_birth: t.String(), sex: t.Union([t.Literal("L"), t.Literal("P")]), rt_rw: t.String(), source: t.Optional(t.Union([t.Literal("manual"), t.Literal("whatsapp")])) }) })
+  // Undang nomor yang belum terdaftar untuk pendataan baru via WA (fase 2):
+  // sesi undangan inilah yang membuat balasan ibu diproses bot.
+  .post("/children/register-invite-by-phone", async ({ body, headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handleAsync(async () => ({ ok: true, ...(await workflow.sendRegisterInviteToNewPhone(user, body)) }));
+  }, { body: t.Object({ phone: t.String(), mother_name: t.Optional(t.String()) }) })
+  // Status/draf pendaftaran baru dari WA untuk auto-fill form bidan.
+  .get("/children/register-draft", ({ query, headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handle(() => workflow.getNewRegisterDraft(user, query.phone));
+  }, { query: t.Object({ phone: t.String() }) })
+  // Catat nomor WA ibu (dari register/kartu) lalu kirim undangan melengkapi data via WA.
+  // Satu route untuk BIDAN & KADER (route kader duplikat dihapus — tabrakan registrasi membuat yang satu menelan yang lain).
+  .post("/children/:childId/phone", ({ params, body, headers }) => {
+    const user = requireUser(headers); if (user instanceof Response) return user;
+    if (user.role !== "BIDAN" && user.role !== "KADER") return errorResponse(403, "Tidak berwenang untuk peran ini");
+    return handle(() => ({ ok: true, ...workflow.updateMotherPhone(user, params.childId, body.phone) }));
+  }, { body: t.Object({ phone: t.String() }) })
+  .post("/children/:childId/register-invite", async ({ params, headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handleAsync(async () => ({ ok: true, ...(await workflow.sendRegisterInvite(user, params.childId)) }));
+  })
+  .post("/children/:childId/register-update/decide", ({ params, body, headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handle(() => ({ ok: true, ...workflow.decideRegisterUpdate(user, params.childId, body.decision) }));
+  }, { body: t.Object({ decision: t.Union([t.Literal("APPROVE"), t.Literal("REJECT")]) }) })
+  // Manajemen koneksi Baileys dari UI (halaman Evaluasi & WA): status,
+  // mulai pairing QR, dan putuskan sesi. Provider simulasi melaporkan
+  // dirinya apa adanya agar UI bisa memberi arahan yang jelas.
+  .get("/whatsapp/status", ({ headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    if (whatsappProviderFromEnv() !== "baileys") {
+      return { provider: "simulated", status: "simulated", phone: null, qrDataUrl: null, connectedAt: null, lastError: null };
+    }
+    return { provider: "baileys", ...getBaileysNotifier().getStatus() };
+  })
+  .post("/whatsapp/connect", async ({ headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    if (whatsappProviderFromEnv() !== "baileys") {
+      return errorResponse(409, "Provider WhatsApp saat ini simulasi. Atur WHATSAPP_PROVIDER=baileys di server lalu restart untuk login Baileys sungguhan.");
+    }
+    return { provider: "baileys", ...(await getBaileysNotifier().connect()) };
+  })
+  .post("/whatsapp/disconnect", async ({ headers }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    if (whatsappProviderFromEnv() !== "baileys") {
+      return errorResponse(409, "Provider WhatsApp saat ini simulasi — tidak ada sesi Baileys untuk diputuskan.");
+    }
+    return { provider: "baileys", ...(await getBaileysNotifier().disconnect()) };
+  })
   // Jembatan demo/uji untuk balasan ibu (jalur produksi: callback Baileys di atas).
   // Tanpa endpoint ini, balasan WA hanya bisa datang dari socket Baileys sungguhan.
-  .post("/whatsapp/inbound", ({ body, headers }) => {
+  .post("/whatsapp/inbound", async ({ body, headers }) => {
     const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
-    return handle(() => ({
+    return handleAsync(async () => ({
       ok: true,
-      ...workflow.handleParentReply({
+      ...(await workflow.handleParentReply({
         posyanduId: user.posyandu_id,
         taskId: body.task_id ?? null,
         fromPhone: body.from_phone ?? null,
-        body: body.body,
-      }),
+        // `transcript` mensimulasikan hasil STT untuk demo voice note tanpa socket sungguhan.
+        body: body.transcript ?? body.body,
+        messageId: body.message_id ?? null,
+      })),
     }));
-  }, { body: t.Object({ task_id: t.Optional(t.String()), from_phone: t.Optional(t.String()), body: t.String() }) })
+  }, { body: t.Object({ task_id: t.Optional(t.String()), from_phone: t.Optional(t.String()), body: t.String(), message_id: t.Optional(t.String()), transcript: t.Optional(t.String()) }) })
+  // Jalankan agen on-demand atas data impor terakhir (LLM bila
+  // terkonfigurasi, deterministik sebagai fallback). Hasilnya selalu
+  // antrean PENDING_MIDWIFE_APPROVAL — bidan yang menyetujui per anak.
+  .post("/agent/run", async ({ headers, body }) => {
+    const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
+    return handleAsync(async () => {
+      const importRun = latestImportRun(user.posyandu_id);
+      if (!importRun) throw new DomainError(409, "Belum ada data impor. Impor data register dulu sebelum menjalankan agen.");
+      const period = body?.period ?? importRun.period_label;
+      // Satu siklus per impor (unique) — run baru mendapat impor turunan.
+      const rerunImportId = createRerunImportRun({
+        id: uuid(), posyanduId: user.posyandu_id, uploadedBy: user.id, period, source: importRun, now: nowIso(),
+      });
+      const r = await createAgentOrchestrator().runScan({
+        posyanduId: user.posyandu_id, importRunId: rerunImportId, period, triggeredByUserId: user.id,
+      });
+      return { ok: true, cycleId: r.cycleId, agentRunId: r.agentRunId, mode: r.mode, flags: r.flags.length, summary: r.summary };
+    });
+  }, { body: t.Optional(t.Object({ period: t.Optional(t.String()) })) })
   .post("/demo/reset", async ({ headers }) => {
     const user = requireUser(headers, "BIDAN"); if (user instanceof Response) return user;
     const r = await resetAndSeed();

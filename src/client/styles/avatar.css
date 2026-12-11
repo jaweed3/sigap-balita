@@ -1,0 +1,39 @@
+/* Foto profil balita (avatar lingkaran dari assets) */
+.baby-avatar {
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-alt);
+  flex: none;
+  display: block;
+}
+.row-link:hover .row-title span:first-child {
+  color: var(--emerald);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 28, 24, 0.36);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 60;
+}
+.modal-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 24px 26px;
+  box-shadow: 0 20px 50px -20px rgba(20, 28, 24, 0.25);
+}
+.modal-card h2 {
+  font-size: 26px;
+  color: var(--emerald-deep);
+}
+

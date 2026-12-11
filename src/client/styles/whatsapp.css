@@ -1,0 +1,30 @@
+/* ── Panel koneksi WhatsApp/Baileys (Evaluasi & WA) ── */
+.wa-status-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.wa-mascot {
+  width: 76px;
+  height: 76px;
+  flex: none;
+}
+.wa-qr-wrap { text-align: center; margin-bottom: 12px; }
+.wa-qr-img {
+  width: 224px;
+  height: 224px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+}
+.wa-steps {
+  text-align: left;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  display: grid;
+  gap: 2px;
+}

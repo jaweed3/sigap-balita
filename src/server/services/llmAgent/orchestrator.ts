@@ -1,0 +1,106 @@
+import type { AgentOrchestrator, AgentRunInput, AgentRunResult } from "../../interfaces/agent";
+import { DeterministicAgentOrchestrator, persistScanRun } from "../agentService";
+import { AGENT_TOOLS, type AgentToolDataset } from "../../domain/agentTools";
+import { listChildren, listImmunizations, listMeasurements } from "../../repositories/children";
+import { listKaderAssignments, findUserById } from "../../repositories/users";
+import { llmConfigFromEnv, type LlmConfig } from "./config";
+import { runAgentToolLoop, type ChatFn } from "./toolLoop";
+
+/**
+ * Orkestrator LLM tool-calling (OpenAI-compatible API) di belakang
+ * interface yang sama dengan orkestrator deterministik.
+ *
+ * Agen memilih sendiri urutan tool sesuai use case kunjungan rumah
+ * Posyandu: orientasi register → SKDN → scan layanan terlewat →
+ * telusuri riwayat anak prioritas → brief SAJI → cakupan & beban kader
+ * → narasi untuk bidan. Tool yang tersedia hanya pembaca read-only
+ * (lihat domain/agentTools.ts); tidak ada tool tulis.
+ *
+ * Guardrail keras (di server, bukan prompt):
+ *  - Periode run dikunci server; argumen periode dari model divalidasi
+ *    dan selalu di-clamp ke periode run.
+ *  - Flags & SKDN yang disimpan adalah output tool kanonis (scan penuh),
+ *    bukan angka karangan / saringan model.
+ *  - Model hanya menerima kode register (child_alias) — nama anak, NIK,
+ *    dan nomor telepon ibu tidak pernah dikirim; narasi disanitasi dari
+ *    kode alias sebelum disimpan/ditampilkan.
+ *  - Persistensi lewat persistScanRun yang sama: tugas/rujukan selalu
+ *    PENDING_MIDWIFE_APPROVAL. Bidan yang memutuskan.
+ *  - Tool tidak dikenal / anak tidak ditemukan → error dikembalikan ke
+ *    model untuk dicoba lagi; berhenti sebelum tool inti → diingatkan.
+ *    Gagal total apa pun → fallback deterministik. Persistensi hanya di
+ *    akhir sukses, jadi tidak pernah ada data ganda.
+ *
+ * Konfigurasi env: LLM_API_KEY (atau OPENAI_API_KEY),
+ * LLM_BASE_URL (default https://api.openai.com/v1),
+ * LLM_MODEL (default gpt-4o-mini). Tanpa API key = deterministik.
+ */
+
+export class LlmAgentOrchestrator implements AgentOrchestrator {
+  private readonly config: LlmConfig | null;
+  private readonly fallback: AgentOrchestrator;
+
+  constructor(config?: LlmConfig | null, fallback: AgentOrchestrator = new DeterministicAgentOrchestrator()) {
+    this.config = config === undefined ? llmConfigFromEnv() : config;
+    this.fallback = fallback;
+  }
+
+  async runScan(input: AgentRunInput): Promise<AgentRunResult> {
+    if (!this.config) return this.fallback.runScan(input);
+    try {
+      return await this.runWithLlm(input, this.config);
+    } catch (e) {
+      console.warn("[agent] LLM gagal, fallback ke orkestrator deterministik:", e);
+      return this.fallback.runScan(input);
+    }
+  }
+
+  private async runWithLlm(input: AgentRunInput, cfg: LlmConfig): Promise<AgentRunResult> {
+    const assignments = listKaderAssignments(input.posyanduId).map((a: any) => ({
+      kader_user_id: a.kader_user_id,
+      kader_label: findUserById(a.kader_user_id)?.display_name ?? null,
+      rt_rw: a.rt_rw,
+      dasawisma: a.dasawisma ?? null,
+    }));
+    const dataset: AgentToolDataset = {
+      children: listChildren(input.posyanduId),
+      measurements: listMeasurements(input.posyanduId),
+      immunizations: listImmunizations(input.posyanduId),
+      kaderAssignments: assignments,
+    };
+
+    const fetchFn = cfg.fetchFn ?? fetch;
+    const callChat: ChatFn = async (messages) => {
+      const res = await fetchFn(`${cfg.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
+        body: JSON.stringify({ model: cfg.model, messages, tools: AGENT_TOOLS, tool_choice: "auto", temperature: 0.2 }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      return res.json();
+    };
+
+    const { summary, flags, steps, narrative } = await runAgentToolLoop({
+      dataset,
+      period: input.period,
+      callChat,
+      modelLabel: cfg.model,
+      maxIterations: cfg.maxIterations,
+    });
+
+    return persistScanRun(input, summary, flags, {
+      mode: "LLM",
+      provider: "openai-compatible",
+      model: cfg.model,
+      status: "COMPLETED",
+      steps,
+      narrative,
+    });
+  }
+}
+
+/** Orkestrator aktif dari env: LLM bila terkonfigurasi, deterministik bila tidak. */
+export function createAgentOrchestrator(): AgentOrchestrator {
+  return new LlmAgentOrchestrator();
+}

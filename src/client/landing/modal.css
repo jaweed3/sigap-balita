@@ -1,0 +1,75 @@
+/* ---------------- EARLY ACCESS MODAL ---------------- */
+.ea-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(25, 36, 27, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: ea-fade-in 0.22s ease;
+}
+
+@keyframes ea-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ea-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #FFFFFF;
+  border: 1px solid rgba(25, 36, 27, 0.08);
+  border-radius: 28px;
+  padding: 32px 28px 28px;
+  text-align: center;
+  box-shadow: 0 32px 64px -20px rgba(25, 36, 27, 0.32);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.ea-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #E5EFE0;
+  color: #4B6B3C;
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.ea-mascot {
+  width: 124px;
+  height: auto;
+  margin: 0 auto 12px;
+  display: block;
+  filter: drop-shadow(0 12px 18px rgba(34, 54, 24, 0.16));
+  animation: lp-gentle-float 5.5s ease-in-out infinite;
+}
+
+.ea-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #19241B;
+  margin: 0 0 10px;
+}
+
+.ea-desc {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #5C675E;
+  margin: 0 0 24px;
+}
+
+.ea-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+

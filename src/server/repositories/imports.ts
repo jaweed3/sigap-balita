@@ -13,6 +13,33 @@ export function insertImportRun(r: ImportRunInput): void {
   ).run(r.id, r.posyandu_id, r.uploaded_by, r.period_label, r.status, json(r.files_meta), r.accepted_count, r.rejected_count, r.confirmed_by, r.confirmed_at, r.created_at, r.updated_at);
 }
 
+/** Impor terbaru satu posyandu (dipakai endpoint "jalankan agen" on-demand). */
+export function latestImportRun(posyanduId: string): ImportRunInput | null {
+  return (db.query(
+    `SELECT * FROM import_runs WHERE posyandu_id = ? ORDER BY (status = 'CONFIRMED') DESC, created_at DESC LIMIT 1`
+  ).get(posyanduId) as ImportRunInput | null) ?? null;
+}
+
+/**
+ * Baris impor turunan untuk menjalankan ulang agen atas data yang sama.
+ * scan_cycles.import_run_id unik (satu siklus per impor), jadi run baru
+ * mendapat import_run sendiri dengan metadata rerun_of sebagai jejak asal.
+ */
+export function createRerunImportRun(input: {
+  id: string; posyanduId: string; uploadedBy: string; period: string;
+  source: ImportRunInput; now: string;
+}): string {
+  insertImportRun({
+    id: input.id, posyandu_id: input.posyanduId, uploaded_by: input.uploadedBy,
+    period_label: input.period, status: "CONFIRMED",
+    files_meta: { rerun_of: input.source.id },
+    accepted_count: input.source.accepted_count, rejected_count: input.source.rejected_count,
+    confirmed_by: input.uploadedBy, confirmed_at: input.now,
+    created_at: input.now, updated_at: input.now,
+  });
+  return input.id;
+}
+
 export function updateImportRunResult(id: string, status: string, accepted: number, rejected: number, updatedAt: string): void {
   db.query(`UPDATE import_runs SET status = ?, accepted_count = ?, rejected_count = ?, updated_at = ? WHERE id = ?`)
     .run(status, accepted, rejected, updatedAt, id);

@@ -9,6 +9,8 @@ export interface ChildRecord {
   sex: string;
   mother_name: string | null;
   mother_phone: string | null;
+  pending_register_json: string | null;
+  pending_register_at: string | null;
   rt_rw: string;
   dasawisma: string | null;
   has_kia_book: number;
@@ -67,6 +69,20 @@ export function findChildByMotherPhone(phone: string): ChildRecord | null {
   return (db.query(`SELECT * FROM children WHERE mother_phone = ? ORDER BY created_at DESC LIMIT 1`).get(phone) as ChildRecord | null) ?? null;
 }
 
+/** Semua balita milik satu nomor WA ibu (ibu bisa punya >1 balita — bot meminta pilihan). */
+export function listChildrenByMotherPhone(phone: string): ChildRecord[] {
+  return db.query(`SELECT * FROM children WHERE mother_phone = ? ORDER BY child_alias`).all(phone) as ChildRecord[];
+}
+
+export function listImmunizationsByChild(childId: string): ImmunizationRecord[] {
+  return db.query(`SELECT * FROM immunizations WHERE child_id = ? ORDER BY due_date, antigen`).all(childId) as ImmunizationRecord[];
+}
+
+/** Penimbangan satu balita, terbaru dulu (jawaban bot "tanya berat"). */
+export function listMeasurementsByChild(childId: string): MeasurementRecord[] {
+  return db.query(`SELECT * FROM measurements WHERE child_id = ? ORDER BY measured_date DESC`).all(childId) as MeasurementRecord[];
+}
+
 export function getChild(id: string, posyanduId: string): ChildRecord | null {
   return (db.query(`SELECT * FROM children WHERE id = ? AND posyandu_id = ?`).get(id, posyanduId) as ChildRecord | null) ?? null;
 }
@@ -82,4 +98,34 @@ export function getImmunization(id: string, posyanduId: string): ImmunizationRec
 export function updateImmunizationStatus(id: string, doseStatus: string, dateGiven: string | null): void {
   db.query(`UPDATE immunizations SET dose_status = ?, date_given = COALESCE(?, date_given) WHERE id = ?`)
     .run(doseStatus, dateGiven, id);
+}
+
+/** Catat/perbarui nomor WA ibu oleh bidan/kader (format kanonik 62…, sudah dinormalisasi pemanggil). */
+export function updateChildMotherPhone(childId: string, phone: string): void {
+  db.query(`UPDATE children SET mother_phone = ?, updated_at = ? WHERE id = ?`).run(phone, new Date().toISOString(), childId);
+}
+
+/** Terapkan field register yang dikonfirmasi ibu via WA (hanya field yang diberikan). */
+export function updateChildRegisterFields(  childId: string,
+  fields: { mother_name?: string; child_name?: string; date_of_birth?: string; sex?: string; rt_rw?: string }
+): void {
+  const sets: string[] = [];
+  const values: unknown[] = [];
+  if (fields.mother_name) { sets.push("mother_name = ?"); values.push(fields.mother_name); }
+  if (fields.child_name) { sets.push("child_name = ?"); values.push(fields.child_name); }
+  if (fields.date_of_birth) { sets.push("date_of_birth = ?"); values.push(fields.date_of_birth); }
+  if (fields.sex === "L" || fields.sex === "P") { sets.push("sex = ?"); values.push(fields.sex); }
+  if (fields.rt_rw) { sets.push("rt_rw = ?"); values.push(fields.rt_rw); }
+  if (sets.length === 0) return;
+  sets.push("updated_at = ?"); values.push(new Date().toISOString(), childId);
+  db.query(`UPDATE children SET ${sets.join(", ")} WHERE id = ?`).run(...(values as any[]));
+}
+
+/**
+ * Perubahan register dari WA menunggu keputusan bidan (pending approval).
+ * json=null membersihkan antrean (setelah diputuskan bidan). Data lama
+ * di kolom register TIDAK berubah selama pending belum disetujui.
+ */
+export function setChildPendingRegister(childId: string, json: string | null, at: string | null): void {
+  db.query(`UPDATE children SET pending_register_json = ?, pending_register_at = ? WHERE id = ?`).run(json, at, childId);
 }

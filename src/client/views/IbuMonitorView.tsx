@@ -2,8 +2,10 @@ import { batch, createEffect, createSignal, For, Show } from "solid-js";
 import { api, unwrap } from "../api";
 import Pagination from "../components/Pagination";
 import ChildDetailModal from "../components/ChildDetailModal";
+import AddMotherModal, { type NewMotherInput } from "../components/AddMotherModal";
 import BabyAvatar from "../components/BabyAvatar";
 import LoadingOverlay from "../components/LoadingOverlay";
+import FeedbackPopup, { type Feedback } from "../components/FeedbackPopup";
 import { ageLabel, childDisplayName, fmtDelta, motherLabel } from "../lib/format";
 import mascotAsking from "../assets/mascot-asking.png"; // "?" — hasil pencarian tidak ditemukan
 import mascotSad from "../assets/mascot-sad.png";       // sedih — gagal memuat data
@@ -22,13 +24,14 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
   const [rtList, setRtList] = createSignal<string[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [err, setErr] = createSignal("");
-  const [msg, setMsg] = createSignal("");
+  const [feedback, setFeedback] = createSignal<Feedback | null>(null);
   const [query, setQuery] = createSignal("");
   const [rtFilter, setRtFilter] = createSignal("ALL");
   const [statusFilter, setStatusFilter] = createSignal<"all" | "attention" | "ok">("all");
   const [page, setPage] = createSignal(1);
   const [perPage, setPerPage] = createSignal(15);
   const [detailId, setDetailId] = createSignal<string | null>(null);
+  const [showAdd, setShowAdd] = createSignal(false);
   const [busyRef, setBusyRef] = createSignal(false);
 
   async function load() {
@@ -65,15 +68,112 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
   async function createReferral(child: any, reason: string) {
     if (!reason) return;
     setBusyRef(true);
-    setErr("");
     try {
       await unwrap((api.api as any).referrals.post({ child_id: child.id, reason }) as any);
-      setMsg(`Kandidat rujukan ${childDisplayName(child)} dibuat — lanjutkan keputusan & pengirimannya di menu Rujukan.`);
+      setFeedback({
+        kind: "success",
+        message: `Kandidat rujukan ${childDisplayName(child)} dibuat — lanjutkan keputusan & pengirimannya di menu Rujukan.`,
+        key: Date.now(),
+      });
       await load();
     } catch (e: any) {
-      setErr(e?.message ?? "Gagal membuat kandidat rujukan.");
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal membuat kandidat rujukan.", key: Date.now() });
     } finally {
       setBusyRef(false);
+    }
+  }
+
+  async function saveMotherPhone(child: any, phone: string) {
+    setBusyRef(true);
+    try {
+      await unwrap((api.api as any).children({ childId: child.id }).phone.post({ phone }) as any);
+      setFeedback({ kind: "success", message: `Nomor WA ibu ${childDisplayName(child)} tersimpan.`, key: Date.now() });
+      await load();
+    } catch (e: any) {
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal menyimpan nomor WA ibu.", key: Date.now() });
+    } finally {
+      setBusyRef(false);
+    }
+  }
+
+  async function sendRegisterInvite(child: any) {
+    setBusyRef(true);
+    try {
+      await unwrap((api.api as any).children({ childId: child.id })["register-invite"].post() as any);
+      setFeedback({ kind: "success", message: `Undangan isi data terkirim ke WhatsApp ibu ${childDisplayName(child)}.`, key: Date.now() });
+    } catch (e: any) {
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal mengirim undangan isi data.", key: Date.now() });
+    } finally {
+      setBusyRef(false);
+    }
+  }
+
+  async function decideRegisterUpdate(child: any, decision: "APPROVE" | "REJECT") {
+    setBusyRef(true);
+    try {
+      await unwrap((api.api as any).children({ childId: child.id })["register-update"].decide.post({ decision }) as any);
+      setFeedback({
+        kind: "success",
+        message: decision === "APPROVE"
+          ? `Perubahan data WA untuk ${childDisplayName(child)} disetujui dan diterapkan.`
+          : `Perubahan data WA untuk ${childDisplayName(child)} ditolak.`,
+        key: Date.now(),
+      });
+      await load();
+    } catch (e: any) {
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal memutuskan perubahan data WA.", key: Date.now() });
+    } finally {
+      setBusyRef(false);
+    }
+  }
+
+  async function createChild(data: NewMotherInput): Promise<boolean> {
+    setBusyRef(true);
+    try {
+      await unwrap((api.api as any).children.post({
+        mother_name: data.mother_name,
+        mother_phone: data.mother_phone,
+        child_name: data.child_name,
+        date_of_birth: data.date_of_birth,
+        sex: data.sex,
+        rt_rw: data.rt_rw,
+        source: data.source,
+      }) as any);
+      setFeedback({
+        kind: "success",
+        message: `Data Ibu ${data.mother_name} & balita ${data.child_name} tersimpan.`,
+        key: Date.now(),
+      });
+      setShowAdd(false);
+      await load();
+      return true;
+    } catch (e: any) {
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal menyimpan data ibu & balita.", key: Date.now() });
+      return false;
+    } finally {
+      setBusyRef(false);
+    }
+  }
+
+  async function sendNewWaInvite(phone: string): Promise<boolean> {
+    setBusyRef(true);
+    try {
+      await unwrap((api.api as any).children["register-invite-by-phone"].post({ phone }) as any);
+      setFeedback({ kind: "success", message: "Undangan isi data terkirim ke WhatsApp ibu. Tunggu balasan ibu — kolom akan terisi otomatis setelah ia mengonfirmasi ke bot.", key: Date.now() });
+      return true;
+    } catch (e: any) {
+      setFeedback({ kind: "error", message: e?.message ?? "Gagal mengirim undangan WhatsApp.", key: Date.now() });
+      return false;
+    } finally {
+      setBusyRef(false);
+    }
+  }
+
+  async function fetchWaDraft(phone: string) {
+    try {
+      return await unwrap((api.api as any).children["register-draft"].get({ query: { phone } }) as any);
+    } catch {
+      return { status: "none", draft: null };
     }
   }
 
@@ -83,11 +183,9 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
         show={loading() || busyRef()}
         message={busyRef() ? "Sebentar ya, lagi dibuatkan rujukan…" : undefined}
       />
+      <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
       <Show when={err()}>
         <div class="alert alert-err"><img src={mascotSad} alt="" class="alert-mascot" width="38" height="38" /><span>{err()}</span><button type="button" class="btn btn-outline btn-sm" onClick={() => load()}>Coba lagi</button><button class="alert-close" onClick={() => setErr("")}>×</button></div>
-      </Show>
-      <Show when={msg()}>
-        <div class="alert alert-ok"><span>{msg()}</span><button class="alert-close" onClick={() => setMsg("")}>×</button></div>
       </Show>
 
       <div class="toolbar">
@@ -101,6 +199,9 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
         <span class="small muted num" style={{ "font-weight": 600 }}>
           {pagination()?.total ?? 0} dari {totals().all} ibu &amp; balita
         </span>
+        <button type="button" class="btn btn-sm" onClick={() => setShowAdd(true)}>
+          + Tambah Data Ibu
+        </button>
       </div>
 
       <div class="filter-row">
@@ -159,6 +260,9 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
                   <div style={{ display: "flex", "justify-content": "space-between", "align-items": "center", gap: "8px" }}>
                     <div class="row-title" style={{ "font-size": "15px" }}>
                       <span>{childDisplayName(c)}</span>
+                      <Show when={c.pending_register_json}>
+                        <span class="chip chip-amber">Data WA menunggu</span>
+                      </Show>
                     </div>
                     <span class={`chip ${c.needs_attention ? "chip-amber" : "chip-green"}`}>
                       {c.needs_attention ? "Perhatian" : "Terpantau"}
@@ -205,10 +309,23 @@ export default function IbuMonitorView(props: { puskesmasName?: string | null; o
             busyRef={busyRef()}
             onClose={() => setDetailId(null)}
             onCreateReferral={createReferral}
+            onSaveMotherPhone={saveMotherPhone}
+            onSendRegisterInvite={sendRegisterInvite}
+            onDecideRegisterUpdate={decideRegisterUpdate}
             onOpenReferrals={props.onOpenReferrals ? () => { setDetailId(null); props.onOpenReferrals?.(); } : undefined}
             onOpenVaccines={props.onOpenVaccines ? () => { setDetailId(null); props.onOpenVaccines?.(); } : undefined}
           />
         )}
+      </Show>
+
+      <Show when={showAdd()}>
+        <AddMotherModal
+          busyRef={busyRef()}
+          onClose={() => setShowAdd(false)}
+          onCreate={createChild}
+          onSendWaInvite={sendNewWaInvite}
+          onFetchWaDraft={fetchWaDraft}
+        />
       </Show>
     </div>
   );

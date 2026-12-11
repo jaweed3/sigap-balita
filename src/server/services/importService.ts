@@ -61,6 +61,7 @@ export async function importBundle(input: ImportBundleInput): Promise<ImportBund
       date_of_birth: c.date_of_birth, sex: c.sex,
       mother_name: c.mother_name_synthetic || c.mother_name || null,
       mother_phone: normalizePhone(c.mother_phone_synthetic || c.mother_phone || c.phone || null),
+      pending_register_json: null, pending_register_at: null,
       rt_rw: c.rt_rw || c.dusunt_rt || "RT ?", dasawisma: c.dasawisma || null,
       has_kia_book: c.has_kia_book === "YA" || c.has_kia_book === "true" ? 1 : 0,
       birth_weight_kg: c.birth_weight_kg ? Number(c.birth_weight_kg) : null,
