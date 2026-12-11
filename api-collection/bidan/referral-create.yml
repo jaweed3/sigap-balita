@@ -1,0 +1,33 @@
+info:
+  name: Buat kandidat rujukan manual
+  type: http
+  seq: 10
+  tags:
+    - bidan
+    - referral
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/referrals"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "child_id": "{{childId}}",
+        "reason": "Contoh alasan klinis dari pemeriksaan bidan"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Langkah 1 manual: kandidat baru berstatus PENDING_MIDWIFE_APPROVAL. reason wajib.

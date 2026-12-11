@@ -7,12 +7,13 @@ import { createSignal } from "solid-js";
  */
 export function useOnboarding(storageKey: string) {
   const [show, setShow] = createSignal(
-    typeof localStorage !== "undefined" && !localStorage.getItem(storageKey)
+    typeof localStorage !== "undefined" && !localStorage.getItem(storageKey),
   );
   const [reopened, setReopened] = createSignal(false);
 
   function close() {
-    if (typeof localStorage !== "undefined") localStorage.setItem(storageKey, "1");
+    if (typeof localStorage !== "undefined")
+      localStorage.setItem(storageKey, "1");
     setShow(false);
     setReopened(false);
   }

@@ -1,0 +1,38 @@
+info:
+  name: Setujui / tunda tugas
+  type: http
+  seq: 5
+  tags:
+    - bidan
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/tasks/:id/approve"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "action": "APPROVE",
+        "reason": "Contoh alasan bila POSTPONE"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  action APPROVE: tugas → APPROVED, siap di-dispatch. action POSTPONE: wajib reason, tugas → DRAFT (ditunda bidan).
+  Hanya tugas PENDING_MIDWIFE_APPROVAL yang bermakna di sini.

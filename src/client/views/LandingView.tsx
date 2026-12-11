@@ -27,7 +27,7 @@ export default function LandingView(props: { onTryDemo: () => void }) {
       stageOrbB: () => stageOrbBRef,
       stepRefs,
     },
-    setActiveStep
+    setActiveStep,
   );
 
   function handleSelectStep(index: number) {
@@ -38,7 +38,10 @@ export default function LandingView(props: { onTryDemo: () => void }) {
   return (
     <div class="landing-page" ref={rootRef}>
       <LandingNavbar onTryDemo={props.onTryDemo} />
-      <LandingHero onTryDemo={props.onTryDemo} stageRef={(el) => (heroStageRef = el)} />
+      <LandingHero
+        onTryDemo={props.onTryDemo}
+        stageRef={(el) => (heroStageRef = el)}
+      />
       <LandingBento />
       <LandingScrolly
         activeStep={activeStep()}

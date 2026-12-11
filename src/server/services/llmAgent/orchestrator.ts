@@ -1,7 +1,18 @@
-import type { AgentOrchestrator, AgentRunInput, AgentRunResult } from "../../interfaces/agent";
-import { DeterministicAgentOrchestrator, persistScanRun } from "../agentService";
+import type {
+  AgentOrchestrator,
+  AgentRunInput,
+  AgentRunResult,
+} from "../../ports/agent";
+import {
+  DeterministicAgentOrchestrator,
+  persistScanRun,
+} from "../agentService";
 import { AGENT_TOOLS, type AgentToolDataset } from "../../domain/agentTools";
-import { listChildren, listImmunizations, listMeasurements } from "../../repositories/children";
+import {
+  listChildren,
+  listImmunizations,
+  listMeasurements,
+} from "../../repositories/children";
 import { listKaderAssignments, findUserById } from "../../repositories/users";
 import { llmConfigFromEnv, type LlmConfig } from "./config";
 import { runAgentToolLoop, type ChatFn } from "./toolLoop";
@@ -40,7 +51,10 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
   private readonly config: LlmConfig | null;
   private readonly fallback: AgentOrchestrator;
 
-  constructor(config?: LlmConfig | null, fallback: AgentOrchestrator = new DeterministicAgentOrchestrator()) {
+  constructor(
+    config?: LlmConfig | null,
+    fallback: AgentOrchestrator = new DeterministicAgentOrchestrator(),
+  ) {
     this.config = config === undefined ? llmConfigFromEnv() : config;
     this.fallback = fallback;
   }
@@ -50,18 +64,26 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
     try {
       return await this.runWithLlm(input, this.config);
     } catch (e) {
-      console.warn("[agent] LLM gagal, fallback ke orkestrator deterministik:", e);
+      console.warn(
+        "[agent] LLM gagal, fallback ke orkestrator deterministik:",
+        e,
+      );
       return this.fallback.runScan(input);
     }
   }
 
-  private async runWithLlm(input: AgentRunInput, cfg: LlmConfig): Promise<AgentRunResult> {
-    const assignments = listKaderAssignments(input.posyanduId).map((a: any) => ({
-      kader_user_id: a.kader_user_id,
-      kader_label: findUserById(a.kader_user_id)?.display_name ?? null,
-      rt_rw: a.rt_rw,
-      dasawisma: a.dasawisma ?? null,
-    }));
+  private async runWithLlm(
+    input: AgentRunInput,
+    cfg: LlmConfig,
+  ): Promise<AgentRunResult> {
+    const assignments = listKaderAssignments(input.posyanduId).map(
+      (a: any) => ({
+        kader_user_id: a.kader_user_id,
+        kader_label: findUserById(a.kader_user_id)?.display_name ?? null,
+        rt_rw: a.rt_rw,
+        dasawisma: a.dasawisma ?? null,
+      }),
+    );
     const dataset: AgentToolDataset = {
       children: listChildren(input.posyanduId),
       measurements: listMeasurements(input.posyanduId),
@@ -73,11 +95,23 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
     const callChat: ChatFn = async (messages) => {
       const res = await fetchFn(`${cfg.baseUrl}/chat/completions`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
-        body: JSON.stringify({ model: cfg.model, messages, tools: AGENT_TOOLS, tool_choice: "auto", temperature: 0.2 }),
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${cfg.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: cfg.model,
+          messages,
+          tools: AGENT_TOOLS,
+          tool_choice: "auto",
+          temperature: 0.2,
+        }),
         signal: AbortSignal.timeout(30_000),
       });
-      if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      if (!res.ok)
+        throw new Error(
+          `LLM HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`,
+        );
       return res.json();
     };
 

@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, Show } from "solid-js";
-import mascotHeiyaa from "../assets/mascot-heiyaa.png"; // semangat — aksi berhasil
-import mascotSad from "../assets/mascot-sad.png";       // sedih menangis — aksi gagal
+import mascotHeiyaa from "../assets/mascot-heiyaa.webp"; // semangat — aksi berhasil
+import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — aksi gagal
 
 export type FeedbackKind = "success" | "error";
 
@@ -11,18 +11,19 @@ export interface Feedback {
   key: number;
 }
 
-const MASCOTS: Record<FeedbackKind, { src: string; alt: string; sub: string }> = {
-  success: {
-    src: mascotHeiyaa,
-    alt: "",
-    sub: "Mantap! Perubahan sudah tersimpan.",
-  },
-  error: {
-    src: mascotSad,
-    alt: "",
-    sub: "Tidak berhasil diproses. Coba lagi ya.",
-  },
-};
+const MASCOTS: Record<FeedbackKind, { src: string; alt: string; sub: string }> =
+  {
+    success: {
+      src: mascotHeiyaa,
+      alt: "",
+      sub: "Mantap! Perubahan sudah tersimpan.",
+    },
+    error: {
+      src: mascotSad,
+      alt: "",
+      sub: "Tidak berhasil diproses. Coba lagi ya.",
+    },
+  };
 
 /**
  * Popup feedback tengah layar di atas overlay semi-transparan, dengan
@@ -85,7 +86,9 @@ export default function FeedbackPopup(props: {
             </div>
             <p class="feedback-sub">{MASCOTS[fb.kind].sub}</p>
             <div class="feedback-bar" aria-hidden="true">
-              <span style={{ "animation-duration": `${durationFor(fb.kind)}ms` }} />
+              <span
+                style={{ "animation-duration": `${durationFor(fb.kind)}ms` }}
+              />
             </div>
           </div>
         </div>

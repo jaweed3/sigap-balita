@@ -1,0 +1,40 @@
+info:
+  name: Catat hasil kunjungan
+  type: http
+  seq: 7
+  tags:
+    - kader
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/tasks/:id/outcome"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "outcome_code": "VISITED_BRING_CHILD",
+        "notes": "Sudah dikunjungi, ibu akan datang ke posyandu hari buka berikutnya.",
+        "client_mutation_id": "{{mutationId}}"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (pemilik tugas)
+
+  Hasil menentukan status: DANGER_SIGN→ESCALATED (+kandidat rujukan), HOUSE_EMPTY/CHILD_SICK/REFUSED→RESCHEDULED, lainnya→COMPLETED.
+  notes WAJIB untuk DANGER_SIGN, REFUSED, MOVED, CHILD_SICK (400 bila kosong).
+  client_mutation_id stabil per kiriman: retry jaringan yang sama tidak tercatat dobel.

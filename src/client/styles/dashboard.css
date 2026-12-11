@@ -26,49 +26,20 @@
   flex-wrap: wrap;
 }
 
-/* ── 4 Spacious KPI Cards (Donezo-inspired) ── */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 22px;
+/* ── Search + filter pills satu baris (Perlu Kunjungan & Data Ibu) ── */
+.search-filterbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
 }
-.kpi-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 20px 22px;
+.search-filterbar .search-input {
+  flex: 1 1 240px;
+  min-width: 200px;
 }
-.kpi-card.hero {
-  background: linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald-bright) 100%);
-  border-color: transparent;
-  color: #fff;
-}
-.kpi-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.kpi-card.hero .kpi-label {
-  color: rgba(255, 255, 255, 0.85);
-}
-.kpi-value {
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.15;
-  margin: 8px 0 4px;
-  color: var(--ink);
-}
-.kpi-card.hero .kpi-value {
-  color: #fff;
-}
-.kpi-sub {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--emerald);
-}
-.kpi-card.hero .kpi-sub {
-  color: rgba(255, 255, 255, 0.85);
+.search-filterbar .filter-row {
+  margin-bottom: 0;
 }
 
 /* ── Search & Filter Toolbar ── */
@@ -128,7 +99,14 @@
   padding: 18px 22px;
   border-bottom: 1px solid var(--line);
 }
-.list-row:last-child { border-bottom: none; }
+.list-row:last-child {
+  border-bottom: none;
+}
+/* Aksen tugas prioritas tertinggi (dari selector topPriorityIds) */
+.list-row.priority-top {
+  background: var(--rose-soft);
+  box-shadow: inset 4px 0 0 var(--rose);
+}
 .list-row-main {
   display: flex;
   align-items: center;
@@ -182,10 +160,12 @@
   font-size: 12.5px;
   cursor: pointer;
 }
-.quick-chip:hover { border-color: var(--amber); background: var(--amber-soft); }
+.quick-chip:hover {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
 .postpone-row {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-

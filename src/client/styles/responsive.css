@@ -1,6 +1,39 @@
 @media (max-width: 900px) {
-  .app-shell, .app-shell.collapsed { grid-template-columns: 1fr; min-height: auto; }
-  .sidebar, .sidebar.collapsed {
+  .app-shell,
+  .app-shell.collapsed {
+    /* minmax(0,1fr): tanpa ini kolom mengikuti min-content sidebar (nav
+       nowrap) sehingga seluruh halaman melebar ke ~1162px di HP. */
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+  .sidebar,
+  .main-area {
+    min-width: 0;
+  }
+  .sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sidebar-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .sidebar-top .sidebar-brand {
+    flex: none;
+  }
+  .sidebar-top .sidebar-nav {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .brand-copy {
+    flex: none;
+  }
+  .sidebar,
+  .sidebar.collapsed {
     position: static;
     height: auto;
     overflow: visible;
@@ -11,9 +44,15 @@
     gap: 10px;
     justify-content: flex-start;
   }
-  .collapse-btn { display: none; }
-  .sidebar-brand { padding: 0 0 10px; }
-  .sidebar-section-label { display: none; }
+  .collapse-btn {
+    display: none;
+  }
+  .sidebar-brand {
+    padding: 0 0 10px;
+  }
+  .sidebar-section-label {
+    display: none;
+  }
   .sidebar-nav {
     display: flex;
     gap: 6px;
@@ -25,7 +64,9 @@
     padding: 8px 12px;
     font-size: 13.5px;
   }
-  .nav-item.active::before { display: none; }
+  .nav-item.active::before {
+    display: none;
+  }
   .sidebar-footer {
     border-top: 1px solid var(--line);
     padding-top: 10px;
@@ -34,19 +75,147 @@
     align-items: center;
     justify-content: space-between;
   }
-  .user-card { padding: 0; }
-  .sidebar-footer-btns { display: flex; gap: 8px; }
-  .main-area { padding: 20px 16px 64px; }
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-  .split-2 { grid-template-columns: 1fr; }
-  .kader-grid { grid-template-columns: 1fr; }
-  .kader-pane-hidden-mobile { display: none; }
-  .mobile-back { display: inline-flex; }
+  .user-card {
+    padding: 0;
+  }
+  .sidebar-footer-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .main-area {
+    padding: 20px 16px 64px;
+  }
+  /* Sidebar mobile ramping: brand kecil + nav satu baris scroll, tanpa
+     user-card — konten langsung terlihat tanpa scroll awal. */
+  .sidebar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .sidebar-brand {
+    padding: 2px 2px 6px;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .brand-title {
+    font-size: 20px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .sidebar-nav {
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-item {
+    min-height: 40px;
+    align-items: center;
+  }
+  .sidebar-footer {
+    padding-top: 8px;
+    margin-top: 0;
+  }
+  .user-card {
+    display: none;
+  }
+  .sidebar-footer-btns .btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .page-header h1 {
+    font-size: 24px;
+  }
+  /* Target sentuh jempol di layar kecil */
+  .btn-sm {
+    min-height: 40px;
+  }
+  .pill-btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .vax-chip {
+    min-height: 36px;
+    padding: 8px 12px;
+  }
+  .saji-check {
+    min-height: 40px;
+  }
+  .outcome-btn {
+    min-height: 48px;
+  }
+  .split-2 {
+    grid-template-columns: 1fr;
+  }
+  .kader-grid {
+    grid-template-columns: 1fr;
+  }
+  .kader-pane-hidden-mobile {
+    display: none;
+  }
+  .mobile-back {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 540px) {
-  .list-row-main { flex-direction: column; align-items: flex-start; }
-  .row-actions { width: 100%; justify-content: flex-end; }
-  .postpone-row { flex-wrap: wrap; }
+  .page-header h1 {
+    font-size: 20px;
+  }
+  .search-filterbar .search-input {
+    flex-basis: 100%;
+  }
+  .list-row-main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .row-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .row-actions .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .postpone-row {
+    flex-wrap: wrap;
+  }
+  .postpone-row .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .vax-editor-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .vax-editor-actions .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .meas-row {
+    flex-wrap: wrap;
+  }
+  .vax-card-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .vax-counts {
+    width: 100%;
+  }
+  .modal-backdrop {
+    padding: 10px;
+  }
+  .modal-card {
+    padding: 18px;
+  }
+  .modal-wide,
+  .modal-wide-form {
+    max-height: calc(100dvh - 20px);
+  }
 }
-

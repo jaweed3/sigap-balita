@@ -9,8 +9,12 @@
   cursor: pointer;
   display: block;
 }
-.ibu-row-btn:last-child { border-bottom: none; }
-.ibu-row-btn:hover { background: var(--bg); }
+.ibu-row-btn:last-child {
+  border-bottom: none;
+}
+.ibu-row-btn:hover {
+  background: var(--bg);
+}
 .ibu-row-btn.selected {
   background: var(--emerald-soft);
 }
@@ -45,7 +49,9 @@
   padding: 9px 12px;
   border-bottom: 1px solid var(--line);
 }
-.meas-row:last-child { border-bottom: none; }
+.meas-row:last-child {
+  border-bottom: none;
+}
 .imm-grid {
   display: flex;
   gap: 6px;
@@ -66,8 +72,15 @@
   border-radius: 12px;
   padding: 6px 4px 0;
 }
-.chart-label { font-size: 11px; fill: var(--muted); }
-.chart-value { font-size: 12px; font-weight: 700; fill: var(--ink-soft); }
+.chart-label {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.chart-value {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--ink-soft);
+}
 .chart-legend {
   display: flex;
   gap: 14px;
@@ -82,8 +95,12 @@
   border-radius: 50%;
   margin-right: 5px;
 }
-.meas-row-wrap { flex-wrap: wrap; }
-.meas-row-wrap .chip { margin-left: auto; }
+.meas-row-wrap {
+  flex-wrap: wrap;
+}
+.meas-row-wrap .chip {
+  margin-left: auto;
+}
 
 /* ── Daftar imunisasi yang bisa diubah bidan ── */
 .imm-list {
@@ -99,8 +116,12 @@
   padding: 9px 12px;
   border-bottom: 1px solid var(--line);
 }
-.imm-row:last-child { border-bottom: none; }
-.imm-row .chip { margin-left: auto; }
+.imm-row:last-child {
+  border-bottom: none;
+}
+.imm-row .chip {
+  margin-left: auto;
+}
 .imm-select {
   font: inherit;
   font-size: 13px;
@@ -112,7 +133,10 @@
   min-height: 36px;
   cursor: pointer;
 }
-.imm-select:disabled { opacity: 0.5; cursor: not-allowed; }
+.imm-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* ── Pagination (Data Ibu & Balita) ── */
 .pagination {
@@ -137,8 +161,12 @@
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
-.pagination-head .pagination { margin-top: 0; }
-.page-size-select { margin-left: 2px; }
+.pagination-head .pagination {
+  margin-top: 0;
+}
+.page-size-select {
+  margin-left: 2px;
+}
 
 /* ── Form Tambah Data Ibu & Balita ── */
 .modal-wide-form {
@@ -167,6 +195,7 @@
   border-color: var(--emerald);
 }
 @media (max-width: 540px) {
-  .add-form-grid { grid-template-columns: 1fr; }
+  .add-form-grid {
+    grid-template-columns: 1fr;
+  }
 }
-

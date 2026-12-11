@@ -1,0 +1,36 @@
+info:
+  name: Simulasi balasan ibu (demo)
+  type: http
+  seq: 4
+  tags:
+    - bidan
+    - whatsapp
+    - demo
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/whatsapp/inbound"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "from_phone": "{{phone}}",
+        "body": "1",
+        "message_id": "demo-0001"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Jembatan demo/uji tanpa socket sungguhan (jalur produksi: callback Baileys). intent: 1=VISIT_OK, 2=POSYANDU_OK, kata kunci jadwal=RESCHEDULE, tanda bahaya=DANGER_SIGN.
+  transcript mensimulasikan voice note tertranskrip.

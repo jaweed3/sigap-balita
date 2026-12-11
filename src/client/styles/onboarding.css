@@ -76,9 +76,18 @@
 }
 
 @media (max-width: 780px) {
-  .onboard-page { padding: 18px 16px 28px; }
-  .onboard-stage { grid-template-columns: 1fr; padding: 8px 0; gap: 20px; }
-  .onboard-art .mascot-img { width: min(240px, 80%); }
-  .onboard-copy h1 { font-size: 28px; }
+  .onboard-page {
+    padding: 18px 16px 28px;
+  }
+  .onboard-stage {
+    grid-template-columns: 1fr;
+    padding: 8px 0;
+    gap: 20px;
+  }
+  .onboard-art .mascot-img {
+    width: min(240px, 80%);
+  }
+  .onboard-copy h1 {
+    font-size: 28px;
+  }
 }
-

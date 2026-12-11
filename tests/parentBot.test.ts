@@ -1,11 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { classifyParentReply } from "../src/server/domain/parentReply";
-import { buildMotherReply, buildNotRegisteredReply, buildSelectChildReply, type MotherBotContext } from "../src/server/domain/parentBot";
+import {
+  buildMotherReply,
+  buildNotRegisteredReply,
+  buildSelectChildReply,
+  type MotherBotContext,
+} from "../src/server/domain/parentBot";
 import { describeToolCall } from "../src/server/domain/agentTrace";
 
 describe("classifyParentReply — intent bot ibu", () => {
   test("tanda bahaya selalu menang atas pertanyaan terjadwal", () => {
-    expect(classifyParentReply("Bu anak saya demam tinggi dan beratnya turun").intent).toBe("DANGER_SIGN");
+    expect(
+      classifyParentReply("Bu anak saya demam tinggi dan beratnya turun")
+        .intent,
+    ).toBe("DANGER_SIGN");
   });
 
   test("pertanyaan jadwal posyandu bukan minta jadwal ulang", () => {
@@ -15,12 +23,18 @@ describe("classifyParentReply — intent bot ibu", () => {
   });
 
   test("tanya imunisasi & berat dikenali", () => {
-    expect(classifyParentReply("imunisasi anak saya apa saja yang belum?").intent).toBe("CHECK_IMMUNIZATION");
-    expect(classifyParentReply("berat anak saya berapa sekarang?").intent).toBe("CHECK_WEIGHT");
+    expect(
+      classifyParentReply("imunisasi anak saya apa saja yang belum?").intent,
+    ).toBe("CHECK_IMMUNIZATION");
+    expect(classifyParentReply("berat anak saya berapa sekarang?").intent).toBe(
+      "CHECK_WEIGHT",
+    );
   });
 
   test("jadwal ulang, sapaan, dan menu tetap dikenali", () => {
-    expect(classifyParentReply("besok tidak bisa, sedang kerja").intent).toBe("RESCHEDULE");
+    expect(classifyParentReply("besok tidak bisa, sedang kerja").intent).toBe(
+      "RESCHEDULE",
+    );
     expect(classifyParentReply("halo bu").intent).toBe("GREETING");
     expect(classifyParentReply("bantuan").intent).toBe("HELP");
     expect(classifyParentReply("terima kasih ya").intent).toBe("UNKNOWN");
@@ -71,29 +85,55 @@ describe("buildMotherReply — jawaban bot dari data nyata", () => {
       immunizations: [{ antigen: "BCG", dose_status: "GIVEN", due_date: null }],
     });
     expect(full.text).toContain("Tidak ada imunisasi yang tertunda");
-    const noWeight = buildMotherReply("CHECK_WEIGHT", { ...baseCtx, latestWeightKg: null, latestMeasuredDate: null });
+    const noWeight = buildMotherReply("CHECK_WEIGHT", {
+      ...baseCtx,
+      latestWeightKg: null,
+      latestMeasuredDate: null,
+    });
     expect(noWeight.text).toContain("Belum ada catatan timbang");
   });
 
   test("berat & jadwal memakai data yang diberikan", () => {
     expect(buildMotherReply("CHECK_WEIGHT", baseCtx).text).toContain("9.4 kg");
-    expect(buildMotherReply("CHECK_SCHEDULE", baseCtx).text).toContain("Sabtu pertama");
-    expect(buildMotherReply("CHECK_SCHEDULE", { ...baseCtx, scheduleLabel: null }).text).toContain("tiap bulan");
+    expect(buildMotherReply("CHECK_SCHEDULE", baseCtx).text).toContain(
+      "Sabtu pertama",
+    );
+    expect(
+      buildMotherReply("CHECK_SCHEDULE", { ...baseCtx, scheduleLabel: null })
+        .text,
+    ).toContain("tiap bulan");
   });
 
   test("teks bebas diteruskan ke manusia, bukan dijawab karangan", () => {
-    expect(buildMotherReply("UNKNOWN", baseCtx).text).toContain("teruskan ke Bidan/Kader");
-    expect(buildSelectChildReply({ motherName: "Sari", childAliases: ["Aisyah", "Bima"] }).text).toContain("2. Bima");
-    expect(buildNotRegisteredReply("Posyandu Melati").templateCode).toBe("PARENT_REPLY_NOT_REGISTERED");
+    expect(buildMotherReply("UNKNOWN", baseCtx).text).toContain(
+      "teruskan ke Bidan/Kader",
+    );
+    expect(
+      buildSelectChildReply({
+        motherName: "Sari",
+        childAliases: ["Aisyah", "Bima"],
+      }).text,
+    ).toContain("2. Bima");
+    expect(buildNotRegisteredReply("Posyandu Melati").templateCode).toBe(
+      "PARENT_REPLY_NOT_REGISTERED",
+    );
   });
 });
 
 describe("describeToolCall — langkah agen LLM", () => {
   test("compute_skn & llm_orchestration punya penjelasan manusiawi", () => {
-    const skn = describeToolCall("compute_skn", { S: 48, K: 32, D: 45, N: 42 }, { taskCount: 0, referralPending: 0 });
+    const skn = describeToolCall(
+      "compute_skn",
+      { S: 48, K: 32, D: 45, N: 42 },
+      { taskCount: 0, referralPending: 0 },
+    );
     expect(skn.title).toContain("SKDN");
     expect(skn.facts.map((f) => f.value)).toContain(48);
-    const llm = describeToolCall("llm_orchestration", { model: "gpt-4o-mini", iterations: 2 }, { taskCount: 0, referralPending: 0 });
+    const llm = describeToolCall(
+      "llm_orchestration",
+      { model: "gpt-4o-mini", iterations: 2 },
+      { taskCount: 0, referralPending: 0 },
+    );
     expect(llm.title).toContain("Model bahasa");
     expect(llm.description).toContain("persetujuan bidan");
   });

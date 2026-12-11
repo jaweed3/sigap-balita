@@ -1,0 +1,27 @@
+info:
+  name: Dispatch siklus ke kader
+  type: http
+  seq: 7
+  tags:
+    - bidan
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/cycles/:id/dispatch"
+  params:
+    - name: id
+      value: "{{cycleId}}"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Semua tugas APPROVED siklus ini → ASSIGNED; WA tugas ke kader + pengingat ke ibu.
+  Respons: {dispatched, delivered, queued} — delivered hanya pesan WA nyata.

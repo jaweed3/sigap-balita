@@ -95,6 +95,18 @@ export function insertKaderAssignment(a: {
   );
 }
 
+/** Wilayah (RT/RW) yang ditugaskan ke satu kader — untuk membatasi tampilan Wilayah Saya. */
+export function listKaderAssignmentsByKader(
+  kaderId: string,
+  posyanduId: string,
+): any[] {
+  return db
+    .query(
+      `SELECT * FROM kader_assignments WHERE posyandu_id = ? AND kader_user_id = ? ORDER BY rt_rw`,
+    )
+    .all(posyanduId, kaderId) as any[];
+}
+
 export function listKaderAssignments(posyanduId: string): any[] {
   return db
     .query(

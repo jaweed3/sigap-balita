@@ -1,0 +1,23 @@
+info:
+  name: Putuskan sesi Baileys
+  type: http
+  seq: 3
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/whatsapp/disconnect"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Logout sesi + hapus kredensial lokal. Mode simulasi: 409.

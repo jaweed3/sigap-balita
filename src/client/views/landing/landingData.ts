@@ -1,14 +1,14 @@
 /** Data statis landing: langkah scrollytelling & siklus maskot hero. */
 
-import mascotHello from "../../assets/mascot-hello.png";
-import mascotExcited from "../../assets/mascot-excited.png";
-import mascotCalm from "../../assets/mascot-calm.png";
-import mascotAsking from "../../assets/mascot-asking.png";
-import mascotLetsgoo from "../../assets/mascot-letsgoo.png";
-import mascotCharming from "../../assets/mascot-charming.png";
-import mascotWonder from "../../assets/mascot-wonder.png";
-import mascotHaha from "../../assets/mascot-haha.png";
-import mascotBlushing from "../../assets/mascot-blushing.png";
+import mascotHello from "../../assets/mascot-hello.webp";
+import mascotExcited from "../../assets/mascot-excited.webp";
+import mascotCalm from "../../assets/mascot-calm.webp";
+import mascotAsking from "../../assets/mascot-asking.webp";
+import mascotLetsgoo from "../../assets/mascot-letsgoo.webp";
+import mascotCharming from "../../assets/mascot-charming.webp";
+import mascotWonder from "../../assets/mascot-wonder.webp";
+import mascotHaha from "../../assets/mascot-haha.webp";
+import mascotBlushing from "../../assets/mascot-blushing.webp";
 
 export interface ScrollyStepData {
   numLabel: string;

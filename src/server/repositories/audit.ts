@@ -27,19 +27,28 @@ export interface AuditRow {
 
 /** Baca jejak audit terbaru satu workspace (untuk halaman Jejak Agen). */
 export function listRecentAudit(posyanduId: string, limit = 10): AuditRow[] {
-  return db.query(
-    `SELECT id, actor_type, actor_id, entity_type, entity_id, action, tool_name, decision_reason, created_at
-     FROM audit_logs WHERE posyandu_id = ? ORDER BY created_at DESC LIMIT ?`
-  ).all(posyanduId, limit) as AuditRow[];
+  return db
+    .query(
+      `SELECT id, actor_type, actor_id, entity_type, entity_id, action, tool_name, decision_reason, created_at
+     FROM audit_logs WHERE posyandu_id = ? ORDER BY created_at DESC LIMIT ?`,
+    )
+    .all(posyanduId, limit) as AuditRow[];
 }
 
 export function audit(input: AuditInput): void {
   db.query(
     `INSERT INTO audit_logs (id, posyandu_id, actor_type, actor_id, entity_type, entity_id, action, tool_name, payload_snapshot, decision_reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
-    uuid(), input.posyandu_id ?? null, input.actor_type, input.actor_id ?? null,
-    input.entity_type, input.entity_id ?? null, input.action, input.tool_name ?? null,
-    json(input.payload ?? {}), input.decision_reason ?? null
+    uuid(),
+    input.posyandu_id ?? null,
+    input.actor_type,
+    input.actor_id ?? null,
+    input.entity_type,
+    input.entity_id ?? null,
+    input.action,
+    input.tool_name ?? null,
+    json(input.payload ?? {}),
+    input.decision_reason ?? null,
   );
 }

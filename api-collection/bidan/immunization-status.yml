@@ -1,0 +1,40 @@
+info:
+  name: Ubah status imunisasi
+  type: http
+  seq: 13
+  tags:
+    - bidan
+    - vaksin
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/children/:childId/immunizations/:id/status"
+  params:
+    - name: childId
+      value: "{{childId}}"
+      type: path
+    - name: id
+      value: "{{immunizationId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "dose_status": "GIVEN",
+        "date_given": "2026-12-11"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  GIVEN (date_given diisi bila kosong) / DUE / MISSED. Verifikasi bidan — kader tidak punya akses ini.

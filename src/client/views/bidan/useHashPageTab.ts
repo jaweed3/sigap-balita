@@ -1,7 +1,15 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 import type { PageTab } from "./types";
 
-const PAGE_TABS: PageTab[] = ["visits", "ibu", "vaksin", "referrals", "eval", "agent", "settings"];
+const PAGE_TABS: PageTab[] = [
+  "visits",
+  "ibu",
+  "vaksin",
+  "referrals",
+  "eval",
+  "agent",
+  "settings",
+];
 
 function pageFromHash(): PageTab {
   if (typeof location === "undefined") return "visits";

@@ -1,6 +1,6 @@
-import mascotCalm from "../../assets/mascot-calm.png";
-import mascotLetsgoo from "../../assets/mascot-letsgoo.png";
-import mascotWonder from "../../assets/mascot-wonder.png";
+import mascotCalm from "../../assets/mascot-calm.webp";
+import mascotLetsgoo from "../../assets/mascot-letsgoo.webp";
+import mascotWonder from "../../assets/mascot-wonder.webp";
 
 /** Section "Apa itu SigapBalita": kartu bento keunggulan + trust strip. */
 export default function LandingBento() {
@@ -15,7 +15,9 @@ export default function LandingBento() {
             </a>
           </div>
           <p class="lp-section-desc">
-            Alat bantu bidan dan kader untuk mengubah catatan timbang bulanan menjadi jadwal kunjungan rumah yang jelas, terarah, dan tetap di bawah keputusan bidan.
+            Alat bantu bidan dan kader untuk mengubah catatan timbang bulanan
+            menjadi jadwal kunjungan rumah yang jelas, terarah, dan tetap di
+            bawah keputusan bidan.
           </p>
         </div>
 
@@ -25,9 +27,14 @@ export default function LandingBento() {
               <h3 class="lp-bento-card__title">Deteksi Dini Anak Berisiko</h3>
             </div>
             <p class="lp-bento-card__body">
-              Menandai balita yang absen timbang, berat tidak naik, atau imunisasi tertinggal beserta alasannya.
+              Menandai balita yang absen timbang, berat tidak naik, atau
+              imunisasi tertinggal beserta alasannya.
             </p>
-            <img src={mascotWonder} alt="Maskot berpikir" class="lp-bento-mascot-wide" />
+            <img
+              src={mascotWonder}
+              alt="Maskot berpikir"
+              class="lp-bento-mascot-wide"
+            />
           </div>
 
           <div class="lp-bento-card lp-bento-card--dark lp-reveal">
@@ -37,9 +44,14 @@ export default function LandingBento() {
               Tangan Bidan
             </h3>
             <p class="lp-bento-card__body">
-              Sistem hanya mengusulkan prioritas. Bidan tetap menyetujui, menunda, atau menentukan rujukan.
+              Sistem hanya mengusulkan prioritas. Bidan tetap menyetujui,
+              menunda, atau menentukan rujukan.
             </p>
-            <img src={mascotCalm} alt="Maskot tenang" class="lp-bento-mascot-corner" />
+            <img
+              src={mascotCalm}
+              alt="Maskot tenang"
+              class="lp-bento-mascot-corner"
+            />
           </div>
 
           <div class="lp-bento-card lp-bento-card--dark lp-reveal">
@@ -49,19 +61,38 @@ export default function LandingBento() {
               Kader RT
             </h3>
             <p class="lp-bento-card__body">
-              Kader mendapat daftar kunjungan per RT dengan panduan SAJI dan pencatatan tiga ketukan.
+              Kader mendapat daftar kunjungan per RT dengan panduan SAJI dan
+              pencatatan tiga ketukan.
             </p>
-            <img src={mascotLetsgoo} alt="Maskot berlari" class="lp-bento-mascot-corner" />
+            <img
+              src={mascotLetsgoo}
+              alt="Maskot berlari"
+              class="lp-bento-mascot-corner"
+            />
           </div>
         </div>
 
         <div class="lp-trust-strip lp-reveal">
-          <p class="lp-trust-label">Selaras dengan alur Posyandu & Puskesmas.</p>
+          <p class="lp-trust-label">
+            Selaras dengan alur Posyandu & Puskesmas.
+          </p>
           <div class="lp-trust-logos">
-            <span class="lp-trust-pill"><span class="lp-trust-dot" />Register SKDN</span>
-            <span class="lp-trust-pill"><span class="lp-trust-dot" />e-PPGBM</span>
-            <span class="lp-trust-pill"><span class="lp-trust-dot" />ASIK</span>
-            <span class="lp-trust-pill"><span class="lp-trust-dot" />Panduan SAJI</span>
+            <span class="lp-trust-pill">
+              <span class="lp-trust-dot" />
+              Register SKDN
+            </span>
+            <span class="lp-trust-pill">
+              <span class="lp-trust-dot" />
+              e-PPGBM
+            </span>
+            <span class="lp-trust-pill">
+              <span class="lp-trust-dot" />
+              ASIK
+            </span>
+            <span class="lp-trust-pill">
+              <span class="lp-trust-dot" />
+              Panduan SAJI
+            </span>
           </div>
         </div>
       </div>

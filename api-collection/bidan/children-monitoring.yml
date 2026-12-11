@@ -1,0 +1,43 @@
+info:
+  name: Data ibu & balita
+  type: http
+  seq: 3
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/children"
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: perPage
+      value: "10"
+      type: query
+    - name: q
+      value: ""
+      type: query
+      disabled: true
+      description: Cari nama ibu/anak/alias/RT
+    - name: rt
+      value: "ALL"
+      type: query
+      description: ALL atau RT/RW spesifik
+    - name: status
+      value: "attention"
+      type: query
+      description: all | attention | ok
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Balita terfilter + terassess per penimbangan, alasan perhatian, hitungan imunisasi, paginasi.
+  Query: page/perPage/q/rt/status (all|attention|ok).

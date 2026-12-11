@@ -1,7 +1,7 @@
-import female1 from "../assets/female1.png";
-import female2 from "../assets/female2.png";
-import male1 from "../assets/male1.png";
-import male2 from "../assets/male2.png";
+import female1 from "../assets/female1.webp";
+import female2 from "../assets/female2.webp";
+import male1 from "../assets/male1.webp";
+import male2 from "../assets/male2.webp";
 import { childDisplayName } from "../lib/format";
 
 /**
@@ -11,16 +11,25 @@ import { childDisplayName } from "../lib/format";
  * di semua layar tanpa perlu kolom foto baru di database.
  */
 export default function BabyAvatar(props: {
-  child: { sex?: string | null; child_alias?: string | null; child_name?: string | null };
+  child: {
+    sex?: string | null;
+    child_alias?: string | null;
+    child_name?: string | null;
+  };
   size?: number;
 }) {
   const alias = props.child.child_alias ?? "";
   const digits = /\d+/.exec(alias)?.[0];
   const num = digits ? parseInt(digits, 10) : 0;
   const second = num % 2 === 0;
-  const src = props.child.sex === "P"
-    ? (second ? female2 : female1)
-    : (second ? male2 : male1);
+  const src =
+    props.child.sex === "P"
+      ? second
+        ? female2
+        : female1
+      : second
+        ? male2
+        : male1;
   const size = props.size ?? 48;
   return (
     <img

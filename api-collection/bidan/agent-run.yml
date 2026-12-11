@@ -1,0 +1,33 @@
+info:
+  name: Jalankan agen on-demand
+  type: http
+  seq: 20
+  tags:
+    - bidan
+    - agent
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/agent/run"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "period": "2026-11"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Pindai ulang data impor terakhir (LLM bila terkonfigurasi, deterministik sebagai fallback). Hasil selalu antrean PENDING_MIDWIFE_APPROVAL.
+  Body opsional {period}; tanpa impor: 409.

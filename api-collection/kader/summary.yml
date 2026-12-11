@@ -1,0 +1,28 @@
+info:
+  name: Ringkasan Hari Ini
+  type: http
+  seq: 2
+  tags:
+    - kader
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/kader/summary"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER
+
+  Hitungan per status & per RT siklus terakhir + wilayah penugasan + periode. Hanya milik kader yang login.

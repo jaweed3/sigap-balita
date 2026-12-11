@@ -28,7 +28,10 @@ let ctx: AudioContext | null = null;
 function audioCtx(): AudioContext | null {
   if (!sfxEnabled() || typeof window === "undefined") return null;
   try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AC =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
     if (!AC) return null;
     ctx ??= new AC();
     if (ctx.state === "suspended") void ctx.resume();
@@ -38,7 +41,14 @@ function audioCtx(): AudioContext | null {
   }
 }
 
-function tone(freqStart: number, freqEnd: number, offsetSec: number, durationSec: number, type: OscillatorType = "triangle", peak = 0.12): void {
+function tone(
+  freqStart: number,
+  freqEnd: number,
+  offsetSec: number,
+  durationSec: number,
+  type: OscillatorType = "triangle",
+  peak = 0.12,
+): void {
   const c = audioCtx();
   if (!c) return;
   const t = c.currentTime + offsetSec;
@@ -46,7 +56,10 @@ function tone(freqStart: number, freqEnd: number, offsetSec: number, durationSec
   const gain = c.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freqStart, t);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), t + durationSec);
+  osc.frequency.exponentialRampToValueAtTime(
+    Math.max(freqEnd, 1),
+    t + durationSec,
+  );
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(peak, t + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + durationSec);

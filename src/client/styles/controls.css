@@ -6,7 +6,8 @@
   padding: 22px 24px;
   margin-bottom: 18px;
 }
-.panel h2, .panel h3 {
+.panel h2,
+.panel h3 {
   margin: 0 0 12px;
   font-size: 24px;
   color: var(--emerald-deep);
@@ -28,12 +29,30 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.chip-teal { background: var(--emerald-soft); color: var(--emerald-deep); }
-.chip-red { background: var(--rose-soft); color: var(--rose); }
-.chip-amber { background: var(--amber-soft); color: var(--amber); }
-.chip-violet { background: var(--violet-soft); color: var(--violet); }
-.chip-green { background: var(--green-soft); color: var(--green); }
-.chip-grey { background: var(--surface-alt); color: var(--ink-soft); }
+.chip-teal {
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+}
+.chip-red {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+.chip-amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.chip-violet {
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.chip-green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.chip-grey {
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+}
 
 /* ── Buttons & Inputs (Nakes-friendly tap targets) ── */
 .btn {
@@ -51,20 +70,46 @@
   gap: 6px;
   min-height: 40px;
 }
-.btn:hover:not(:disabled) { filter: brightness(1.07); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .btn-outline {
   background: var(--surface);
   color: var(--ink-soft);
   border-color: var(--line-strong);
 }
-.btn-outline:hover:not(:disabled) { background: var(--bg); filter: none; }
-.btn-amber { background: var(--amber); color: #fff; }
-.btn-rose { background: var(--rose); color: #fff; }
-.btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 9px; min-height: 34px; }
-.btn-lg { width: 100%; padding: 13px 18px; font-size: 15px; min-height: 46px; }
+.btn-outline:hover:not(:disabled) {
+  background: var(--bg);
+  filter: none;
+}
+.btn-amber {
+  background: var(--amber);
+  color: #fff;
+}
+.btn-rose {
+  background: var(--rose);
+  color: #fff;
+}
+.btn-sm {
+  padding: 7px 14px;
+  font-size: 13px;
+  border-radius: 9px;
+  min-height: 34px;
+}
+.btn-lg {
+  width: 100%;
+  padding: 13px 18px;
+  font-size: 15px;
+  min-height: 46px;
+}
 
-.field { margin-bottom: 14px; }
+.field {
+  margin-bottom: 14px;
+}
 .field label {
   display: block;
   font-size: 13.5px;
@@ -72,7 +117,9 @@
   color: var(--ink-soft);
   margin-bottom: 6px;
 }
-input[type="text"], input[type="password"], textarea {
+input[type="text"],
+input[type="password"],
+textarea {
   width: 100%;
   padding: 11px 14px;
   border: 1px solid var(--line-strong);
@@ -80,11 +127,15 @@ input[type="text"], input[type="password"], textarea {
   background: var(--surface);
   font-size: 14.5px;
 }
-input:focus, textarea:focus {
+input:focus,
+textarea:focus {
   outline: 2px solid var(--emerald-border);
   border-color: var(--emerald);
 }
-textarea { min-height: 82px; resize: vertical; }
+textarea {
+  min-height: 82px;
+  resize: vertical;
+}
 
 /* ── Login ── */
 .login-wrap {
@@ -120,7 +171,8 @@ textarea { min-height: 82px; resize: vertical; }
   font-size: 12px;
   color: var(--muted);
 }
-.demo-divider::before, .demo-divider::after {
+.demo-divider::before,
+.demo-divider::after {
   content: "";
   flex: 1;
   height: 1px;
@@ -159,7 +211,20 @@ textarea { min-height: 82px; resize: vertical; }
   justify-content: space-between;
   gap: 10px;
 }
-.alert-ok { background: var(--green-soft); border: 1px solid var(--green-border); color: #166534; }
-.alert-err { background: var(--rose-soft); border: 1px solid var(--rose-border); color: #9f1239; }
-.alert-close { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.7; }
-
+.alert-ok {
+  background: var(--green-soft);
+  border: 1px solid var(--green-border);
+  color: #166534;
+}
+.alert-err {
+  background: var(--rose-soft);
+  border: 1px solid var(--rose-border);
+  color: #9f1239;
+}
+.alert-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0.7;
+}

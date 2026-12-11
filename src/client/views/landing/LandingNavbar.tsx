@@ -1,4 +1,4 @@
-import mascotHello from "../../assets/mascot-hello.png";
+import mascotHello from "../../assets/mascot-hello.webp";
 
 interface LandingNavbarProps {
   onTryDemo: () => void;
@@ -17,9 +17,15 @@ export default function LandingNavbar(props: LandingNavbarProps) {
         </a>
 
         <ul class="lp-nav-links">
-          <li><a href="#tentang">Tentang</a></li>
-          <li><a href="#bento">Keunggulan</a></li>
-          <li><a href="#alur">Alur Siklus</a></li>
+          <li>
+            <a href="#tentang">Tentang</a>
+          </li>
+          <li>
+            <a href="#bento">Keunggulan</a>
+          </li>
+          <li>
+            <a href="#alur">Alur Siklus</a>
+          </li>
         </ul>
 
         <button type="button" class="lp-btn-pill" onClick={props.onTryDemo}>

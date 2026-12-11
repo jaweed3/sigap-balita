@@ -29,8 +29,18 @@ export function normalizeSex(raw: unknown): "L" | "P" | null {
 }
 
 const MONTHS_ID: Record<string, number> = {
-  januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
-  juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+  januari: 1,
+  februari: 2,
+  maret: 3,
+  april: 4,
+  mei: 5,
+  juni: 6,
+  juli: 7,
+  agustus: 8,
+  september: 9,
+  oktober: 10,
+  november: 11,
+  desember: 12,
 };
 
 function pad2(n: number): string {
@@ -40,22 +50,42 @@ function pad2(n: number): string {
 /** Tanggal Indonesia → yyyy-mm-dd. Mendukung 2025-03-12, 12-03-2025, "12 Maret 2025". */
 export function parseIndonesianDate(raw: string): string | null {
   const s = raw.trim().toLowerCase();
-  let y = 0, m = 0, d = 0;
-  let match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  let y = 0,
+    m = 0,
+    d = 0;
+  const matchIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const matchDmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  const matchNamed = s.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+  let match = matchIso;
   if (match) {
-    [, y, m, d] = match.map(Number) as unknown as [string, number, number, number];
-  } else if ((match = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/))) {
-    const [, dd, mm, yy] = match;
-    d = Number(dd); m = Number(mm); y = Number(yy);
-  } else if ((match = s.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/))) {
+    [, y, m, d] = match.map(Number) as unknown as [
+      string,
+      number,
+      number,
+      number,
+    ];
+  } else if (matchDmy) {
+    const [, dd, mm, yy] = matchDmy;
+    d = Number(dd);
+    m = Number(mm);
+    y = Number(yy);
+  } else if (matchNamed) {
+    match = matchNamed;
     const month = MONTHS_ID[match[2]];
     if (!month) return null;
-    d = Number(match[1]); m = month; y = Number(match[3]);
+    d = Number(match[1]);
+    m = month;
+    y = Number(match[3]);
   } else {
     return null;
   }
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== m - 1 ||
+    dt.getUTCDate() !== d
+  )
+    return null;
   return `${y}-${pad2(m)}-${pad2(d)}`;
 }
 
@@ -69,20 +99,50 @@ export function normalizeRtRw(raw: string): string | null {
   if (!rw) return `RT ${pad2(rtNum)}`;
   const rwNum = Number(rw);
   // RW di luar rentang dibuang saja — RT yang valid tetap dipakai.
-  return rwNum >= 1 && rwNum <= 99 ? `RT ${pad2(rtNum)}/RW ${pad2(rwNum)}` : `RT ${pad2(rtNum)}`;
+  return rwNum >= 1 && rwNum <= 99
+    ? `RT ${pad2(rtNum)}/RW ${pad2(rwNum)}`
+    : `RT ${pad2(rtNum)}`;
 }
 
 const TITLE_TOKENS = new Set([
-  "jenderal", "jendral", "presiden", "menteri", "gubernur", "bupati", "walikota",
-  "profesor", "doktor", "insinyur", "kolonel", "mayor", "kapten", "letnan", "sersan", "komandan",
+  "jenderal",
+  "jendral",
+  "presiden",
+  "menteri",
+  "gubernur",
+  "bupati",
+  "walikota",
+  "profesor",
+  "doktor",
+  "insinyur",
+  "kolonel",
+  "mayor",
+  "kapten",
+  "letnan",
+  "sersan",
+  "komandan",
 ]);
 
 /** Nama tokoh publik Indonesia — jelas bukan nama ibu/balita di register posyandu. */
 const FAMOUS_NAMES = new Set([
-  "prabowo subianto", "joko widodo", "megawati soekarnoputri", "susilo bambang yudhoyono",
-  "abdul haris nasution", "jenderal nasution", "jendral nasution", "soekarno", "soeharto", "suharto",
-  "bacharuddin jusuf habibie", "abdurrahman wahid", "anies baswedan", "ganjar pranowo",
-  "gibran rakabuming raka", "ahmad yani", "sudirman", "gatot subroto",
+  "prabowo subianto",
+  "joko widodo",
+  "megawati soekarnoputri",
+  "susilo bambang yudhoyono",
+  "abdul haris nasution",
+  "jenderal nasution",
+  "jendral nasution",
+  "soekarno",
+  "soeharto",
+  "suharto",
+  "bacharuddin jusuf habibie",
+  "abdurrahman wahid",
+  "anies baswedan",
+  "ganjar pranowo",
+  "gibran rakabuming raka",
+  "ahmad yani",
+  "sudirman",
+  "gatot subroto",
 ]);
 
 /**
@@ -97,7 +157,13 @@ export function isPlausibleName(name: unknown): name is string {
   if (!/^[A-Za-z][A-Za-z .'-]*$/.test(n)) return false;
   const lower = n.toLowerCase();
   if (FAMOUS_NAMES.has(lower)) return false;
-  if (lower.split(/[\s.]+/).filter(Boolean).some((t) => TITLE_TOKENS.has(t))) return false;
+  if (
+    lower
+      .split(/[\s.]+/)
+      .filter(Boolean)
+      .some((t) => TITLE_TOKENS.has(t))
+  )
+    return false;
   return true;
 }
 
@@ -107,21 +173,32 @@ export function isPlausibleName(name: unknown): name is string {
  * Balita register berusia < 7 tahun — tanggal lahir 1998 atau umur 30 tahun
  * untuk register balita pasti salah dengar/salah data.
  */
-export function sanitizeRegisterDraft(draft: RegisterDraft, now: Date = new Date()): RegisterDraft {
+export function sanitizeRegisterDraft(
+  draft: RegisterDraft,
+  now: Date = new Date(),
+): RegisterDraft {
   const out: RegisterDraft = {};
-  const mother = typeof draft.motherName === "string" ? stripNamePrefixes(draft.motherName) : "";
+  const mother =
+    typeof draft.motherName === "string"
+      ? stripNamePrefixes(draft.motherName)
+      : "";
   if (isPlausibleName(mother)) out.motherName = mother;
-  const child = typeof draft.childName === "string" ? stripNamePrefixes(draft.childName) : "";
+  const child =
+    typeof draft.childName === "string"
+      ? stripNamePrefixes(draft.childName)
+      : "";
   if (isPlausibleName(child)) out.childName = child;
   if (draft.dateOfBirth) {
     const year = Number(draft.dateOfBirth.slice(0, 4));
     const currentYear = now.getFullYear();
-    if (year >= currentYear - 6 && year <= currentYear) out.dateOfBirth = draft.dateOfBirth;
+    if (year >= currentYear - 6 && year <= currentYear)
+      out.dateOfBirth = draft.dateOfBirth;
   }
   if (draft.ageText) {
     const m = draft.ageText.match(/^(\d{1,3})\s*(bulan|tahun)/i);
     if (m) {
-      const months = m[2].toLowerCase() === "tahun" ? Number(m[1]) * 12 : Number(m[1]);
+      const months =
+        m[2].toLowerCase() === "tahun" ? Number(m[1]) * 12 : Number(m[1]);
       if (months <= 72) out.ageText = `${m[1]} ${m[2].toLowerCase()}`;
     }
   }
@@ -137,7 +214,10 @@ export function sanitizeRegisterDraft(draft: RegisterDraft, now: Date = new Date
 function cleanName(raw: string): string | null {
   const cleaned = raw
     .split(/[,;]/)[0]
-    .replace(/\b(anak|umur|usia|lahir|tanggal|rt|rw|kelamin|jenis|perempuan|laki-laki|laki)\b.*$/i, "")
+    .replace(
+      /\b(anak|umur|usia|lahir|tanggal|rt|rw|kelamin|jenis|perempuan|laki-laki|laki)\b.*$/i,
+      "",
+    )
     .trim()
     .replace(/^nya\s+/i, "")
     .replace(/^ibu\s+/i, "")
@@ -151,7 +231,12 @@ function cleanName(raw: string): string | null {
 
 /** Buang prefiks tutur ("nya Ibu …", "Ibu …") dari nama hasil uraian mana pun. */
 function stripNamePrefixes(v: string): string {
-  return v.trim().replace(/^nya\s+/i, "").replace(/^ibu\s+/i, "").trim().replace(/\s+/g, " ");
+  return v
+    .trim()
+    .replace(/^nya\s+/i, "")
+    .replace(/^ibu\s+/i, "")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 export function parseRegisterData(text: string): RegisterDraft {
@@ -159,7 +244,9 @@ export function parseRegisterData(text: string): RegisterDraft {
   const lines = text.split(/\r?\n/);
 
   for (const line of lines) {
-    const labeled = line.match(/^\s*(nama\s+anak|nama(?:\s+(?:ibu|saya))?|anak(?:\s+saya)?|jenis\s+kelamin(?:\s+anak)?|kelamin(?:nya)?|tanggal\s+lahir(?:\s+anak)?|tgl?\s*lahir(?:\s+anak)?|lahir(?:nya)?|umur|usia|rt(?:\s*(?:\/\s*rw|rw))?)\s*[:=\-]?\s*(.+)$/i);
+    const labeled = line.match(
+      /^\s*(nama\s+anak|nama(?:\s+(?:ibu|saya))?|anak(?:\s+saya)?|jenis\s+kelamin(?:\s+anak)?|kelamin(?:nya)?|tanggal\s+lahir(?:\s+anak)?|tgl?\s*lahir(?:\s+anak)?|lahir(?:nya)?|umur|usia|rt(?:\s*(?:\/\s*rw|rw))?)\s*[:=\-]?\s*(.+)$/i,
+    );
     if (!labeled) continue;
     const label = labeled[1].toLowerCase().replace(/\s+/g, " ");
     const value = labeled[2].trim();
@@ -170,8 +257,12 @@ export function parseRegisterData(text: string): RegisterDraft {
     } else if (label.startsWith("nama") && !label.includes("anak")) {
       draft.motherName ??= cleanName(value) ?? undefined;
     } else if (label.includes("lahir")) {
-      const token = value.match(/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+[a-z]+\s+\d{4}/i)?.[0];
-      const dob = parseIndonesianDate(value) ?? (token ? parseIndonesianDate(token) : null);
+      const token = value.match(
+        /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+[a-z]+\s+\d{4}/i,
+      )?.[0];
+      const dob =
+        parseIndonesianDate(value) ??
+        (token ? parseIndonesianDate(token) : null);
       if (dob) draft.dateOfBirth ??= dob;
     } else if (label.includes("anak")) {
       draft.childName ??= cleanName(value) ?? undefined;
@@ -186,22 +277,28 @@ export function parseRegisterData(text: string): RegisterDraft {
   const flat = text.replace(/\s+/g, " ");
   if (!draft.motherName) {
     const m =
-      flat.match(/nama ibu(?:nya)?\s*,?\s*(?:ibu\s+)?([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})/i) ??
-      flat.match(/nama saya ([A-Z][A-Za-z .']{1,39})/i);
+      flat.match(
+        /nama ibu(?:nya)?\s*,?\s*(?:ibu\s+)?([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})/i,
+      ) ?? flat.match(/nama saya ([A-Z][A-Za-z .']{1,39})/i);
     if (m) draft.motherName = cleanName(m[1]) ?? undefined;
   }
   if (!draft.childName) {
     const m =
-      flat.match(/(?:nama anaknya|anaknya|nama anak)\s+(?:itu\s+)?([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})/i) ??
-      flat.match(/anak saya ([A-Z][A-Za-z .']{1,39})/i);
+      flat.match(
+        /(?:nama anaknya|anaknya|nama anak)\s+(?:itu\s+)?([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})/i,
+      ) ?? flat.match(/anak saya ([A-Z][A-Za-z .']{1,39})/i);
     if (m) draft.childName = cleanName(m[1]) ?? undefined;
   }
   if (!draft.dateOfBirth) {
-    const m = flat.match(/lahir(?:nya)?(?:\s+tanggal)?\s+(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4})/i);
+    const m = flat.match(
+      /lahir(?:nya)?(?:\s+tanggal)?\s+(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4})/i,
+    );
     if (m) draft.dateOfBirth = parseIndonesianDate(m[1]) ?? undefined;
   }
   if (!draft.ageText) {
-    const m = flat.match(/\b(?:umur|usia)(?:nya)?\s+(\d{1,3}\s*(?:bulan|tahun))/i);
+    const m = flat.match(
+      /\b(?:umur|usia)(?:nya)?\s+(\d{1,3}\s*(?:bulan|tahun))/i,
+    );
     if (m) draft.ageText = m[1];
   }
   if (!draft.rtRw) {
@@ -223,10 +320,13 @@ export function parseRegisterData(text: string): RegisterDraft {
  * terpotong menjadi alur data register.
  */
 export function hasEnoughRegisterData(draft: RegisterDraft): boolean {
-  return Boolean(draft.motherName && (draft.childName || draft.dateOfBirth || draft.ageText));
+  return Boolean(
+    draft.motherName && (draft.childName || draft.dateOfBirth || draft.ageText),
+  );
 }
 
-export type NewRegisterField = "motherName" | "childName" | "dateOfBirth" | "sex" | "rtRw";
+export type NewRegisterField =
+  "motherName" | "childName" | "dateOfBirth" | "sex" | "rtRw";
 
 /**
  * Field yang masih kurang untuk membuat record anak BARU dari WA.
@@ -234,7 +334,9 @@ export type NewRegisterField = "motherName" | "childName" | "dateOfBirth" | "sex
  * nama anak, tanggal lahir nyata (umur saja tidak cukup akurat untuk register),
  * jenis kelamin, dan RT/RW — persis kolom NOT NULL di tabel children.
  */
-export function missingNewRegisterFields(draft: RegisterDraft): NewRegisterField[] {
+export function missingNewRegisterFields(
+  draft: RegisterDraft,
+): NewRegisterField[] {
   const missing: NewRegisterField[] = [];
   if (!draft.motherName) missing.push("motherName");
   if (!draft.childName) missing.push("childName");
@@ -248,10 +350,79 @@ export function isCompleteNewRegisterDraft(draft: RegisterDraft): boolean {
   return missingNewRegisterFields(draft).length === 0;
 }
 
+/**
+ * Payload `draft_json` sesi WA per tahap state machine register.
+ * Satu tempat bentuknya — pemanggil tidak merakit JSON tahap per cabang.
+ * Invariant: tahap "invited" hanya penanda sesi aktif (bukan draf);
+ * "confirm" menunggu ya/tidak; "submitted" hanya pendaftaran baru
+ * terkonfirmasi yang menunggu bidan membuka form.
+ */
+export type RegisterDraftStage = "invited" | "confirm" | "submitted";
+
+export interface RegisterDraftPayload extends RegisterDraft {
+  stage: RegisterDraftStage;
+  invitedAt: string;
+  newRegistration?: boolean;
+  submittedAt?: string;
+  via?: "voice" | "text";
+}
+
+export function inviteDraftPayload(
+  now: string,
+  opts: { newRegistration?: boolean; motherName?: string } = {},
+): RegisterDraftPayload {
+  return {
+    stage: "invited",
+    invitedAt: now,
+    ...(opts.newRegistration ? { newRegistration: true } : {}),
+    ...(opts.motherName ? { motherName: opts.motherName } : {}),
+  };
+}
+
+export function confirmDraftPayload(
+  draft: RegisterDraft,
+  now: string,
+  opts: { newRegistration?: boolean } = {},
+): RegisterDraftPayload {
+  return {
+    ...draft,
+    stage: "confirm",
+    invitedAt: now,
+    ...(opts.newRegistration ? { newRegistration: true } : {}),
+  };
+}
+
+export function submittedNewRegistrationPayload(
+  draft: RegisterDraft,
+  now: string,
+  via: "voice" | "text",
+): RegisterDraftPayload {
+  return {
+    ...draft,
+    stage: "submitted",
+    invitedAt: now,
+    newRegistration: true,
+    submittedAt: now,
+    via,
+  };
+}
+
 /** Ya/Tidak tegas untuk jawaban klarifikasi bot (teks pendek saja). */
 export function confirmationAnswer(text: string): "yes" | "no" | null {
-  const t = text.trim().toLowerCase().replace(/[.!]+$/, "").replace(/\s*,\s*/g, " ");
-  if (/^(ya|iya|yeah|yes|ok|oke|betul|benar|setuju|iya benar|ya benar|betul bu|benar bu)$/.test(t)) return "yes";
-  if (/^(salah|bukan|tidak|nggak|enggak|tidak benar|salah bu|bukan bu)$/.test(t)) return "no";
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/[.!]+$/, "")
+    .replace(/\s*,\s*/g, " ");
+  if (
+    /^(ya|iya|yeah|yes|ok|oke|betul|benar|setuju|iya benar|ya benar|betul bu|benar bu)$/.test(
+      t,
+    )
+  )
+    return "yes";
+  if (
+    /^(salah|bukan|tidak|nggak|enggak|tidak benar|salah bu|bukan bu)$/.test(t)
+  )
+    return "no";
   return null;
 }

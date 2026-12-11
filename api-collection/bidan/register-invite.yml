@@ -1,0 +1,27 @@
+info:
+  name: Kirim undangan register ke ibu terdaftar
+  type: http
+  seq: 18
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/children/:childId/register-invite"
+  params:
+    - name: childId
+      value: "{{childId}}"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Syarat: nomor WA ibu sudah tercatat (409 bila belum). Menandai sesi pendataan aktif untuk nomor itu.

@@ -1,0 +1,37 @@
+info:
+  name: Kirim tindak lanjut WA
+  type: http
+  seq: 6
+  tags:
+    - bidan
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/tasks/:id/followup"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "message": "Assalamu'alaikum Bu, terima kasih atas kunjungan kader kami. Bila ada yang perlu ditanyakan, Ibu dapat membalas pesan ini."
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Kirim teks final yang sudah diperiksa bidan ke ibu. Syarat: outcome kader sudah tercatat.
+  Respons jujur: delivered=true hanya WA nyata; queued=true = tercatat outbox simulasi/fallback, belum terkirim.

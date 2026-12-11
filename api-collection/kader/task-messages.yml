@@ -1,0 +1,27 @@
+info:
+  name: Timeline pesan tugas
+  type: http
+  seq: 4
+  tags:
+    - kader
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/kader/tasks/:id/messages"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (pemilik tugas)
+
+  Pesan keluar + balasan ibu tercatat untuk satu tugas, kronologis.

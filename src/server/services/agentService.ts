@@ -4,7 +4,7 @@ import type {
   AgentOrchestrator,
   AgentRunInput,
   AgentRunResult,
-} from "../interfaces/agent";
+} from "../ports/agent";
 import type { ScanFlag } from "../../shared/types";
 import {
   listChildren,
@@ -124,7 +124,7 @@ export function persistScanRun(
         output: { status: "PENDING_MIDWIFE_APPROVAL" },
       },
     ];
-    steps.forEach((s, i) =>
+    steps.forEach((s, i) => {
       insertToolCall({
         id: uuid(),
         agent_run_id: agentRunId,
@@ -135,8 +135,8 @@ export function persistScanRun(
         output_summary: s.output,
         duration_ms: 10 + i * 5,
         created_at: now,
-      }),
-    );
+      });
+    });
 
     const kaderForRt = (rt: string) =>
       assignments.find((a) => a.rt_rw === rt)?.kader_user_id ??

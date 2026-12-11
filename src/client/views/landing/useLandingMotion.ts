@@ -14,7 +14,10 @@ export interface LandingMotionRefs {
  * Gerakan landing: parallax mouse+scroll hero, reveal saat masuk viewport,
  * dan pelacak langkah scrollytelling yang menempel (sticky).
  */
-export function useLandingMotion(refs: LandingMotionRefs, setActiveStep: (index: number) => void) {
+export function useLandingMotion(
+  refs: LandingMotionRefs,
+  setActiveStep: (index: number) => void,
+) {
   onMount(() => {
     const heroStageEl = refs.heroStage();
     // 1. Multi-layer Mouse + Scroll Parallax inside Hero
@@ -68,9 +71,14 @@ export function useLandingMotion(refs: LandingMotionRefs, setActiveStep: (index:
           }
         }
       },
-      { threshold: 0.14 }
+      { threshold: 0.14 },
     );
-    refs.root()?.querySelectorAll(".lp-reveal").forEach((el) => revealObserver.observe(el));
+    refs
+      .root()
+      ?.querySelectorAll(".lp-reveal")
+      .forEach((el) => {
+        revealObserver.observe(el);
+      });
 
     // 3. Sticky Scrollytelling proximity tracker
     const updateScrollyFromScroll = () => {
@@ -98,7 +106,10 @@ export function useLandingMotion(refs: LandingMotionRefs, setActiveStep: (index:
         const gridRect = gridEl.getBoundingClientRect();
         const progress = Math.min(
           1,
-          Math.max(0, -gridRect.top / Math.max(1, gridRect.height - window.innerHeight))
+          Math.max(
+            0,
+            -gridRect.top / Math.max(1, gridRect.height - window.innerHeight),
+          ),
         );
         const shift = (progress - 0.5) * 34;
         orbA.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
@@ -107,8 +118,12 @@ export function useLandingMotion(refs: LandingMotionRefs, setActiveStep: (index:
     };
 
     updateScrollyFromScroll();
-    window.addEventListener("scroll", updateScrollyFromScroll, { passive: true });
-    window.addEventListener("resize", updateScrollyFromScroll, { passive: true });
+    window.addEventListener("scroll", updateScrollyFromScroll, {
+      passive: true,
+    });
+    window.addEventListener("resize", updateScrollyFromScroll, {
+      passive: true,
+    });
 
     onCleanup(() => {
       cancelAnimationFrame(rafId);

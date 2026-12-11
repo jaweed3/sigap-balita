@@ -14,7 +14,11 @@ import {
   buildRegisterInviteText,
   buildRegisterThanksText,
 } from "../src/server/domain/parentBot";
-import { createHttpTranscriber, createTranscriberFromEnv, type SttConfig } from "../src/server/interfaces/adapters/stt";
+import {
+  createHttpTranscriber,
+  createTranscriberFromEnv,
+  type SttConfig,
+} from "../src/server/adapters/stt";
 
 describe("parseIndonesianDate", () => {
   test("format iso, strip, dan nama bulan Indonesia", () => {
@@ -33,7 +37,7 @@ describe("parseIndonesianDate", () => {
 describe("parseRegisterData", () => {
   test("format berlabel lengkap (ketikan ibu)", () => {
     const d = parseRegisterData(
-      "Nama ibu: Sari Wulandari\nNama anak: Aisyah Putri\nTanggal lahir anak: 2025-01-15\nRT/RW: RT 02/RW 05"
+      "Nama ibu: Sari Wulandari\nNama anak: Aisyah Putri\nTanggal lahir anak: 2025-01-15\nRT/RW: RT 02/RW 05",
     );
     expect(d.motherName).toBe("Sari Wulandari");
     expect(d.childName).toBe("Aisyah Putri");
@@ -43,7 +47,9 @@ describe("parseRegisterData", () => {
   });
 
   test("bentuk bebas voice note: nama saya / anak saya / lahir 12 Maret 2025", () => {
-    const d = parseRegisterData("nama saya Dewi Anggraini anak saya Bima lahir 12 Maret 2025 rt 1 rw 5");
+    const d = parseRegisterData(
+      "nama saya Dewi Anggraini anak saya Bima lahir 12 Maret 2025 rt 1 rw 5",
+    );
     expect(d.motherName).toBe("Dewi Anggraini");
     expect(d.childName).toBe("Bima");
     expect(d.dateOfBirth).toBe("2025-03-12");
@@ -51,7 +57,9 @@ describe("parseRegisterData", () => {
   });
 
   test("transkrip voice note alami: 'Nama ibu, Ibu Diah. Terus nama anaknya itu … Lahir …, RW1, RT1'", () => {
-    const d = parseRegisterData("Nama ibu, Ibu Diah. Terus nama anaknya itu Aisyah Savitri. Lahir 22 September 2024, RW1, RT1.");
+    const d = parseRegisterData(
+      "Nama ibu, Ibu Diah. Terus nama anaknya itu Aisyah Savitri. Lahir 22 September 2024, RW1, RT1.",
+    );
     expect(d.motherName).toBe("Diah");
     expect(d.childName).toBe("Aisyah Savitri");
     expect(d.dateOfBirth).toBe("2024-09-22");
@@ -60,7 +68,9 @@ describe("parseRegisterData", () => {
   });
 
   test("transkrip VN user: 'Nama ibunya Ibu Savitri, anaknya Maimunah, lahirnya 1 Maret 2025, RT2 RW100.'", () => {
-    const d = parseRegisterData("Nama ibunya Ibu Savitri, anaknya Maimunah, lahirnya 1 Maret 2025, RT2 RW100.");
+    const d = parseRegisterData(
+      "Nama ibunya Ibu Savitri, anaknya Maimunah, lahirnya 1 Maret 2025, RT2 RW100.",
+    );
     expect(d.motherName).toBe("Savitri");
     expect(d.childName).toBe("Maimunah");
     expect(d.dateOfBirth).toBe("2025-03-01");
@@ -69,17 +79,21 @@ describe("parseRegisterData", () => {
 
   test("jenis kelamin berlabel & bebas terurai ke L/P", () => {
     const labeled = parseRegisterData(
-      "Nama ibu: Sari Wulandari\nNama anak: Aisyah Putri\nTanggal lahir anak: 2025-01-15\nJenis kelamin anak: Perempuan\nRT/RW: RT 02/RW 05"
+      "Nama ibu: Sari Wulandari\nNama anak: Aisyah Putri\nTanggal lahir anak: 2025-01-15\nJenis kelamin anak: Perempuan\nRT/RW: RT 02/RW 05",
     );
     expect(labeled.sex).toBe("P");
     expect(labeled.childName).toBe("Aisyah Putri");
 
-    const free = parseRegisterData("nama saya Dewi Anggraini anak saya Bima, laki-laki, lahir 12 Maret 2025 rt 1 rw 5");
+    const free = parseRegisterData(
+      "nama saya Dewi Anggraini anak saya Bima, laki-laki, lahir 12 Maret 2025 rt 1 rw 5",
+    );
     expect(free.sex).toBe("L");
     expect(free.childName).toBe("Bima");
 
     // Tanpa koma setelah nama anak, "laki-laki" tidak boleh ikut tertangkap jadi nama.
-    const noComma = parseRegisterData("nama saya Dewi Anggraini anak saya Bima laki-laki lahir 12 Maret 2025 rt 1 rw 5");
+    const noComma = parseRegisterData(
+      "nama saya Dewi Anggraini anak saya Bima laki-laki lahir 12 Maret 2025 rt 1 rw 5",
+    );
     expect(noComma.sex).toBe("L");
     expect(noComma.childName).toBe("Bima");
 
@@ -88,13 +102,15 @@ describe("parseRegisterData", () => {
   });
 
   test("kelengkapan pendaftaran baru: umur saja tidak cukup, wajib tanggal lahir + kelamin + RT", () => {
-    const ageOnly = parseRegisterData("Nama ibu: Rina\nAnak: Cinta\nUmur: 14 bulan\nJenis kelamin: Perempuan\nRT/RW: RT 01");
+    const ageOnly = parseRegisterData(
+      "Nama ibu: Rina\nAnak: Cinta\nUmur: 14 bulan\nJenis kelamin: Perempuan\nRT/RW: RT 01",
+    );
     expect(hasEnoughRegisterData(ageOnly)).toBe(true); // cukup untuk alur klarifikasi umum
     expect(isCompleteNewRegisterDraft(ageOnly)).toBe(false); // tapi belum lengkap untuk record baru
     expect(missingNewRegisterFields(ageOnly)).toEqual(["dateOfBirth"]);
 
     const complete = parseRegisterData(
-      "Nama ibu: Sari\nNama anak: Aisyah\nTanggal lahir anak: 2025-01-15\nJenis kelamin: Perempuan\nRT/RW: RT 02/RW 05"
+      "Nama ibu: Sari\nNama anak: Aisyah\nTanggal lahir anak: 2025-01-15\nJenis kelamin: Perempuan\nRT/RW: RT 02/RW 05",
     );
     expect(isCompleteNewRegisterDraft(complete)).toBe(true);
     expect(missingNewRegisterFields(complete)).toEqual([]);
@@ -107,8 +123,14 @@ describe("parseRegisterData", () => {
   });
 
   test("teks biasa tidak cukup untuk memicu alur data", () => {
-    expect(hasEnoughRegisterData(parseRegisterData("halo bu, imunisasi anak saya kapan ya"))).toBe(false);
-    expect(hasEnoughRegisterData(parseRegisterData("nama saya Sari"))).toBe(false);
+    expect(
+      hasEnoughRegisterData(
+        parseRegisterData("halo bu, imunisasi anak saya kapan ya"),
+      ),
+    ).toBe(false);
+    expect(hasEnoughRegisterData(parseRegisterData("nama saya Sari"))).toBe(
+      false,
+    );
     expect(hasEnoughRegisterData(parseRegisterData("1"))).toBe(false);
   });
 });
@@ -136,17 +158,23 @@ describe("validasi nilai tidak masuk akal", () => {
   });
 
   test("nama tokoh publik & nama bertitel ditolak", () => {
-    const d = parseRegisterData("Nama ibu: Prabowo Subianto\nNama anak: Jenderal Nasution Jr\nTanggal lahir anak: 2024-01-01");
+    const d = parseRegisterData(
+      "Nama ibu: Prabowo Subianto\nNama anak: Jenderal Nasution Jr\nTanggal lahir anak: 2024-01-01",
+    );
     expect(d.motherName).toBeUndefined();
     expect(d.childName).toBeUndefined();
     // Nama serupa tapi orang biasa tetap lolos.
-    const ok = parseRegisterData("Nama ibu: Sri Wahyuni\nNama anak: Budi Santoso\nTanggal lahir anak: 2024-01-01");
+    const ok = parseRegisterData(
+      "Nama ibu: Sri Wahyuni\nNama anak: Budi Santoso\nTanggal lahir anak: 2024-01-01",
+    );
     expect(ok.motherName).toBe("Sri Wahyuni");
     expect(ok.childName).toBe("Budi Santoso");
   });
 
   test("tanggal lahir orang dewasa (1998) untuk register balita dibuang", () => {
-    const d = parseRegisterData("Nama ibu: Sari\nNama anak: Aisyah\nTanggal lahir anak: 1998-01-01");
+    const d = parseRegisterData(
+      "Nama ibu: Sari\nNama anak: Aisyah\nTanggal lahir anak: 1998-01-01",
+    );
     expect(d.dateOfBirth).toBeUndefined();
     expect(d.childName).toBe("Aisyah");
   });
@@ -159,7 +187,10 @@ describe("validasi nilai tidak masuk akal", () => {
 
 describe("templte bot register", () => {
   test("undangan menyebut format & voice note", () => {
-    const msg = buildRegisterInviteText({ motherName: "Sari", posyanduName: "Melati" });
+    const msg = buildRegisterInviteText({
+      motherName: "Sari",
+      posyanduName: "Melati",
+    });
     expect(msg.templateCode).toBe("REGISTER_INVITE");
     expect(msg.text).toContain("Bu Sari");
     expect(msg.text).toContain("Nama ibu:");
@@ -168,7 +199,13 @@ describe("templte bot register", () => {
   });
 
   test("klarifikasi membacakan data dan meminta jawaban ya/salah", () => {
-    const msg = buildRegisterConfirmText({ motherName: "Sari", childName: "Aisyah", dateOfBirth: "2025-01-15", sex: "P", rtRw: "RT 02/RW 05" });
+    const msg = buildRegisterConfirmText({
+      motherName: "Sari",
+      childName: "Aisyah",
+      dateOfBirth: "2025-01-15",
+      sex: "P",
+      rtRw: "RT 02/RW 05",
+    });
     expect(msg.text).toContain("izin klarifikasi");
     expect(msg.text).toContain("Aisyah");
     expect(msg.text).toContain("2025-01-15");
@@ -184,22 +221,33 @@ describe("templte bot register", () => {
   });
 
   test("terima kasih menyebut data masuk ke bidan", () => {
-    expect(buildRegisterThanksText("Aisyah").text).toContain("langsung masuk ke bidan");
+    expect(buildRegisterThanksText("Aisyah").text).toContain(
+      "langsung masuk ke bidan",
+    );
   });
 });
 
 describe("createHttpTranscriber", () => {
-  const cfg: SttConfig = { apiKey: "k", baseUrl: "https://contoh.test/v1", model: "whisper-1" };
+  const cfg: SttConfig = {
+    apiKey: "k",
+    baseUrl: "https://contoh.test/v1",
+    model: "whisper-1",
+  };
 
   test("transkrip sukses dari endpoint OpenAI-compatible", async () => {
     const fakeFetch = (async () =>
-      new Response(JSON.stringify({ text: "nama saya Sari" }), { status: 200 })) as unknown as typeof fetch;
+      new Response(JSON.stringify({ text: "nama saya Sari" }), {
+        status: 200,
+      })) as unknown as typeof fetch;
     const tr = createHttpTranscriber(cfg, fakeFetch);
-    expect(await tr?.transcribe(new Uint8Array([1, 2, 3]))).toBe("nama saya Sari");
+    expect(await tr?.transcribe(new Uint8Array([1, 2, 3]))).toBe(
+      "nama saya Sari",
+    );
   });
 
   test("HTTP error → null (pemanggil menampilkan fallback ketik)", async () => {
-    const fakeFetch = (async () => new Response("nope", { status: 404 })) as unknown as typeof fetch;
+    const fakeFetch = (async () =>
+      new Response("nope", { status: 404 })) as unknown as typeof fetch;
     const tr = createHttpTranscriber(cfg, fakeFetch);
     expect(await tr?.transcribe(new Uint8Array([1]))).toBeNull();
   });
@@ -215,11 +263,19 @@ describe("createTranscriberFromEnv (pemilihan provider)", () => {
     let seenModel: unknown = null;
     const fakeFetch = (async (url: any, init: any) => {
       seenUrl = String(url);
-      seenModel = init?.body instanceof FormData ? init.body.get("model") : null;
-      return new Response(JSON.stringify({ text: "nama anak saya aisyah" }), { status: 200 });
+      seenModel =
+        init?.body instanceof FormData ? init.body.get("model") : null;
+      return new Response(JSON.stringify({ text: "nama anak saya aisyah" }), {
+        status: 200,
+      });
     }) as unknown as typeof fetch;
-    const tr = createTranscriberFromEnv({ STT_PROVIDER: "groq", STT_API_KEY: "gsk-test" }, fakeFetch);
-    expect(await tr?.transcribe(new Uint8Array([1, 2]))).toBe("nama anak saya aisyah");
+    const tr = createTranscriberFromEnv(
+      { STT_PROVIDER: "groq", STT_API_KEY: "gsk-test" },
+      fakeFetch,
+    );
+    expect(await tr?.transcribe(new Uint8Array([1, 2]))).toBe(
+      "nama anak saya aisyah",
+    );
     expect(seenUrl).toBe("https://api.groq.com/openai/v1/audio/transcriptions");
     expect(seenModel).toBe("whisper-large-v3");
   });
@@ -230,13 +286,22 @@ describe("createTranscriberFromEnv (pemilihan provider)", () => {
       seenUrl = String(url);
       return new Response(JSON.stringify({ text: "halo" }), { status: 200 });
     }) as unknown as typeof fetch;
-    const tr = createTranscriberFromEnv({ LLM_API_KEY: "k", LLM_BASE_URL: "https://gateway.test/v1/", STT_MODEL: "whisper-1" }, fakeFetch);
+    const tr = createTranscriberFromEnv(
+      {
+        LLM_API_KEY: "k",
+        LLM_BASE_URL: "https://gateway.test/v1/",
+        STT_MODEL: "whisper-1",
+      },
+      fakeFetch,
+    );
     expect(await tr?.transcribe(new Uint8Array([1]))).toBe("halo");
     expect(seenUrl).toBe("https://gateway.test/v1/audio/transcriptions");
   });
 
   test("none/off atau groq tanpa kunci → null", () => {
-    expect(createTranscriberFromEnv({ STT_PROVIDER: "none", STT_API_KEY: "x" })).toBeNull();
+    expect(
+      createTranscriberFromEnv({ STT_PROVIDER: "none", STT_API_KEY: "x" }),
+    ).toBeNull();
     expect(createTranscriberFromEnv({ STT_PROVIDER: "groq" })).toBeNull();
     expect(createTranscriberFromEnv({})).toBeNull();
   });

@@ -1,0 +1,38 @@
+info:
+  name: Tambah ibu & balita baru
+  type: http
+  seq: 14
+  tags:
+    - bidan
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/children"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "mother_name": "Nama Ibu",
+        "mother_phone": "{{phone}}",
+        "child_name": "Nama Anak",
+        "date_of_birth": "2025-01-15",
+        "sex": "P",
+        "rt_rw": "RT 01/RW 05",
+        "source": "manual"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  source manual: form bidan. source whatsapp: dari draf WA terkonfirmasi (auto-fill) — sesi pendataan dibersihkan.
+  Duplikat persis nomor+nama+tanggal lahir: 409.

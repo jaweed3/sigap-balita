@@ -4,12 +4,12 @@ import { playSlide } from "../lib/sfx";
 // Pose mascot (public/assets) disalin ke src/assets agar bisa di-import Vite.
 // Mascot onboarding adalah Wati, agen SigapBalita — ia memperkenalkan diri
 // lalu membawakan kemampuannya satu per satu (bidan & kader).
-import mascotHello from "../assets/mascot-hello.png";      // melambai — salam Wati
-import mascotCharming from "../assets/mascot-charming.png"; // pegang tablet — memeriksa daftar
-import mascotWonder from "../assets/mascot-wonder.png";     // berpikir — memantau & mencari
-import mascotExcited from "../assets/mascot-excited.png";   // senang — selesai/berhasil
-import mascotLetsgoo from "../assets/mascot-letsgoo.png";   // berlari — siap berkunjung
-import mascotCook from "../assets/mascot-cook.png";         // juru masak — Jelaskan/MPASI pada SAJI
+import mascotHello from "../assets/mascot-hello.webp"; // melambai — salam Wati
+import mascotCharming from "../assets/mascot-charming.webp"; // pegang tablet — memeriksa daftar
+import mascotWonder from "../assets/mascot-wonder.webp"; // berpikir — memantau & mencari
+import mascotExcited from "../assets/mascot-excited.webp"; // senang — selesai/berhasil
+import mascotLetsgoo from "../assets/mascot-letsgoo.webp"; // berlari — siap berkunjung
+import mascotCook from "../assets/mascot-cook.webp"; // juru masak — Jelaskan/MPASI pada SAJI
 
 interface Step {
   tag: string;
@@ -61,31 +61,43 @@ const BIDAN_STEPS: Step[] = [
 
 const KADER_STEPS: Step[] = [
   {
-    tag: "Kenalan dulu · 1 dari 5",
+    tag: "Kenalan dulu · 1 dari 7",
     title: "Hai, aku Wati!",
     desc: "Hai, Kak Kader! Aku Wati, agen SigapBalita. Aku yang menyiapkan daftar kunjungan beserta alasannya untukmu — daftar itu sudah disetujui bidan sebelum sampai ke kamu. Yuk, aku tunjukkan cara kerjanya.",
     img: mascotHello,
   },
   {
-    tag: "Halaman 2 dari 5",
-    title: "Pilih rumah dari daftar",
-    desc: "Daftar di menu Perlu Dikunjungi hanya berisi keluarga yang sudah disetujui bidan untuk dikunjungi. Alasan tiap kunjungan sudah kutulis di kartunya.",
+    tag: "Halaman 2 dari 7",
+    title: "Hari Ini: pilih rumah dari daftar",
+    desc: "Di Hari Ini ada ringkasan tugasmu dan daftar per RT — hanya keluarga yang sudah disetujui bidan. Cari nama ibu/anak atau saring per RT dan status. Alasan tiap kunjungan sudah kutulis di kartunya.",
     img: mascotLetsgoo,
   },
   {
-    tag: "Halaman 3 dari 5",
+    tag: "Halaman 3 dari 7",
+    title: "Baca brief sebelum berangkat",
+    desc: "Buka satu tugas: kamu bisa lihat kenapa anak dikunjungi, riwayat berat & imunisasi terakhir, dan balasan WhatsApp ibu (sudah mau dikunjungi, datang ke posyandu, atau minta jadwal ulang).",
+    img: mascotWonder,
+  },
+  {
+    tag: "Halaman 4 dari 7",
     title: "Gunakan panduan SAJI",
-    desc: "Salam, Ajak bicara kendala hadir, Jelaskan & bantu, lalu Ingatkan jadwal Posyandu dan Buku KIA.",
+    desc: "Salam, Ajak bicara kendala hadir, Jelaskan & bantu, lalu Ingatkan jadwal Posyandu dan Buku KIA. Centang tiap langkah di panel kunjungan.",
     img: mascotCook,
   },
   {
-    tag: "Halaman 4 dari 5",
+    tag: "Halaman 5 dari 7",
     title: "Catat hasil dalam 3 ketukan",
-    desc: "Pilih hasil pertemuan dan simpan. Jika ada tanda bahaya, laporan otomatis dieskalasikan ke bidan hari itu juga.",
+    desc: "Pilih hasil pertemuan dan simpan. Untuk tanda bahaya, menolak, pindah, dan anak sakit, catatannya wajib diisi untuk bidan. Jika ada tanda bahaya, laporan otomatis dieskalasikan ke bidan hari itu juga — kamu tidak menilai klinis.",
     img: mascotCharming,
   },
   {
-    tag: "Penutup · 5 dari 5",
+    tag: "Halaman 6 dari 7",
+    title: "Jadwal ulang & offline itu aman",
+    desc: "Tugas berstatus Jadwal Ulang muncul lagi di Hari Ini untuk kamu kunjungi ulang. Kalau sinyal hilang, hasil kunjungan tersimpan di perangkat dan terkirim otomatis begitu online — tidak akan tercatat dobel. Di Wilayah Saya kamu bisa melihat balita di RT tugasmu, dan kirim pengingat WA template ke ibu dari panel tugas.",
+    img: mascotExcited,
+  },
+  {
+    tag: "Penutup · 7 dari 7",
     title: "Yuk, kita mulai bersama-sama!",
     desc: "Aku Wati, siap menemani tiap kunjunganmu — kamu yang bertemu keluarga, aku yang menyiapkan daftar dan brief-nya. Demi masa depan balita Indonesia yang lebih baik, ayo mulai dari rumah pertama hari ini. Semangat, Kak Kader!",
     img: mascotExcited,
@@ -124,7 +136,13 @@ export default function OnboardingFlow(props: {
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      )
+        return;
       if (e.key === "ArrowRight") {
         e.preventDefault();
         next();
@@ -141,7 +159,10 @@ export default function OnboardingFlow(props: {
     <main class="onboard-page">
       {/* Pure onboarding: tanpa logo/brand di pojok — header hanya tombol tutup bila dibuka dari sidebar */}
       <Show when={props.canClose}>
-        <header class="onboard-topbar" style={{ "justify-content": "flex-end" }}>
+        <header
+          class="onboard-topbar"
+          style={{ "justify-content": "flex-end" }}
+        >
           <button type="button" class="btn btn-outline btn-sm" onClick={done}>
             Tutup Panduan
           </button>
@@ -183,11 +204,7 @@ export default function OnboardingFlow(props: {
               Kembali
             </button>
           </Show>
-          <button
-            type="button"
-            class="btn"
-            onClick={next}
-          >
+          <button type="button" class="btn" onClick={next}>
             {isLast() ? (current().cta ?? "Masuk ke Dashboard") : "Lanjut"}
           </button>
         </div>

@@ -1,0 +1,53 @@
+name: local
+variables:
+  - name: baseUrl
+    value: http://localhost:3000
+    enabled: true
+    secret: false
+    description: Server demo lokal (bun run seed && bun start)
+  - name: demoPassword
+    value: demo1234
+    enabled: true
+    secret: false
+    description: Kata sandi akun demo seed (publik di README, data sample-data sintetis) — ganti untuk server non-demo
+  - name: bidanUsername
+    value: bidan
+    enabled: true
+    secret: false
+  - name: kaderUsername
+    value: kader1
+    enabled: true
+    secret: false
+  - name: taskId
+    value: ""
+    enabled: true
+    secret: false
+    description: Dari GET /api/summary (bidan) atau GET /api/tasks/mine (kader)
+  - name: cycleId
+    value: ""
+    enabled: true
+    secret: false
+    description: Dari GET /api/summary (bidan)
+  - name: childId
+    value: ""
+    enabled: true
+    secret: false
+  - name: referralId
+    value: ""
+    enabled: true
+    secret: false
+  - name: immunizationId
+    value: ""
+    enabled: true
+    secret: false
+    description: Dari GET /api/children (bidan) — immunizations[].id
+  - name: phone
+    value: "6281200000001"
+    enabled: true
+    secret: false
+    description: Nomor WA ibu format kanonik 62… untuk contoh register/inbound
+  - name: mutationId
+    value: ganti-dengan-uuid-baru
+    enabled: true
+    secret: false
+    description: client_mutation_id outcome — stabil untuk retry kiriman yang sama, baru untuk hasil baru

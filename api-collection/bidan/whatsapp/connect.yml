@@ -1,0 +1,23 @@
+info:
+  name: Mulai pairing Baileys
+  type: http
+  seq: 2
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/whatsapp/connect"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Hanya bila WHATSAPP_PROVIDER=baileys (lainnya 409). Mengembalikan QR pairing bila sesi belum terhubung.

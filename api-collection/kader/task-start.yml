@@ -1,0 +1,27 @@
+info:
+  name: Mulai kunjungan
+  type: http
+  seq: 6
+  tags:
+    - kader
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/tasks/:id/start"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (pemilik tugas)
+
+  Transisi sah hanya ASSIGNED atau RESCHEDULED (kunjungan ulang) → IN_PROGRESS. Status lain: 409.

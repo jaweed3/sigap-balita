@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
-import mascotTired from "../assets/mascot-tired.png"; // lelah menunggu — "tunggu sebentar ya…"
+import mascotTired from "../assets/mascot-tired.webp"; // lelah menunggu — "tunggu sebentar ya…"
 
 /** Kalimat bujukan yang berganti selama memuat (dipakai bila message tidak diberikan). */
 const DEFAULT_PHRASES = [
@@ -40,7 +40,7 @@ export default function LoadingOverlay(props: {
       showTimer = setTimeout(() => setVisible(true), props.delayMs ?? 250);
       phraseTimer = setInterval(
         () => setPhraseIdx((i) => (i + 1) % DEFAULT_PHRASES.length),
-        2800
+        2800,
       );
     } else {
       setVisible(false);

@@ -1,0 +1,43 @@
+info:
+  name: Balita wilayah saya
+  type: http
+  seq: 5
+  tags:
+    - kader
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/kader/children"
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: perPage
+      value: "10"
+      type: query
+    - name: q
+      value: ""
+      type: query
+      disabled: true
+      description: Cari nama ibu/anak/alias/RT
+    - name: rt
+      value: "ALL"
+      type: query
+      description: ALL atau RT/RW spesifik
+    - name: status
+      value: "attention"
+      type: query
+      description: all | attention | ok
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (read-only)
+
+  Balita di RT penugasan kader ini saja (kader_assignments; fallback RT dari tugas bila penugasan kosong).
+  Query sama seperti monitoring bidan; tanpa aksi edit apa pun.

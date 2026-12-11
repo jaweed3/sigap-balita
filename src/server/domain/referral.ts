@@ -11,11 +11,7 @@
  */
 
 export type ReferralStatus =
-  | "PENDING_MIDWIFE_APPROVAL"
-  | "APPROVED"
-  | "SENT"
-  | "RESOLVED"
-  | "REJECTED";
+  "PENDING_MIDWIFE_APPROVAL" | "APPROVED" | "SENT" | "RESOLVED" | "REJECTED";
 
 export type ReferralAction = "APPROVE" | "REJECT" | "SEND" | "RESOLVE";
 
@@ -24,50 +20,76 @@ export type NextReferralAction = "decide" | "send" | "resolve" | null;
 
 export function referralStepIndex(status: string): number {
   switch (status) {
-    case "PENDING_MIDWIFE_APPROVAL": return 0;
-    case "APPROVED": return 1;
-    case "SENT": return 2;
-    case "RESOLVED": return 3;
-    default: return -1; // REJECTED / tidak dikenal
+    case "PENDING_MIDWIFE_APPROVAL":
+      return 0;
+    case "APPROVED":
+      return 1;
+    case "SENT":
+      return 2;
+    case "RESOLVED":
+      return 3;
+    default:
+      return -1; // REJECTED / tidak dikenal
   }
 }
 
 export function nextReferralAction(status: string): NextReferralAction {
   switch (status) {
-    case "PENDING_MIDWIFE_APPROVAL": return "decide";
-    case "APPROVED": return "send";
-    case "SENT": return "resolve";
-    default: return null;
+    case "PENDING_MIDWIFE_APPROVAL":
+      return "decide";
+    case "APPROVED":
+      return "send";
+    case "SENT":
+      return "resolve";
+    default:
+      return null;
   }
 }
 
 export type ReferralTransition =
-  | { ok: true; to: ReferralStatus }
-  | { ok: false; message: string };
+  { ok: true; to: ReferralStatus } | { ok: false; message: string };
 
-export function transitionReferral(status: string, action: ReferralAction): ReferralTransition {
+export function transitionReferral(
+  status: string,
+  action: ReferralAction,
+): ReferralTransition {
   if (action === "APPROVE" || action === "REJECT") {
     if (status !== "PENDING_MIDWIFE_APPROVAL") {
-      return { ok: false, message: `Rujukan sudah berstatus ${status} — keputusan bidan hanya untuk kandidat baru` };
+      return {
+        ok: false,
+        message: `Rujukan sudah berstatus ${status} — keputusan bidan hanya untuk kandidat baru`,
+      };
     }
     return { ok: true, to: action === "APPROVE" ? "APPROVED" : "REJECTED" };
   }
   if (action === "SEND") {
     if (status !== "APPROVED") {
-      return { ok: false, message: "Rujukan harus disetujui bidan terlebih dulu sebelum dikirim ke Puskesmas" };
+      return {
+        ok: false,
+        message:
+          "Rujukan harus disetujui bidan terlebih dulu sebelum dikirim ke Puskesmas",
+      };
     }
     return { ok: true, to: "SENT" };
   }
   // RESOLVE
   if (status !== "SENT") {
-    return { ok: false, message: "Rujukan baru bisa ditandai selesai setelah dikirim ke Puskesmas" };
+    return {
+      ok: false,
+      message:
+        "Rujukan baru bisa ditandai selesai setelah dikirim ke Puskesmas",
+    };
   }
   return { ok: true, to: "RESOLVED" };
 }
 
 /** Sumber kandidat rujukan, untuk label tampilan di UI. */
-export function referralSourceLabel(r: { source_task_id?: string | null; reason?: string | null }): string {
+export function referralSourceLabel(r: {
+  source_task_id?: string | null;
+  reason?: string | null;
+}): string {
   if (r.source_task_id) return "Laporan tanda bahaya kader saat kunjungan";
-  if ((r.reason ?? "").toUpperCase().includes("BGM")) return "Pindaian penanda BGM dari sumber data";
+  if ((r.reason ?? "").toUpperCase().includes("BGM"))
+    return "Pindaian penanda BGM dari sumber data";
   return "Dibuat manual oleh bidan";
 }

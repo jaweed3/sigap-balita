@@ -11,7 +11,7 @@ Proyek ini dibangun untuk cabang **Software Development — Tech League GDGoC IP
 1. Bidan mengimpor ekspor data balita (CSV mengikuti format register Posyandu/e-PPGBM/ASIK).
 2. Agen memindai layanan yang terlewat per anak: absen penimbangan, berat tidak naik, imunisasi tertinggal — setiap tanda disertai alasannya.
 3. Bidan menyetujui/menunda antrean kunjungan (gerbang human-in-the-loop); kandidat rujukan diputuskan terpisah.
-4. Kader menerima tugas per RT, membuka brief rumah tangga (checklist SAJI), mencatat hasil kunjungan dalam tiga ketukan.
+4. Kader menerima tugas per RT di dashboard Hari Ini (ringkasan, cari/filter RT & status, badge balasan WA ibu), membuka brief rumah tangga (riwayat berat/imunisasi, checklist SAJI interaktif), dan mencatat hasil kunjungan dalam tiga ketukan — termasuk kunjungan ulang untuk tugas Jadwal Ulang dan antrian offline yang tersinkron otomatis. Halaman Wilayah Saya (read-only) dan Riwayat melengkapi perannya; detail implementasi di [`rencana-role-kader.md`](rencana-role-kader.md).
 5. Bidan mengevaluasi hasil, menutup siklus, dan mengekspor hasilnya kembali.
 
 Fitur yang sengaja **tidak** dibangun: aplikasi orang tua terpisah (orang tua cukup menerima pesan WhatsApp simulasi), integrasi API ASIK langsung (impor/ekspor CSV), dan klasifikasi gizi baru (status diambil dari sumber, diverifikasi bidan).
@@ -42,6 +42,7 @@ Verifikasi:
 ```bash
 bun test            # unit test aturan pindaian (domain)
 bunx tsc --noEmit   # typecheck penuh client + server
+bun run check       # lint (Biome) + typecheck + test — aturan & anti-pattern: aturan-kode.md
 ```
 
 ## Arsitektur
@@ -55,11 +56,9 @@ src/
     domain/          Logic murni yang bisa diuji: scanner layanan terlewat, hitung SKDN
     services/        Auth, impor bundle, orkestrator agen, workflow, ringkasan, seed
     repositories/    Akses data per agregat (users, children, imports, cycles, messages, audit)
-    interfaces/
-      http/          Plugin route Elysia per peran (auth, bidan, kader)
-      adapters/      Adapter eksternal (simulasi WhatsApp); LLM menyusul di belakang interface yang sama
-      agent.ts       Kontrak AgentOrchestrator (implementasi LLM & deterministik berbagi kontrak)
-      notifier.ts    Kontrak pengiriman pesan keluar
+    http/            Plugin route Elysia per peran (auth, bidan, kader)
+    ports/           Kontrak murni: AgentOrchestrator, Notifier, Transcriber, RegisterExtractor
+    adapters/        Implementasi port: Baileys & simulasi WhatsApp, LLM parse, STT
     infrastructure/  Koneksi DB (SQLite via bun:sqlite untuk demo), sesi, helper HTTP
     app.ts           Komposisi aplikasi Elysia + serving SPA produksi
     index.ts         Entry point: seed bila DB kosong, lalu listen
@@ -110,6 +109,43 @@ bun start                        # pertama kali: scan QR dengan nomor posyandu/k
 - Balasan masuk ditangkap dari event `messages.upsert` Baileys, diklasifikasikan deterministik (`1`/`2`/kata kunci jadwal/tanda bahaya/bebas — lihat `src/server/domain/parentReply.ts`), lalu dicatat ke `messages.reply_code` tugas terkait. Endpoint `POST /api/whatsapp/inbound` (khusus bidan) adalah jembatan setara untuk demo/uji loop yang sama tanpa socket sungguhan.
 - **Risiko jujur:** Baileys adalah WA Web _unofficial_ yang secara teknis melanggar ToS WhatsApp untuk pemakaian massal — pakai nomor khusus terpisah, volume wajar, dan siapkan migrasi ke **WhatsApp Business API** resmi (adapter baru di interface `Notifier` yang sama, services tidak berubah).
 
+## Deployment (Podman)
+
+Stack produksi disengaja seringan mungkin: **satu proses Bun** (Elysia API + SolidJS statis dari `dist/`) dan **SQLite di volume** — tidak ada database server terpisah. `Containerfile` multi-stage: stage build menjalankan Vite, stage runtime hanya berisi `node_modules` produksi + `src/server` + `src/shared` + `dist/client` + `sample-data` (untuk seed awal), jalan sebagai user non-root `bun`, root filesystem bisa read-only.
+
+```bash
+podman build --format docker -t localhost/sigapbalita:latest .
+podman run -d --name sigapbalita -p 3000:3000 -v sigap-data:/data:U localhost/sigapbalita:latest
+# atau dengan compose (healthcheck + restart policy sudah disetel):
+podman-compose up -d --build
+```
+
+Jalur termudah (tanpa plugin compose): `./scripts/deploy.sh up|down|destroy|status|logs` (atau `make up`, `make down`, `make status`) — `up` membangun image dan mengganti container tanpa menyentuh volume, `down` hanya berhenti, `destroy` butuh konfirmasi eksplisit karena menghapus volume.
+
+Deploy yang sudah berjalan: PC Putih (WSL2 Ubuntu, `~/sigapbalita`), Podman rootless terpasang via apt, container `sigapbalita` sehat di `http://localhost:3000` (dari browser Windows lewat localhost-forwarding WSL), restart otomatis aktif (`podman-restart` + linger). Catatan SSH: OpenSSH Windows di PC itu default shell-nya `wsl.exe` sehingga perintah non-interaktif dari luar gagal (`wsl.exe` menolak `-c`); deploy jarak jauh dilakukan lewat sesi interaktif, atau perbaiki permanen dari PowerShell admin di PC Putih: setel `DefaultShell` di `HKLM\SOFTWARE\OpenSSH` ke `powershell.exe` lalu restart layanan sshd.
+
+- **State hanya di volume `/data`** (`app.db` SQLite + `baileys-auth/` bila WA sungguhan). Update aplikasi = build ulang + ganti container; volume tidak disentuh. Backup: berhenti/pause container lalu salin file SQLite dari volume (atau `sqlite3 app.db .backup`), karena SQLite = **satu proses penulis** — jangan menjalankan lebih dari satu replica di volume yang sama.
+- **TLS wajib di produksi**: `NODE_ENV=production` membuat cookie sesi berflag `Secure`, jadi aplikasi harus diakses lewat HTTPS (terminasi TLS di reverse proxy, atau jaringan terpercaya/VPN). Di `http://` biasa browser menolak cookie setelah login. Di mesin lokal tanpa proxy, akses memakai `http://127.0.0.1:3000` masih bisa untuk uji API (curl), tapi login UI penuh butuh HTTPS atau `NODE_ENV` non-production.
+- **Default aman**: image menyetel `WHATSAPP_PROVIDER=simulated` (pesan hanya tercatat di outbox). Untuk WA sungguhan, setel `WHATSAPP_PROVIDER=baileys`, sediakan volume untuk `BAILEYS_AUTH_DIR`, dan pairing QR sekali dari halaman Evaluasi & WA.
+- Verifikasi cepat sesudah deploy: `curl http://127.0.0.1:3000/health` harus `{"ok":true}`; healthcheck container mencapai `healthy` dalam ~1 menit pertama. Ukuran image terukur saat dokumen ini ditulis: ±324 MB (didominasi runtime Bun + dependensi produksi termasuk Baileys) — optimasi lanjutan (mis. memangkas aset maskot `dist/`, memisahkan dependensi Baileys) adalah pekerjaan terpisah bila target footprint diperketat.
+
+### Subdomain `sigap.wedjaw.my.id` via Cloudflare Tunnel
+
+Tanpa Worker: subdomain di-route langsung ke container di PC Putih oleh tunnel cloudflared, jadi satu origin persis seperti akses lokal (cookie sesi, WebSocket bila ada, dan semua `/api/*` tidak berubah). Urutan pasang:
+
+1. Di PC Putih (WSL), pasang cloudflared dan login: `cloudflared tunnel login`, lalu buat tunnel + DNS:
+   ```bash
+   cloudflared tunnel create wedjaw
+   cloudflared tunnel route dns wedjaw sigap.wedjaw.my.id
+   ```
+2. Taruh `~/.cloudflared/config.yml` di PC Putih dengan ingress `sigap.wedjaw.my.id -> http://localhost:3000` (tunnel-name `wedjaw`, credentials-file JSON hasil `create`), plus catch-all `http_status:404`. Hostname memakai subdomain `sigap` karena apex `wedjaw.my.id` sudah berisi situs lain yang tidak boleh ditimpa.
+3. Jalankan sebagai user systemd service (linger sudah aktif di PC Putih): unit `cloudflared.service` menjalankan `cloudflared --config ~/.cloudflared/config.yml tunnel run wedjaw`; enable + start.
+4. Verifikasi dari luar: `curl https://sigap.wedjaw.my.id/health` harus `{"ok":true}`, lalu buka `https://sigap.wedjaw.my.id/` di browser.
+
+Status: **sudah terpasang dan terverifikasi** (tunnel `wedjaw` terhubung, `https://sigap.wedjaw.my.id/health` + login bidan menembus ke container PC Putih). Update aplikasi di PC Putih: sinkronkan source terbaru ke `~/sigapbalita` lalu `./scripts/deploy.sh up`. Mencabut akses publik: `systemctl --user disable --now cloudflared` (jangan hapus tunnel/DNS sebelum yakin), lalu `./scripts/deploy.sh down` untuk berhenti total.
+
+Wrangler/Worker dengan sengaja TIDAK dipakai untuk jalur ini karena kode server (Elysia + bun:sqlite + Baileys) memang berjalan di origin Podman, bukan di runtime Worker; Worker hanya akan menjadi proxy tambahan tanpa manfaat di skala ini.
+
 ## Data demo & privasi
 
 - Seluruh data di `sample-data/` adalah **sintetis** (generator deterministik di `scripts/generate-sample-data.py`), dibuat mengikuti format publik Register Balita Posyandu (Format 2), Kohort Balita, e-PPGBM, ASIK, dan Buku KIA 2024. Tidak ada data pasien asli, tidak ada NIK.
@@ -125,6 +161,10 @@ bun start                        # pertama kali: scan QR dengan nomor posyandu/k
 | `LLM_BASE_URL`  | `https://api.openai.com/v1` | Base URL gateway LLM (proxy/router OpenAI-compatible boleh) |
 | `LLM_MODEL`     | `gpt-4o-mini` | Model yang mendukung tool calling                             |
 | `NODE_ENV`      | —             | `production` untuk cookie `Secure` + serving build statis |
+
+## Validasi pengguna
+
+Status bukti lapangan (umpan balik bidan/kader dari posyandu), hipotesis target pengguna, dan panduan wawancara lanjutan ada di [`validasi-pengguna.md`](validasi-pengguna.md) — keputusan target pengguna ditulis di dokumen itu setelah wawancara dilakukan, bukan diasumsikan.
 
 ## Lisensi
 

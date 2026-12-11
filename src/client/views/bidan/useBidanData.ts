@@ -1,5 +1,5 @@
 import { createEffect, createSignal } from "solid-js";
-import { api, unwrap } from "../../api";
+import { bidanApi } from "../../api";
 import type { Feedback } from "../../components/FeedbackPopup";
 
 /**
@@ -25,8 +25,8 @@ export function useBidanData() {
     setErr("");
     try {
       const [s, ev] = await Promise.all([
-        unwrap(api.api.summary.get() as any),
-        unwrap(api.api.evaluation.get() as any),
+        bidanApi.summary(),
+        bidanApi.evaluation(),
       ]);
       setData(s);
       setEvalData(ev);
@@ -59,8 +59,23 @@ export function useBidanData() {
   }
 
   return {
-    data, evalData, err, feedback, busy, tick, setTick, setErr, setFeedback,
-    postponing, setPostponing, reason, setReason,
-    confirmClose, setConfirmClose, confirmReset, setConfirmReset, act,
+    data,
+    evalData,
+    err,
+    feedback,
+    busy,
+    tick,
+    setTick,
+    setErr,
+    setFeedback,
+    postponing,
+    setPostponing,
+    reason,
+    setReason,
+    confirmClose,
+    setConfirmClose,
+    confirmReset,
+    setConfirmReset,
+    act,
   };
 }

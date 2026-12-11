@@ -42,20 +42,24 @@
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  transition: transform 0.35s var(--lp-ease-out), box-shadow 0.35s var(--lp-ease-out);
+  transition:
+    transform 0.35s var(--lp-ease-out),
+    box-shadow 0.35s var(--lp-ease-out);
 }
 
-.lp-bento-card:hover { transform: translateY(-4px); }
+.lp-bento-card:hover {
+  transform: translateY(-4px);
+}
 
 .lp-bento-card--soft {
-  background: linear-gradient(135deg, #DCEAD3 0%, #EFF3E8 55%, #F8F7F2 100%);
+  background: linear-gradient(135deg, #dcead3 0%, #eff3e8 55%, #f8f7f2 100%);
   border: 1px solid rgba(75, 107, 60, 0.14);
   color: var(--lp-ink);
 }
 
 .lp-bento-card--dark {
   background: var(--lp-moss-dark);
-  color: #F6F5F0;
+  color: #f6f5f0;
   box-shadow: 0 18px 36px -18px rgba(27, 43, 31, 0.45);
 }
 
@@ -96,7 +100,9 @@
   width: 120px;
   opacity: 0.22;
   pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.35s var(--lp-ease-out);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s var(--lp-ease-out);
 }
 
 .lp-bento-card--dark:hover .lp-bento-mascot-corner {
@@ -137,13 +143,12 @@
   gap: 8px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: #6E7A70;
+  color: #6e7a70;
 }
 
 .lp-trust-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #9BB485;
+  background: #9bb485;
 }
-

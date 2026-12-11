@@ -54,6 +54,10 @@ CREATE TABLE IF NOT EXISTS children (
   sex TEXT NOT NULL CHECK (sex IN ('L','P')),
   mother_name TEXT,
   mother_phone TEXT,
+  -- Field kesehatan OPSIONAL (issue #4): hanya diisi bila memang tercatat/diperiksa.
+  health_history TEXT,
+  allergies TEXT,
+  blood_type TEXT CHECK (blood_type IS NULL OR blood_type IN ('A','B','AB','O')),
   pending_register_json TEXT,
   pending_register_at TEXT,
   rt_rw TEXT NOT NULL,
@@ -200,7 +204,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_cycle_status ON visit_tasks(cycle_id, statu
 
 CREATE TABLE IF NOT EXISTS visit_outcomes (
   id TEXT PRIMARY KEY,
-  task_id TEXT NOT NULL UNIQUE REFERENCES visit_tasks(id) ON DELETE CASCADE,
+  task_id TEXT NOT NULL REFERENCES visit_tasks(id) ON DELETE CASCADE, -- boleh >1 upaya: kunjungan ulang RESCHEDULED mencatat outcome baru
   posyandu_id TEXT NOT NULL REFERENCES posyandus(id) ON DELETE CASCADE,
   reported_by TEXT NOT NULL REFERENCES users(id),
   outcome_code TEXT NOT NULL,

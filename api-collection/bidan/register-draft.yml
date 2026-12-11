@@ -1,0 +1,27 @@
+info:
+  name: Baca draf pendaftaran WA
+  type: http
+  seq: 16
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/children/register-draft"
+  params:
+    - name: phone
+      value: "{{phone}}"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Status draf per nomor: none|invited|confirm|submitted. Body draf hanya dikembalikan pada tahap submitted (ibu sudah menjawab ya).

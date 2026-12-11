@@ -1,0 +1,22 @@
+info:
+  name: Evaluasi siklus
+  type: http
+  seq: 2
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/evaluation"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN atau KADER (route tidak membatasi role)
+
+  Hitungan status tugas + outcome + daftar task_outcomes siklus terakhir untuk halaman Evaluasi & WA.

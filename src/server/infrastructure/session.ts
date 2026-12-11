@@ -22,7 +22,7 @@ export function createSession(userId: string): string {
   // Bersihkan sesi kedaluwarsa sekalian (format ISO dari JS selalu sama).
   db.query(`DELETE FROM sessions WHERE expires_at <= ?`).run(nowIso);
   db.query(
-    `INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`
+    `INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`,
   ).run(token, userId, nowIso, new Date(now + TTL_MS).toISOString());
   return token;
 }
@@ -36,9 +36,14 @@ export function destroySession(headers: HeaderLike): void {
 }
 
 export function tokenFrom(headers: HeaderLike): string | null {
-  const raw = typeof (headers as Headers).get === "function"
-    ? ((headers as Headers).get("cookie") ?? "")
-    : String((headers as Record<string, string | undefined>)["cookie"] ?? (headers as Record<string, string | undefined>)["Cookie"] ?? "");
+  const raw =
+    typeof (headers as Headers).get === "function"
+      ? ((headers as Headers).get("cookie") ?? "")
+      : String(
+          (headers as Record<string, string | undefined>)["cookie"] ??
+            (headers as Record<string, string | undefined>)["Cookie"] ??
+            "",
+        );
   const m = raw.match(/(?:^|;\s*)sid=([^;]+)/);
   return m ? decodeURIComponent(m[1]) : null;
 }
@@ -46,9 +51,9 @@ export function tokenFrom(headers: HeaderLike): string | null {
 export function currentUser(headers: HeaderLike): UserRow | null {
   const token = tokenFrom(headers);
   if (!token) return null;
-  const row = db.query(
-    `SELECT token, user_id, expires_at FROM sessions WHERE token = ?`
-  ).get(token) as SessionRow | null;
+  const row = db
+    .query(`SELECT token, user_id, expires_at FROM sessions WHERE token = ?`)
+    .get(token) as SessionRow | null;
   if (!row) return null;
   if (Date.parse(row.expires_at) <= Date.now()) {
     db.query(`DELETE FROM sessions WHERE token = ?`).run(token);

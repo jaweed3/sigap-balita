@@ -1,0 +1,36 @@
+info:
+  name: Keputusan perubahan register dari WA
+  type: http
+  seq: 19
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/children/:childId/register-update/decide"
+  params:
+    - name: childId
+      value: "{{childId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "decision": "APPROVE"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  APPROVE menerapkan field tertunda ke record; REJECT membuangnya. Tanpa perubahan pending: 409.

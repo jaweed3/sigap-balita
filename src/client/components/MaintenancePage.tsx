@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import mascotTired from "../assets/mascot-tired.png";
+import mascotTired from "../assets/mascot-tired.webp";
 import "../landing.css";
 
 /**
@@ -25,7 +25,8 @@ export default function MaintenancePage(props: {
         />
         <h1 class="maint-title">Sistem Sedang Dalam Perbaikan</h1>
         <p class="maint-desc">
-          Kami sedang melakukan pembaruan agar layanan SigapBalita lebih stabil untuk bidan dan kader. Silakan coba beberapa saat lagi.
+          Kami sedang melakukan pembaruan agar layanan SigapBalita lebih stabil
+          untuk bidan dan kader. Silakan coba beberapa saat lagi.
         </p>
         <div class="maint-actions">
           <button

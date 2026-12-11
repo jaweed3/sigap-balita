@@ -4,5 +4,11 @@
  * dashboardSummary (summary + evaluasi), childrenMonitoring, vaccinationBoard.
  */
 export { getSummary, getEvaluation } from "./summary/dashboardSummary";
-export { getChildrenMonitoring, type ChildrenQuery } from "./summary/childrenMonitoring";
-export { getVaccinationBoard, type VaccinationQuery } from "./summary/vaccinationBoard";
+export {
+  getChildrenMonitoring,
+  type ChildrenQuery,
+} from "./summary/childrenMonitoring";
+export {
+  getVaccinationBoard,
+  type VaccinationQuery,
+} from "./summary/vaccinationBoard";

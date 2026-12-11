@@ -8,15 +8,16 @@ import LoadingOverlay from "./components/LoadingOverlay";
 import ErrorPage from "./components/ErrorPage";
 import EarlyAccessModal from "./components/EarlyAccessModal";
 import MaintenancePage from "./components/MaintenancePage";
-import mascotHello from "./assets/mascot-hello.png";
-import mascotAngry from "./assets/mascot-angry.png";
+import mascotHello from "./assets/mascot-hello.webp";
+import mascotAngry from "./assets/mascot-angry.webp";
 
 export default function App() {
   const initialMaintenance =
     import.meta.env.VITE_MAINTENANCE === "true" ||
     new URLSearchParams(window.location.search).get("maintenance") === "1";
 
-  const [maintenanceMode, setMaintenanceMode] = createSignal(initialMaintenance);
+  const [maintenanceMode, setMaintenanceMode] =
+    createSignal(initialMaintenance);
   const [showLogin, setShowLogin] = createSignal(false);
   const [earlyAccessOpen, setEarlyAccessOpen] = createSignal(false);
   const [user, setUser] = createSignal<PublicUser | null>(null);
@@ -30,7 +31,9 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const data = await unwrap(api.api.auth.login.post({ username: u, password: p }) as any);
+      const data = await unwrap(
+        api.api.auth.login.post({ username: u, password: p }) as any,
+      );
       setUser(data.user as PublicUser);
     } catch (e: any) {
       setError(e?.message ?? "Username atau kata sandi salah.");
@@ -49,7 +52,7 @@ export default function App() {
     try {
       await unwrap(api.api.auth.logout.post() as any);
     } catch {
-      /* abaikan */
+      // Invariant: sesi server bisa sudah tidak valid — logout lokal tetap sah dan tidak dibatalkan kegagalan jaringan.
     }
     setUser(null);
     setShowLogin(false);
@@ -85,9 +88,14 @@ export default function App() {
       >
         <LoadingOverlay
           show={checking() || busy()}
-          message={busy() && !checking() ? "Sebentar ya, lagi masuk…" : undefined}
+          message={
+            busy() && !checking() ? "Sebentar ya, lagi masuk…" : undefined
+          }
         />
-        <Show when={!checking()} fallback={<div class="main-area" aria-hidden="true" />}>
+        <Show
+          when={!checking()}
+          fallback={<div class="main-area" aria-hidden="true" />}
+        >
           <Show
             when={user()}
             fallback={
@@ -111,7 +119,13 @@ export default function App() {
                 <main class="login-wrap">
                   <section class="login-box">
                     <div class="login-mascot-wrap">
-                      <img src={mascotHello} alt="Maskot Melati SigapBalita melambai" class="mascot-img" width="112" height="112" />
+                      <img
+                        src={mascotHello}
+                        alt="Maskot Melati SigapBalita melambai"
+                        class="mascot-img"
+                        width="112"
+                        height="112"
+                      />
                     </div>
                     <h1>SigapBalita</h1>
                     <p class="login-sub">Posyandu Melati · Kunjungan Rumah</p>
@@ -141,25 +155,47 @@ export default function App() {
 
                     <Show when={error()}>
                       <div class="alert alert-err">
-                        <img src={mascotAngry} alt="" class="alert-mascot" width="38" height="38" />
+                        <img
+                          src={mascotAngry}
+                          alt=""
+                          class="alert-mascot"
+                          width="38"
+                          height="38"
+                        />
                         <span>{error()}</span>
                       </div>
                     </Show>
 
-                    <button class="btn btn-lg" disabled={busy()} onClick={() => login()}>
+                    <button
+                      class="btn btn-lg"
+                      disabled={busy()}
+                      onClick={() => login()}
+                    >
                       {busy() ? "Memproses…" : "Masuk"}
                     </button>
 
                     <div class="demo-divider">masuk cepat demo</div>
 
                     <div class="demo-row">
-                      <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("bidan")}>
+                      <button
+                        class="demo-chip"
+                        disabled={busy()}
+                        onClick={() => quickLogin("bidan")}
+                      >
                         Bidan
                       </button>
-                      <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("kader1")}>
+                      <button
+                        class="demo-chip"
+                        disabled={busy()}
+                        onClick={() => quickLogin("kader1")}
+                      >
                         Kader Sari
                       </button>
-                      <button class="demo-chip" disabled={busy()} onClick={() => quickLogin("kader2")}>
+                      <button
+                        class="demo-chip"
+                        disabled={busy()}
+                        onClick={() => quickLogin("kader2")}
+                      >
                         Kader Budi
                       </button>
                     </div>

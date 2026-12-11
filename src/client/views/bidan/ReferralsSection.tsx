@@ -24,24 +24,28 @@ export default function ReferralsSection(props: ReferralsSectionProps) {
       onDecide={(id, decision) => {
         const r = referrals().find((x) => x.id === id);
         void act(
-          () => unwrap(api.api.referrals({ id }).decide.post({ decision }) as any),
+          () =>
+            unwrap(api.api.referrals({ id }).decide.post({ decision }) as any),
           decision === "APPROVE"
             ? `Rujukan ${r ? childDisplayName(r) : "anak"} disetujui — lanjut kirim ke ${props.puskesmasName}.`
-            : `Rujukan ${r ? childDisplayName(r) : "anak"} ditolak.`
+            : `Rujukan ${r ? childDisplayName(r) : "anak"} ditolak.`,
         );
       }}
       onSend={(id) => {
         const r = referrals().find((x) => x.id === id);
         void act(
           () => unwrap((api.api as any).referrals({ id }).send.post() as any),
-          `Rujukan ${r ? childDisplayName(r) : "anak"} dikirim ke ${props.puskesmasName}.`
+          `Rujukan ${r ? childDisplayName(r) : "anak"} dikirim ke ${props.puskesmasName}.`,
         );
       }}
       onResolve={(id, notes) => {
         const r = referrals().find((x) => x.id === id);
         void act(
-          () => unwrap((api.api as any).referrals({ id }).resolve.post({ notes }) as any),
-          `Rujukan ${r ? childDisplayName(r) : "anak"} ditandai selesai ditangani.`
+          () =>
+            unwrap(
+              (api.api as any).referrals({ id }).resolve.post({ notes }) as any,
+            ),
+          `Rujukan ${r ? childDisplayName(r) : "anak"} ditandai selesai ditangani.`,
         );
       }}
     />

@@ -18,7 +18,16 @@ export const OTHER_OUTCOMES: OutcomeCode[] = [
 
 export type KaderFilter = "todo" | "done";
 
-/** Status tugas yang berarti kunjungan sudah selesai/ditindaklanjuti. */
+/**
+ * Status tugas yang benar-benar selesai. RESCHEDULED dan ESCALATED bukan
+ * "selesai": yang pertama masih bisa dikunjungi ulang kader, yang kedua
+ * menunggu keputusan bidan — keduanya harus tetap terlihat di Hari Ini.
+ */
 export function isDoneStatus(status: string): boolean {
-  return ["COMPLETED", "ESCALATED", "RESCHEDULED", "CLOSED"].includes(status);
+  return ["COMPLETED", "CLOSED"].includes(status);
+}
+
+/** Tugas yang masih bisa kader kerjakan sekarang (termasuk kunjungan ulang). */
+export function isActionableStatus(status: string): boolean {
+  return ["ASSIGNED", "IN_PROGRESS", "RESCHEDULED"].includes(status);
 }

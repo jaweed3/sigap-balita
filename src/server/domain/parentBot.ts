@@ -33,9 +33,9 @@ const HELP_MENU =
   "Saya bisa membantu:\n" +
   "• Balas 1 — setuju dikunjungi kader di rumah\n" +
   "• Balas 2 — akan datang ke posyandu/pustu\n" +
-  "• Tulis \"imunisasi\" — cek imunisasi anak Ibu\n" +
-  "• Tulis \"berat anak\" — cek hasil timbang terakhir\n" +
-  "• Tulis \"jadwal posyandu\" — jadwal posyandu bulan ini\n" +
+  '• Tulis "imunisasi" — cek imunisasi anak Ibu\n' +
+  '• Tulis "berat anak" — cek hasil timbang terakhir\n' +
+  '• Tulis "jadwal posyandu" — jadwal posyandu bulan ini\n' +
   "• Tulis alasan bila perlu jadwal ulang\n" +
   "Untuk darurat, segera ke puskesmas/IGD terdekat.";
 
@@ -48,27 +48,37 @@ function immunizationText(ctx: MotherBotContext): string {
   const given = list.filter((i) => i.dose_status === "GIVEN").length;
   const due = list
     .filter((i) => i.dose_status === "DUE")
-    .sort((a, b) => String(a.due_date ?? "").localeCompare(String(b.due_date ?? "")));
+    .sort((a, b) =>
+      String(a.due_date ?? "").localeCompare(String(b.due_date ?? "")),
+    );
   const missed = list.filter((i) => i.dose_status === "MISSED");
-  const lines: string[] = [`Imunisasi ${ctx.childAlias}: ${given} sudah diberikan.`];
+  const lines: string[] = [
+    `Imunisasi ${ctx.childAlias}: ${given} sudah diberikan.`,
+  ];
   if (due.length > 0) {
     lines.push("Berikutnya:");
     for (const d of due.slice(0, 3)) {
-      lines.push(`• ${d.antigen}${d.due_date ? ` — jatuh tempo ${d.due_date}` : ""}`);
+      lines.push(
+        `• ${d.antigen}${d.due_date ? ` — jatuh tempo ${d.due_date}` : ""}`,
+      );
     }
   }
   if (missed.length > 0) {
-    lines.push(`Terlewat: ${missed.map((m) => m.antigen).join(", ")}. Bawa Buku KIA saat ke posyandu/pustu untuk dilengkapi ya.`);
+    lines.push(
+      `Terlewat: ${missed.map((m) => m.antigen).join(", ")}. Bawa Buku KIA saat ke posyandu/pustu untuk dilengkapi ya.`,
+    );
   }
   if (due.length === 0 && missed.length === 0) {
-    lines.push("Tidak ada imunisasi yang tertunda. Tetap datang ke posyandu untuk penimbangan ya.");
+    lines.push(
+      "Tidak ada imunisasi yang tertunda. Tetap datang ke posyandu untuk penimbangan ya.",
+    );
   }
   return lines.join("\n");
 }
 
 export function buildMotherReply(
   intent: ParentReplyIntent,
-  ctx: MotherBotContext
+  ctx: MotherBotContext,
 ): { templateCode: string; text: string } {
   const name = bu(ctx);
   switch (intent) {
@@ -93,7 +103,10 @@ export function buildMotherReply(
         text: `${name}, segera bawa ${ctx.childAlias} ke puskesmas atau IGD terdekat, atau hubungi Bidan ${ctx.bidanName ?? "kami"} sekarang juga. Kami sudah meneruskan pesan Ibu ke Bidan untuk ditindaklanjuti.`,
       };
     case "CHECK_IMMUNIZATION":
-      return { templateCode: "PARENT_REPLY_IMMUNIZATION", text: immunizationText(ctx) };
+      return {
+        templateCode: "PARENT_REPLY_IMMUNIZATION",
+        text: immunizationText(ctx),
+      };
     case "CHECK_WEIGHT":
       return {
         templateCode: "PARENT_REPLY_WEIGHT",
@@ -129,7 +142,9 @@ export function buildSelectChildReply(input: {
   motherName: string | null;
   childAliases: string[];
 }): { templateCode: string; text: string } {
-  const name = input.motherName?.trim() ? `Bu ${input.motherName.trim()}` : "Bu";
+  const name = input.motherName?.trim()
+    ? `Bu ${input.motherName.trim()}`
+    : "Bu";
   const list = input.childAliases.map((a, i) => `${i + 1}. ${a}`).join("\n");
   return {
     templateCode: "PARENT_REPLY_SELECT_CHILD",
@@ -153,7 +168,9 @@ export function buildRegisterInviteText(input: {
   motherName?: string | null;
   posyanduName?: string | null;
 }): { templateCode: string; text: string } {
-  const name = input.motherName?.trim() ? `Bu ${input.motherName.trim()}` : "Bu";
+  const name = input.motherName?.trim()
+    ? `Bu ${input.motherName.trim()}`
+    : "Bu";
   return {
     templateCode: "REGISTER_INVITE",
     text:
@@ -175,16 +192,23 @@ export function buildRegisterConfirmText(draft: {
   const lines = ["Maaf Bu, izin klarifikasi. Apakah data berikut sudah benar?"];
   if (draft.motherName) lines.push(`• Nama ibu: ${draft.motherName}`);
   if (draft.childName) lines.push(`• Nama anak: ${draft.childName}`);
-  if (draft.dateOfBirth) lines.push(`• Tanggal lahir anak: ${draft.dateOfBirth}`);
+  if (draft.dateOfBirth)
+    lines.push(`• Tanggal lahir anak: ${draft.dateOfBirth}`);
   else if (draft.ageText) lines.push(`• Umur anak: ${draft.ageText}`);
-  if (draft.sex) lines.push(`• Jenis kelamin anak: ${draft.sex === "L" ? "Laki-laki" : "Perempuan"}`);
+  if (draft.sex)
+    lines.push(
+      `• Jenis kelamin anak: ${draft.sex === "L" ? "Laki-laki" : "Perempuan"}`,
+    );
   if (draft.rtRw) lines.push(`• RT/RW: ${draft.rtRw}`);
   lines.push("Balas *ya* bila sudah benar, atau *salah* untuk mengirim ulang.");
   return { templateCode: "REGISTER_CONFIRM", text: lines.join("\n") };
 }
 
 /** Ibu menjawab salah pada klarifikasi — minta kirim ulang dari awal. */
-export function buildRegisterRetryText(posyanduName?: string | null): { templateCode: string; text: string } {
+export function buildRegisterRetryText(posyanduName?: string | null): {
+  templateCode: string;
+  text: string;
+} {
   return {
     templateCode: "REGISTER_RETRY",
     text:
@@ -195,7 +219,10 @@ export function buildRegisterRetryText(posyanduName?: string | null): { template
 }
 
 /** Nama anak dari draf tidak cocok dengan catatan — minta periksa ulang. */
-export function buildRegisterMismatchText(): { templateCode: string; text: string } {
+export function buildRegisterMismatchText(): {
+  templateCode: string;
+  text: string;
+} {
   return {
     templateCode: "REGISTER_MISMATCH",
     text: "Maaf Bu, nama anaknya belum cocok dengan catatan kami. Boleh periksa kembali nama anaknya, lalu kirim datanya sekali lagi ya Bu?",
@@ -203,7 +230,10 @@ export function buildRegisterMismatchText(): { templateCode: string; text: strin
 }
 
 /** Voice note tidak bisa ditranskripsikan (STT tidak tersedia/gagal) — minta ketik. */
-export function buildVoiceFallbackText(): { templateCode: string; text: string } {
+export function buildVoiceFallbackText(): {
+  templateCode: string;
+  text: string;
+} {
   return {
     templateCode: "REGISTER_VOICE_FALLBACK",
     text: "Maaf Bu, voice note-nya belum bisa kami dengarkan otomatis. Boleh ketik datanya ya Bu? Nama ibu, nama anak, tanggal lahir anak, jenis kelamin anak, dan RT/RW.",
@@ -211,7 +241,10 @@ export function buildVoiceFallbackText(): { templateCode: string; text: string }
 }
 
 /** Data untuk pendaftaran baru belum lengkap — sebutkan yang kurang, minta kirim ulang lengkap. */
-export function buildRegisterIncompleteText(missingLabels: string[]): { templateCode: string; text: string } {
+export function buildRegisterIncompleteText(missingLabels: string[]): {
+  templateCode: string;
+  text: string;
+} {
   return {
     templateCode: "REGISTER_INCOMPLETE",
     text:
@@ -221,7 +254,10 @@ export function buildRegisterIncompleteText(missingLabels: string[]): { template
 }
 
 /** Data terkonfirmasi ibu dan sudah masuk — bidan menerima lewat dashboard/audit. */
-export function buildRegisterThanksText(childName?: string | null): { templateCode: string; text: string } {
+export function buildRegisterThanksText(childName?: string | null): {
+  templateCode: string;
+  text: string;
+} {
   const child = childName?.trim() ? ` untuk ${childName.trim()}` : "";
   return {
     templateCode: "REGISTER_THANKS",

@@ -1,0 +1,28 @@
+info:
+  name: Brief satu tugas
+  type: http
+  seq: 3
+  tags:
+    - kader
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/kader/tasks/:id/brief"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (pemilik tugas)
+
+  Konteks kunjungan: flags, riwayat penimbangan terassess, imunisasi, outcome semua upaya, referral read-only bila eskalasi.
+  Tugas orang lain / beda posyandu: 403.

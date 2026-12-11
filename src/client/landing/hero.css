@@ -10,7 +10,7 @@
   min-height: 580px;
   border-radius: var(--lp-radius-xl);
   overflow: hidden;
-  background: #F4EFE4;
+  background: #f4efe4;
   box-shadow:
     0 24px 60px -20px rgba(27, 43, 31, 0.16),
     inset 0 0 0 1px rgba(25, 36, 27, 0.06);
@@ -61,9 +61,27 @@
   backdrop-filter: blur(4px);
 }
 
-.lp-glass-orb--1 { width: 84px; height: 84px; top: 18%; left: 14%; opacity: 0.75; }
-.lp-glass-orb--2 { width: 52px; height: 52px; top: 24%; right: 16%; opacity: 0.7; }
-.lp-glass-orb--3 { width: 32px; height: 32px; top: 44%; left: 26%; opacity: 0.55; }
+.lp-glass-orb--1 {
+  width: 84px;
+  height: 84px;
+  top: 18%;
+  left: 14%;
+  opacity: 0.75;
+}
+.lp-glass-orb--2 {
+  width: 52px;
+  height: 52px;
+  top: 24%;
+  right: 16%;
+  opacity: 0.7;
+}
+.lp-glass-orb--3 {
+  width: 32px;
+  height: 32px;
+  top: 44%;
+  left: 26%;
+  opacity: 0.55;
+}
 
 .lp-hero-mascot {
   position: absolute;
@@ -88,10 +106,24 @@
   animation: lp-gentle-float var(--lp-float-duration) ease-in-out infinite;
 }
 
-.lp-hero-mascot--left { width: clamp(130px, 14vw, 190px); bottom: 4%; left: 11%; z-index: 4; }
-.lp-hero-mascot--left img { animation-delay: -0.8s; }
-.lp-hero-mascot--right { width: clamp(120px, 13vw, 178px); bottom: 6%; right: 12%; z-index: 4; }
-.lp-hero-mascot--right img { animation-delay: -2.4s; }
+.lp-hero-mascot--left {
+  width: clamp(130px, 14vw, 190px);
+  bottom: 4%;
+  left: 11%;
+  z-index: 4;
+}
+.lp-hero-mascot--left img {
+  animation-delay: -0.8s;
+}
+.lp-hero-mascot--right {
+  width: clamp(120px, 13vw, 178px);
+  bottom: 6%;
+  right: 12%;
+  z-index: 4;
+}
+.lp-hero-mascot--right img {
+  animation-delay: -2.4s;
+}
 
 .lp-hero-moss-mist {
   position: absolute;
@@ -117,9 +149,24 @@
   filter: blur(0.4px);
 }
 
-.lp-floating-leaf--1 { top: 34%; left: 7%; transform: rotate(-22deg); }
-.lp-floating-leaf--2 { top: 28%; right: 8%; transform: rotate(35deg); width: 22px; }
-.lp-floating-leaf--3 { bottom: 16%; left: 32%; transform: rotate(18deg); width: 20px; filter: blur(1px); }
+.lp-floating-leaf--1 {
+  top: 34%;
+  left: 7%;
+  transform: rotate(-22deg);
+}
+.lp-floating-leaf--2 {
+  top: 28%;
+  right: 8%;
+  transform: rotate(35deg);
+  width: 22px;
+}
+.lp-floating-leaf--3 {
+  bottom: 16%;
+  left: 32%;
+  transform: rotate(18deg);
+  width: 20px;
+  filter: blur(1px);
+}
 
 .lp-hero-content {
   position: relative;
@@ -144,7 +191,7 @@
 }
 
 .lp-hero-title em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: "Instrument Serif", Georgia, serif;
   font-style: italic;
   font-weight: 400;
   font-size: 1.08em;
@@ -166,4 +213,3 @@
   flex-wrap: wrap;
   justify-content: center;
 }
-

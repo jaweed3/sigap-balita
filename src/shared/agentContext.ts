@@ -21,19 +21,30 @@ function missedAntigens(flags: ReasonFlagLike[]): string | null {
   return tail && tail !== f.code ? tail : null;
 }
 
-export function taskContextLine(flags: ReasonFlagLike[], priorityScore: number): string {
+export function taskContextLine(
+  flags: ReasonFlagLike[],
+  priorityScore: number,
+): string {
   const parts: string[] = [];
   if (flags.some((f) => f.code === "WEIGHT_NOT_UP")) {
     parts.push("berat badan stagnan/turun dari penimbangan sebelumnya");
   }
   const antigens = missedAntigens(flags);
   if (flags.some((f) => f.code === "IMMUNIZATION_MISSED")) {
-    parts.push(antigens ? `imunisasi ${antigens} tertinggal` : "terdapat imunisasi tertinggal");
+    parts.push(
+      antigens
+        ? `imunisasi ${antigens} tertinggal`
+        : "terdapat imunisasi tertinggal",
+    );
   }
   const streak = flags.find((f) => f.code === "ABSENT_STREAK");
   if (streak) {
     const months = streak.detail?.match(/(\d+)\s*bulan/)?.[1];
-    parts.push(months ? `absen timbang ${months} bulan beruntun` : "absen timbang beruntun");
+    parts.push(
+      months
+        ? `absen timbang ${months} bulan beruntun`
+        : "absen timbang beruntun",
+    );
   } else if (flags.some((f) => f.code === "ABSENT_CURRENT")) {
     parts.push("belum tercatat ditimbang bulan ini");
   }
@@ -44,11 +55,12 @@ export function taskContextLine(flags: ReasonFlagLike[], priorityScore: number):
     parts.push("belum berusia 12 bulan");
   }
 
-  const rec = priorityScore >= 45
-    ? "Disarankan kunjungan rumah minggu ini."
-    : priorityScore >= 25
-      ? "Disarankan kunjungan pada siklus ini."
-      : "Dapat dijadwalkan kunjungan bila kader tersedia.";
+  const rec =
+    priorityScore >= 45
+      ? "Disarankan kunjungan rumah minggu ini."
+      : priorityScore >= 25
+        ? "Disarankan kunjungan pada siklus ini."
+        : "Dapat dijadwalkan kunjungan bila kader tersedia.";
 
   if (parts.length === 0) return `Ada layanan terlewat dari register. ${rec}`;
   const joined = parts.join(", ");
@@ -75,7 +87,13 @@ export interface RtLoadRow {
   suggestion: string | null;
 }
 
-const ACTIONABLE = new Set(["PENDING_MIDWIFE_APPROVAL", "APPROVED", "ASSIGNED", "IN_PROGRESS", "RESCHEDULED"]);
+const ACTIONABLE = new Set([
+  "PENDING_MIDWIFE_APPROVAL",
+  "APPROVED",
+  "ASSIGNED",
+  "IN_PROGRESS",
+  "RESCHEDULED",
+]);
 
 /**
  * Beban per RT dari tugas yang belum selesai. Bila kader wilayah satu RT
@@ -85,29 +103,51 @@ const ACTIONABLE = new Set(["PENDING_MIDWIFE_APPROVAL", "APPROVED", "ASSIGNED", 
 export function kaderRtLoad(
   tasks: RtTaskLike[],
   assignments: KaderAssignmentLike[],
-  labelFor: (kaderId: string) => string | null
+  labelFor: (kaderId: string) => string | null,
 ): RtLoadRow[] {
   const active = tasks.filter((t) => ACTIONABLE.has(t.status));
   const loadByKader = new Map<string, number>();
-  for (const t of active) loadByKader.set(t.assigned_kader_id, (loadByKader.get(t.assigned_kader_id) ?? 0) + 1);
-  const kaderIds = [...new Set([...assignments.map((a) => a.kader_user_id), ...loadByKader.keys()])];
-  const avg = active.length && kaderIds.length ? active.length / kaderIds.length : 0;
+  for (const t of active)
+    loadByKader.set(
+      t.assigned_kader_id,
+      (loadByKader.get(t.assigned_kader_id) ?? 0) + 1,
+    );
+  const kaderIds = [
+    ...new Set([
+      ...assignments.map((a) => a.kader_user_id),
+      ...loadByKader.keys(),
+    ]),
+  ];
+  const avg =
+    active.length && kaderIds.length ? active.length / kaderIds.length : 0;
 
   const byRt = new Map<string, RtTaskLike[]>();
   for (const t of active) byRt.set(t.rt_rw, [...(byRt.get(t.rt_rw) ?? []), t]);
 
-  const kaderForRt = (rt: string) => assignments.find((a) => a.rt_rw === rt)?.kader_user_id ?? null;
+  const kaderForRt = (rt: string) =>
+    assignments.find((a) => a.rt_rw === rt)?.kader_user_id ?? null;
 
   return [...byRt.entries()]
     .map(([rt_rw, rtTasks]) => {
       const assignedCounts = new Map<string, number>();
-      for (const t of rtTasks) assignedCounts.set(t.assigned_kader_id, (assignedCounts.get(t.assigned_kader_id) ?? 0) + 1);
-      const modeKader = [...assignedCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      for (const t of rtTasks)
+        assignedCounts.set(
+          t.assigned_kader_id,
+          (assignedCounts.get(t.assigned_kader_id) ?? 0) + 1,
+        );
+      const modeKader =
+        [...assignedCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ??
+        null;
       const kaderId = kaderForRt(rt_rw) ?? modeKader;
-      const load = kaderId ? loadByKader.get(kaderId) ?? 0 : 0;
+      const load = kaderId ? (loadByKader.get(kaderId) ?? 0) : 0;
 
       let suggestion: string | null = null;
-      if (kaderIds.length >= 2 && kaderId && rtTasks.length >= 3 && load > avg + 2) {
+      if (
+        kaderIds.length >= 2 &&
+        kaderId &&
+        rtTasks.length >= 3 &&
+        load > avg + 2
+      ) {
         const least = kaderIds
           .filter((id) => id !== kaderId)
           .map((id) => ({ id, load: loadByKader.get(id) ?? 0 }))
@@ -138,23 +178,30 @@ export interface RtCoverageDrop {
   drop_points: number;
 }
 
-const pct = (num: number, den: number) => (den ? Math.round((num / den) * 1000) / 10 : 0);
+const pct = (num: number, den: number) =>
+  den ? Math.round((num / den) * 1000) / 10 : 0;
 
 /** RT dengan penurunan cakupan penimbangan terbesar vs periode sebelumnya. */
 export function rtCoverageDrop(
   children: { id: string; rt_rw: string; status: string }[],
   measurements: { child_id: string; period_label: string }[],
-  period: string
+  period: string,
 ): RtCoverageDrop | null {
   const periods = [...new Set(measurements.map((m) => m.period_label))].sort();
   const idx = periods.indexOf(period);
   if (idx <= 0) return null;
   const prev = periods[idx - 1];
-  const weighed = (p: string) => new Set(measurements.filter((m) => m.period_label === p).map((m) => m.child_id));
+  const weighed = (p: string) =>
+    new Set(
+      measurements.filter((m) => m.period_label === p).map((m) => m.child_id),
+    );
   const nowSet = weighed(period);
   const prevSet = weighed(prev);
 
-  const byRt = new Map<string, { total: number; now: number; before: number }>();
+  const byRt = new Map<
+    string,
+    { total: number; now: number; before: number }
+  >();
   for (const c of children) {
     if (c.status !== "ACTIVE") continue;
     const row = byRt.get(c.rt_rw) ?? { total: 0, now: 0, before: 0 };
@@ -169,7 +216,13 @@ export function rtCoverageDrop(
     const ratePrev = pct(r.before, r.total);
     const drop = Math.round((ratePrev - rateNow) * 10) / 10;
     if (drop > 0 && (!best || drop > best.drop_points)) {
-      best = { rt_rw, children: r.total, rate_now: rateNow, rate_prev: ratePrev, drop_points: drop };
+      best = {
+        rt_rw,
+        children: r.total,
+        rate_now: rateNow,
+        rate_prev: ratePrev,
+        drop_points: drop,
+      };
     }
   }
   return best;

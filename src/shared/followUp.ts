@@ -29,7 +29,9 @@ function missedAntigens(flags?: ReasonFlagLike[]): string | null {
 export function draftFollowUpMessage(input: FollowUpDraftInput): string {
   const mother = firstName(input.motherName);
   const child = firstName(input.childName);
-  const from = input.posyanduName?.trim() ? `dari Posyandu ${input.posyanduName.trim()}` : "dari kader Posyandu";
+  const from = input.posyanduName?.trim()
+    ? `dari Posyandu ${input.posyanduName.trim()}`
+    : "dari kader Posyandu";
   const greet = `Assalamu'alaikum${mother ? ` Ibu ${mother}` : ""}, saya ${from}.`;
   const childRef = child ? ` ${child}` : " anak Ibu";
 

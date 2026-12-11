@@ -56,9 +56,20 @@ export const OUTCOME_CODES = [
 
 export type OutcomeCode = (typeof OUTCOME_CODES)[number];
 
+/** Label bahasa manusia untuk kode balasan WA ibu (messages.reply_code) — tampil di daftar kader. */
+export const PARENT_REPLY_LABELS: Record<string, string> = {
+  VISIT_OK: "Ibu bersedia dikunjungi",
+  POSYANDU_OK: "Ibu akan datang ke posyandu",
+  RESCHEDULE: "Ibu minta jadwal ulang",
+  DANGER_SIGN: "Ibu melaporkan tanda bahaya",
+  REGISTER_CONFIRMED: "Ibu mengirim data diri via WA",
+  PILIH_ANAK: "Ibu sedang memilih balita",
+};
+
 export const OUTCOME_LABELS: Record<OutcomeCode, string> = {
   VISITED_BRING_CHILD: "Ditemui — anak akan dibawa ke posyandu",
-  VISITED_IMMUNIZATION_SCHEDULE: "Ditemui — imunisasi perlu dijadwalkan ke pustu",
+  VISITED_IMMUNIZATION_SCHEDULE:
+    "Ditemui — imunisasi perlu dijadwalkan ke pustu",
   DANGER_SIGN: "Ada tanda bahaya — eskalasi ke bidan",
   HOUSE_EMPTY: "Rumah kosong / tidak ada orang",
   MOVED: "Pindah domisili",

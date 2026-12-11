@@ -19,7 +19,8 @@ export default function Pagination(props: {
     const total = props.totalPages;
     const pages: number[] = [];
     for (let p = 1; p <= total; p++) {
-      if (total <= 7 || p === 1 || p === total || Math.abs(p - cur) <= 1) pages.push(p);
+      if (total <= 7 || p === 1 || p === total || Math.abs(p - cur) <= 1)
+        pages.push(p);
     }
     return pages;
   };
@@ -43,7 +44,11 @@ export default function Pagination(props: {
           <For each={windowPages()}>
             {(p, i) => (
               <>
-                <Show when={i() > 0 && windowPages()[i()] - windowPages()[i() - 1] > 1}>
+                <Show
+                  when={
+                    i() > 0 && windowPages()[i()] - windowPages()[i() - 1] > 1
+                  }
+                >
                   <span class="muted">…</span>
                 </Show>
                 <button

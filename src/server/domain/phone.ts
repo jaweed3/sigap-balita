@@ -20,6 +20,11 @@ export function jidToPhone(jid: string | null | undefined): string | null {
   return normalizePhone(userPart);
 }
 
+/** Mask nomor untuk log/tampilan: 4 digit terakhir saja, nomor penuh tidak pernah masuk log. */
+export function maskPhone(phone: string | null | undefined): string {
+  return phone ? `•••${phone.slice(-4)}` : "tanpa-nomor";
+}
+
 /** Nomor kanonik → JID Baileys. */
 export function phoneToJid(phone: string): string {
   return `${phone}@s.whatsapp.net`;

@@ -1,6 +1,6 @@
-import mascotCook from "../../assets/mascot-cook.png";
-import mascotExcited from "../../assets/mascot-excited.png";
-import mascotHello from "../../assets/mascot-hello.png";
+import mascotCook from "../../assets/mascot-cook.webp";
+import mascotExcited from "../../assets/mascot-excited.webp";
+import mascotHello from "../../assets/mascot-hello.webp";
 
 interface LandingFooterProps {
   onTryDemo: () => void;
@@ -19,17 +19,30 @@ export default function LandingFooter(props: LandingFooterProps) {
                 Siap membantu Posyandu menjangkau <em>setiap balita</em>?
               </h2>
               <p class="lp-cta-banner__desc">
-                Dampingi bidan dan kader mengubah data penimbangan bulanan menjadi kunjungan rumah yang tepat sasaran.
+                Dampingi bidan dan kader mengubah data penimbangan bulanan
+                menjadi kunjungan rumah yang tepat sasaran.
               </p>
-              <button type="button" class="lp-btn-cream" onClick={props.onTryDemo}>
+              <button
+                type="button"
+                class="lp-btn-cream"
+                onClick={props.onTryDemo}
+              >
                 Coba Dulu
               </button>
             </div>
 
             <div class="lp-cta-banner__visual">
               <div class="lp-cta-orb" />
-              <img src={mascotExcited} alt="Maskot SigapBalita bersemangat" class="lp-cta-mascot-main" />
-              <img src={mascotCook} alt="Maskot SigapBalita edukasi gizi" class="lp-cta-mascot-side" />
+              <img
+                src={mascotExcited}
+                alt="Maskot SigapBalita bersemangat"
+                class="lp-cta-mascot-main"
+              />
+              <img
+                src={mascotCook}
+                alt="Maskot SigapBalita edukasi gizi"
+                class="lp-cta-mascot-side"
+              />
             </div>
           </div>
         </div>
@@ -47,27 +60,44 @@ export default function LandingFooter(props: LandingFooterProps) {
                 SigapBalita
               </a>
               <p class="lp-footer-brand-desc">
-                Co-pilot kunjungan rumah Posyandu. Dari angka SKDN menjadi daftar nama.
+                Co-pilot kunjungan rumah Posyandu. Dari angka SKDN menjadi
+                daftar nama.
               </p>
             </div>
 
             <div>
               <div class="lp-footer-col__title">Navigasi</div>
               <ul class="lp-footer-links">
-                <li><a href="#heroStage">Beranda</a></li>
-                <li><a href="#tentang">Tentang</a></li>
-                <li><a href="#bento">Keunggulan</a></li>
-                <li><a href="#alur">Alur Siklus</a></li>
+                <li>
+                  <a href="#heroStage">Beranda</a>
+                </li>
+                <li>
+                  <a href="#tentang">Tentang</a>
+                </li>
+                <li>
+                  <a href="#bento">Keunggulan</a>
+                </li>
+                <li>
+                  <a href="#alur">Alur Siklus</a>
+                </li>
               </ul>
             </div>
 
             <div>
               <div class="lp-footer-col__title">Peran</div>
               <ul class="lp-footer-links">
-                <li><a href="#alur">Bidan</a></li>
-                <li><a href="#alur">Kader RT</a></li>
-                <li><a href="#bento">Persetujuan</a></li>
-                <li><a href="#alur">Evaluasi</a></li>
+                <li>
+                  <a href="#alur">Bidan</a>
+                </li>
+                <li>
+                  <a href="#alur">Kader RT</a>
+                </li>
+                <li>
+                  <a href="#bento">Persetujuan</a>
+                </li>
+                <li>
+                  <a href="#alur">Evaluasi</a>
+                </li>
               </ul>
             </div>
 
@@ -75,7 +105,11 @@ export default function LandingFooter(props: LandingFooterProps) {
               <div class="lp-footer-col__title">Kontak</div>
               <ul class="lp-footer-links">
                 <li>
-                  <a href="https://github.com/jaweed3" target="_blank" rel="noopener noreferrer">
+                  <a
+                    href="https://github.com/jaweed3"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     GitHub: jaweed3
                   </a>
                 </li>

@@ -61,8 +61,10 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #B8C9AC;
-  transition: background 0.3s ease, transform 0.3s ease;
+  background: #b8c9ac;
+  transition:
+    background 0.3s ease,
+    transform 0.3s ease;
 }
 
 .lp-scrolly-step.is-active .lp-scrolly-step__dot {
@@ -153,14 +155,28 @@
 .lp-stage-orb {
   position: absolute;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.75), rgba(145, 184, 108, 0.15));
-  border: 1px solid rgba(255,255,255,0.7);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255, 255, 255, 0.75),
+    rgba(145, 184, 108, 0.15)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.7);
   pointer-events: none;
   will-change: transform;
 }
 
-.lp-stage-orb--a { width: 72px; height: 72px; top: 22px; left: 26px; }
-.lp-stage-orb--b { width: 44px; height: 44px; top: 44px; right: 34px; }
+.lp-stage-orb--a {
+  width: 72px;
+  height: 72px;
+  top: 22px;
+  left: 26px;
+}
+.lp-stage-orb--b {
+  width: 44px;
+  height: 44px;
+  top: 44px;
+  right: 34px;
+}
 
 .lp-showcase-mascot-stage {
   position: relative;
@@ -189,13 +205,14 @@
   border: 2px solid #fff;
   object-fit: cover;
   margin-left: -10px;
-  background: #F6F5F0;
+  background: #f6f5f0;
 }
 
-.lp-avatar-stack img:first-child { margin-left: 0; }
+.lp-avatar-stack img:first-child {
+  margin-left: 0;
+}
 
 .lp-avatar-caption {
   font-size: 0.84rem;
   color: var(--lp-ink-muted);
 }
-

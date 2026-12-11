@@ -1,0 +1,27 @@
+info:
+  name: Kirim rujukan ke puskesmas
+  type: http
+  seq: 11
+  tags:
+    - bidan
+    - referral
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/referrals/:id/send"
+  params:
+    - name: id
+      value: "{{referralId}}"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Langkah 3: APPROVED → SENT (sent_at tercatat).

@@ -1,0 +1,23 @@
+info:
+  name: Status koneksi WA
+  type: http
+  seq: 1
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/whatsapp/status"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Provider simulated melaporkan dirinya apa adanya (status simulated). Mode baileys: status sesi + QR bila pairing.

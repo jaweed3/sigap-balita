@@ -83,6 +83,9 @@ create table children (
   sex               char(1) not null check (sex in ('L','P')),
   mother_name       text,
   mother_phone      text,                        -- nomor WA ibu (format kanonik 62…), opsional dari register
+  health_history    text,                        -- opsional (issue #4): hanya bila memang tercatat
+  allergies         text,                        -- opsional (issue #4)
+  blood_type        text check (blood_type is null or blood_type in ('A','B','AB','O')),
   rt_rw             text not null,
   dasawisma         text,
   has_kia_book      boolean not null default false,
@@ -248,7 +251,7 @@ create index visit_tasks_cycle_status_idx on visit_tasks(cycle_id, status);
 
 create table visit_outcomes (
   id               uuid primary key default gen_random_uuid(),
-  task_id          uuid not null unique references visit_tasks(id) on delete cascade,  -- MVP: 1 outcome final per tugas
+  task_id          uuid not null references visit_tasks(id) on delete cascade,  -- boleh >1 upaya: kunjungan ulang RESCHEDULED mencatat outcome baru
   posyandu_id      uuid not null references posyandus(id) on delete cascade,
   reported_by      uuid not null references users(id),
   outcome_code     text not null check (outcome_code in (

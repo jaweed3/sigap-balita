@@ -1,0 +1,39 @@
+info:
+  name: Kirim WA template ke ibu
+  type: http
+  seq: 8
+  tags:
+    - kader
+    - whatsapp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/kader/tasks/:id/parent-message"
+  params:
+    - name: id
+      value: "{{taskId}}"
+      type: path
+      description: ID visit_tasks
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "kind": "reminder"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (pemilik tugas)
+
+  kind reminder: template REMINDER_PARENT posyandu (status ASSIGNED/IN_PROGRESS/RESCHEDULED).
+  kind followup: template tindak lanjut per outcome terakhir (syarat outcome tercatat).
+  Teks selalu dari server — tidak ada teks bebas. Respons delivered/queued jujur seperti followup bidan.

@@ -1,7 +1,14 @@
 import { For, Show } from "solid-js";
 import { api, unwrap } from "../../api";
 import { FlagIcon } from "../../components/Icons";
-import { ageLabel, childDisplayName, motherLabel, parseJson, taskStatusLabel, taskStatusTone } from "../../lib/format";
+import {
+  ageLabel,
+  childDisplayName,
+  motherLabel,
+  parseJson,
+  taskStatusLabel,
+  taskStatusTone,
+} from "../../lib/format";
 import { playApprove, playPostpone } from "../../lib/sfx";
 import type { ActFn } from "./types";
 
@@ -40,7 +47,15 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
       }}
     >
       <div class="modal-card">
-        <div style={{ display: "flex", "justify-content": "space-between", "align-items": "flex-start", gap: "12px", "margin-bottom": "12px" }}>
+        <div
+          style={{
+            display: "flex",
+            "justify-content": "space-between",
+            "align-items": "flex-start",
+            gap: "12px",
+            "margin-bottom": "12px",
+          }}
+        >
           <div>
             <div class="onboard-tag" style={{ "margin-bottom": "4px" }}>
               {motherLabel(t())} · {t().rt_rw}
@@ -48,15 +63,32 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
             <h2 style={{ margin: 0 }}>{childDisplayName(t())}</h2>
             <div class="small muted">Usia {ageLabel(t().date_of_birth)}</div>
           </div>
-          <span class={`chip chip-${taskStatusTone(t().status)}`}>{taskStatusLabel(t().status)}</span>
+          <span class={`chip chip-${taskStatusTone(t().status)}`}>
+            {taskStatusLabel(t().status)}
+          </span>
         </div>
 
         <div class="monitor-box" style={{ "margin-bottom": "16px" }}>
-          <div class="monitor-section-title" style={{ "margin-bottom": "6px" }}>Apa yang terjadi</div>
-          <ul style={{ margin: 0, "padding-left": "18px", color: "var(--ink-soft)" }}>
+          <div class="monitor-section-title" style={{ "margin-bottom": "6px" }}>
+            Apa yang terjadi
+          </div>
+          <ul
+            style={{
+              margin: 0,
+              "padding-left": "18px",
+              color: "var(--ink-soft)",
+            }}
+          >
             <For each={parseJson(t().reason_flags)}>
               {(f: any) => (
-                <li style={{ "margin-bottom": "5px", display: "flex", gap: "8px", "align-items": "flex-start" }}>
+                <li
+                  style={{
+                    "margin-bottom": "5px",
+                    display: "flex",
+                    gap: "8px",
+                    "align-items": "flex-start",
+                  }}
+                >
                   <FlagIcon code={f.code} size={16} />
                   <span>{f.detail}</span>
                 </li>
@@ -64,7 +96,10 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
             </For>
           </ul>
           <Show when={t().postponement_reason}>
-            <div class="small" style={{ "margin-top": "8px", color: "var(--amber)" }}>
+            <div
+              class="small"
+              style={{ "margin-top": "8px", color: "var(--amber)" }}
+            >
               Alasan ditunda: <b>{t().postponement_reason}</b>
             </div>
           </Show>
@@ -75,7 +110,11 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
             <div class="quick-reasons">
               <For each={QUICK_POSTPONE_REASONS}>
                 {(qr) => (
-                  <button type="button" class="quick-chip" onClick={() => props.onReasonChange(qr)}>
+                  <button
+                    type="button"
+                    class="quick-chip"
+                    onClick={() => props.onReasonChange(qr)}
+                  >
                     {qr}
                   </button>
                 )}
@@ -99,9 +138,9 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
                         api.api.tasks({ id: t().id }).approve.post({
                           action: "POSTPONE",
                           reason: reason(),
-                        }) as any
+                        }) as any,
                       ),
-                    `${childDisplayName(t())} ditunda.`
+                    `${childDisplayName(t())} ditunda.`,
                   );
                 }}
               >
@@ -111,7 +150,14 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
           </div>
         </Show>
 
-        <div style={{ display: "flex", "justify-content": "flex-end", gap: "8px", "flex-wrap": "wrap" }}>
+        <div
+          style={{
+            display: "flex",
+            "justify-content": "flex-end",
+            gap: "8px",
+            "flex-wrap": "wrap",
+          }}
+        >
           <Show when={t().status === "PENDING_MIDWIFE_APPROVAL"}>
             <Show when={postponing() !== t().id}>
               <button
@@ -128,8 +174,13 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
               onClick={() => {
                 playApprove();
                 act(
-                  () => unwrap(api.api.tasks({ id: t().id }).approve.post({ action: "APPROVE" }) as any),
-                  `${childDisplayName(t())} disetujui.`
+                  () =>
+                    unwrap(
+                      api.api
+                        .tasks({ id: t().id })
+                        .approve.post({ action: "APPROVE" }) as any,
+                    ),
+                  `${childDisplayName(t())} disetujui.`,
                 );
               }}
             >
@@ -143,15 +194,22 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
               onClick={() => {
                 playApprove();
                 act(
-                  () => unwrap(api.api.tasks({ id: t().id }).approve.post({ action: "APPROVE" }) as any),
-                  `${childDisplayName(t())} diaktifkan kembali.`
+                  () =>
+                    unwrap(
+                      api.api
+                        .tasks({ id: t().id })
+                        .approve.post({ action: "APPROVE" }) as any,
+                    ),
+                  `${childDisplayName(t())} diaktifkan kembali.`,
                 );
               }}
             >
               Setujui Kembali
             </button>
           </Show>
-          <span class="small muted" style={{ "margin-right": "auto" }}>Tekan <b>Esc</b> untuk menutup</span>
+          <span class="small muted" style={{ "margin-right": "auto" }}>
+            Tekan <b>Esc</b> untuk menutup
+          </span>
           <button
             class="btn btn-outline btn-sm"
             onClick={() => props.onClose()}

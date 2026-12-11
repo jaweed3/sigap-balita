@@ -40,7 +40,9 @@
   --violet-soft: #f4f1ff;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -52,13 +54,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, .display-font {
+h1,
+h2,
+.display-font {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.01em;
 }
 
-button, input, textarea { font: inherit; color: inherit; }
-a { color: var(--emerald); text-decoration: none; }
-.num { font-variant-numeric: tabular-nums; }
-
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--emerald);
+  text-decoration: none;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}

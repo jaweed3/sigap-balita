@@ -1,7 +1,7 @@
 import { For, Show, type JSX } from "solid-js";
 import type { PublicUser } from "../../shared/types";
 import { IconChevron, IconHelp, IconLogout } from "./Icons";
-import mascotHello from "../assets/mascot-hello.png";
+import mascotHello from "../assets/mascot-hello.webp";
 
 export interface NavItem {
   id: string;
@@ -38,7 +38,15 @@ export default function Sidebar(props: {
     <aside class={`sidebar ${props.collapsed ? "collapsed" : ""}`}>
       <div class="sidebar-top">
         <div class="sidebar-brand">
-          <div class="brand-mark" title="SigapBalita"><img src={mascotHello} alt="Maskot SigapBalita" class="brand-mark-img" width="36" height="36" /></div>
+          <div class="brand-mark" title="SigapBalita">
+            <img
+              src={mascotHello}
+              alt="Maskot SigapBalita"
+              class="brand-mark-img"
+              width="36"
+              height="36"
+            />
+          </div>
           <Show when={!props.collapsed}>
             <div class="brand-copy">
               <div class="brand-title">SigapBalita</div>
@@ -50,7 +58,9 @@ export default function Sidebar(props: {
               type="button"
               class="collapse-btn"
               title={props.collapsed ? "Perluas sidebar" : "Kecilkan sidebar"}
-              aria-label={props.collapsed ? "Perluas sidebar" : "Kecilkan sidebar"}
+              aria-label={
+                props.collapsed ? "Perluas sidebar" : "Kecilkan sidebar"
+              }
               onClick={() => props.onToggleCollapse?.()}
             >
               <IconChevron right={props.collapsed} />
@@ -76,8 +86,16 @@ export default function Sidebar(props: {
                     <span>{item.label}</span>
                   </Show>
                 </span>
-                <Show when={!props.collapsed && item.badge !== undefined && item.badge > 0}>
-                  <span class={`nav-badge num ${item.warn ? "warn" : ""}`}>{item.badge}</span>
+                <Show
+                  when={
+                    !props.collapsed &&
+                    item.badge !== undefined &&
+                    item.badge > 0
+                  }
+                >
+                  <span class={`nav-badge num ${item.warn ? "warn" : ""}`}>
+                    {item.badge}
+                  </span>
                 </Show>
               </button>
             )}
@@ -91,7 +109,11 @@ export default function Sidebar(props: {
           <Show when={!props.collapsed}>
             <div>
               <div class="user-name">{displayName()}</div>
-              <div class="user-role">{props.user.role === "BIDAN" ? "Penanggung Jawab" : "Kader Lapangan"}</div>
+              <div class="user-role">
+                {props.user.role === "BIDAN"
+                  ? "Penanggung Jawab"
+                  : "Kader Lapangan"}
+              </div>
             </div>
           </Show>
         </div>
@@ -104,7 +126,9 @@ export default function Sidebar(props: {
             onClick={props.onHelp}
           >
             <IconHelp />
-            <Show when={!props.collapsed}><span>Panduan</span></Show>
+            <Show when={!props.collapsed}>
+              <span>Panduan</span>
+            </Show>
           </button>
           <button
             type="button"
@@ -114,7 +138,9 @@ export default function Sidebar(props: {
             onClick={props.onLogout}
           >
             <IconLogout />
-            <Show when={!props.collapsed}><span>Keluar</span></Show>
+            <Show when={!props.collapsed}>
+              <span>Keluar</span>
+            </Show>
           </button>
         </div>
       </div>

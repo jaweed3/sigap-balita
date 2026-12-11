@@ -16,7 +16,10 @@ export interface VaccinationQuery {
  * client me-render chip per antigen dari `dose_status` + `immunization_counts`
  * dan mengirim perubahan lewat POST /children/:id/immunizations/:id/status.
  */
-export function getVaccinationBoard(user: UserRow, query: VaccinationQuery = {}) {
+export function getVaccinationBoard(
+  user: UserRow,
+  query: VaccinationQuery = {},
+) {
   const children = listChildren(user.posyandu_id);
   const immunizations = listImmunizations(user.posyandu_id);
 
@@ -47,22 +50,40 @@ export function getVaccinationBoard(user: UserRow, query: VaccinationQuery = {})
   const filter = query.filter ?? "all";
   const filtered = all.filter((c) => {
     if (filter === "missed" && c.immunization_counts.missed === 0) return false;
-    if (filter === "incomplete" && c.immunization_counts.missed === 0 && c.immunization_counts.due === 0) return false;
+    if (
+      filter === "incomplete" &&
+      c.immunization_counts.missed === 0 &&
+      c.immunization_counts.due === 0
+    )
+      return false;
     if (!q) return true;
-    return `${c.child_name ?? ""} ${c.mother_name ?? ""} ${c.child_alias ?? ""} ${c.rt_rw ?? ""}`.toLowerCase().includes(q);
+    return `${c.child_name ?? ""} ${c.mother_name ?? ""} ${c.child_alias ?? ""} ${c.rt_rw ?? ""}`
+      .toLowerCase()
+      .includes(q);
   });
 
-  const page = paginate(filtered, query.page ?? 1, Math.min(15, Math.max(1, query.perPage ?? 10)));
+  const page = paginate(
+    filtered,
+    query.page ?? 1,
+    Math.min(15, Math.max(1, query.perPage ?? 10)),
+  );
   return {
     children: page.items,
     pagination: {
-      page: page.page, perPage: page.perPage, totalPages: page.totalPages,
-      total: page.total, from: page.from, to: page.to,
+      page: page.page,
+      perPage: page.perPage,
+      totalPages: page.totalPages,
+      total: page.total,
+      from: page.from,
+      to: page.to,
     },
     totals: {
       all: all.length,
       with_missed: all.filter((c) => c.immunization_counts.missed > 0).length,
-      incomplete: all.filter((c) => c.immunization_counts.missed > 0 || c.immunization_counts.due > 0).length,
+      incomplete: all.filter(
+        (c) =>
+          c.immunization_counts.missed > 0 || c.immunization_counts.due > 0,
+      ).length,
       immunization: immunizationCounts(immunizations),
     },
   };

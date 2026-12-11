@@ -1,56 +1,209 @@
 /* Flow agen: garis vertikal + node ikon per tool call */
-.agent-flow { position: relative; margin-top: 4px; }
+.agent-flow {
+  position: relative;
+  margin-top: 4px;
+}
 .agent-flow::before {
-  content: ""; position: absolute; left: 19px; top: 12px; bottom: 12px; width: 2px;
-  background: var(--line-strong); opacity: 0.55;
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  background: var(--line-strong);
+  opacity: 0.55;
 }
-.agent-step { display: flex; gap: 12px; padding: 9px 0; position: relative; align-items: flex-start; }
+.agent-step {
+  display: flex;
+  gap: 12px;
+  padding: 9px 0;
+  position: relative;
+  align-items: flex-start;
+}
 .agent-node {
-  width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; flex: none;
-  background: var(--surface); border: 2px solid var(--emerald-border); color: var(--emerald-deep); z-index: 1;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface);
+  border: 2px solid var(--emerald-border);
+  color: var(--emerald-deep);
+  z-index: 1;
 }
-.agent-node.amber { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber); }
-.agent-node.violet { border-color: #ddd0fb; background: var(--violet-soft); color: var(--violet); }
+.agent-node.amber {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.agent-node.violet {
+  border-color: #ddd0fb;
+  background: var(--violet-soft);
+  color: var(--violet);
+}
 .agent-tool-name {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; color: var(--muted);
-  background: var(--surface-alt); border-radius: 6px; padding: 2px 7px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--surface-alt);
+  border-radius: 6px;
+  padding: 2px 7px;
 }
 
-/* Strip agen di halaman kerja: agen terlihat sedang bekerja untuk halaman ini */
+/* Strip catatan agen — hanya dipakai halaman Jejak Agen */
 .agent-strip {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  border: 1px solid var(--emerald-border); background: var(--emerald-soft);
-  border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--emerald-border);
+  background: var(--emerald-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
 }
 .agent-strip-icon {
-  width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; flex: none;
-  background: var(--emerald); color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--emerald);
+  color: #fff;
 }
 
 /* Chip alasan per tugas + meter prioritas */
-.reason-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+.reason-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
 .reason-chip {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
-  padding: 3px 9px; border-radius: 999px; background: var(--amber-soft); color: var(--amber);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
   border: 1px solid var(--amber-border);
 }
-.reason-chip.rose { background: var(--rose-soft); color: var(--rose); border-color: var(--rose-border); }
-.prio-meter { width: 72px; height: 6px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; flex: none; }
-.prio-meter > span { display: block; height: 100%; border-radius: 999px; }
-
-/* Chip prioritas mendesak di ringkasan eksekutif */
-.exec-top-btn {
-  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-  font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
-  background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border);
+.reason-chip.rose {
+  background: var(--rose-soft);
+  color: var(--rose);
+  border-color: var(--rose-border);
 }
-.exec-top-btn:hover { filter: brightness(0.98); }
+.prio-meter {
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  flex: none;
+}
+.prio-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* Panel ringkasan siklus di halaman Jejak Agen (AgentBriefPanel) */
+.brief-panel {
+  margin-bottom: 18px;
+}
+.brief-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.brief-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.brief-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--emerald-deep);
+}
+.brief-warn {
+  color: var(--amber);
+  font-weight: 600;
+  margin-top: 10px;
+}
+.brief-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 14px 0 8px;
+}
+.brief-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brief-suggestion {
+  color: var(--amber);
+  font-weight: 600;
+  margin-top: 6px;
+}
+.skdn-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .brief-stats {
+    grid-template-columns: 1fr;
+  }
+  .skdn-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 
 /* Breakdown alasan: ikon + label + bar proporsional */
-.flag-break-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
-.flag-break-row:last-child { border-bottom: none; }
-.flag-bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin-top: 5px; }
-.flag-bar > span { display: block; height: 100%; background: var(--emerald-bright); border-radius: 999px; }
+.flag-break-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.flag-break-row:last-child {
+  border-bottom: none;
+}
+.flag-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.flag-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--emerald-bright);
+  border-radius: 999px;
+}
 .guardrail-list {
   margin: 0;
   padding-left: 18px;
@@ -70,7 +223,11 @@
   object-fit: contain;
   mix-blend-mode: multiply;
 }
-.alert { display: flex; align-items: center; gap: 10px; }
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .alert-mascot {
   width: 38px;
   height: 38px;
@@ -78,7 +235,9 @@
   mix-blend-mode: multiply;
   flex: none;
 }
-.alert-close { margin-left: auto; }
+.alert-close {
+  margin-left: auto;
+}
 .login-mascot-wrap {
   display: flex;
   justify-content: center;
@@ -99,38 +258,6 @@
   padding: 28px 20px;
 }
 
-.kpi-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.kpi-corner {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink-soft);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.kpi-card.hero {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 90% 15%, rgba(255, 255, 255, 0.2) 0%, transparent 48%),
-    linear-gradient(135deg, var(--terracotta-deep) 0%, var(--terracotta) 100%);
-  border-color: transparent;
-  color: #fff;
-}
-.kpi-card.hero .kpi-corner {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: transparent;
-  color: var(--terracotta-deep);
-}
-
 .sidebar-footer-btns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -149,4 +276,3 @@
   align-items: center;
   gap: 12px;
 }
-

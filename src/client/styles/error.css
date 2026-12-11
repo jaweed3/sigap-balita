@@ -22,7 +22,9 @@
   align-items: center;
   margin-bottom: 6px;
 }
-.error-bubble { margin-bottom: 4px; }
+.error-bubble {
+  margin-bottom: 4px;
+}
 .error-mascot {
   /* PNG mascot banyak padding transparan — ukuran box dibuat lebih besar. */
   width: 212px;
@@ -51,14 +53,24 @@
   color: var(--muted);
   max-width: 100%;
 }
-.error-detail summary { cursor: pointer; font-weight: 600; }
+.error-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+}
 .error-detail p {
   margin: 8px 0 0;
   overflow-wrap: anywhere;
 }
 @media (max-width: 540px) {
-  .error-mascot { width: 164px; height: 164px; }
-  .error-card h1 { font-size: 26px; }
-  .speech-bubble { white-space: normal; text-align: center; }
+  .error-mascot {
+    width: 164px;
+    height: 164px;
+  }
+  .error-card h1 {
+    font-size: 26px;
+  }
+  .speech-bubble {
+    white-space: normal;
+    text-align: center;
+  }
 }
-

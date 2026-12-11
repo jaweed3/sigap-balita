@@ -1,0 +1,36 @@
+info:
+  name: Keputusan rujukan
+  type: http
+  seq: 9
+  tags:
+    - bidan
+    - referral
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/referrals/:id/decide"
+  params:
+    - name: id
+      value: "{{referralId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "decision": "APPROVE"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Langkah 2 dari 4: APPROVE → APPROVED (siap dikirim), REJECT → REJECTED (terminal). Transisi di luar urutan: 409.

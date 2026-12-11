@@ -1,0 +1,36 @@
+info:
+  name: Selesai ditangani puskesmas
+  type: http
+  seq: 12
+  tags:
+    - bidan
+    - referral
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/referrals/:id/resolve"
+  params:
+    - name: id
+      value: "{{referralId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "notes": "Sudah ditangani di Puskesmas, kontrol ulang 1 minggu."
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Langkah 4: SENT → RESOLVED. notes opsional (default tercatat 'Sudah ditangani di Puskesmas').

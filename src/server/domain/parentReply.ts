@@ -11,9 +11,16 @@
  */
 
 export type ParentReplyIntent =
-  | "VISIT_OK" | "POSYANDU_OK" | "RESCHEDULE" | "DANGER_SIGN"
-  | "CHECK_SCHEDULE" | "CHECK_IMMUNIZATION" | "CHECK_WEIGHT"
-  | "GREETING" | "HELP" | "UNKNOWN";
+  | "VISIT_OK"
+  | "POSYANDU_OK"
+  | "RESCHEDULE"
+  | "DANGER_SIGN"
+  | "CHECK_SCHEDULE"
+  | "CHECK_IMMUNIZATION"
+  | "CHECK_WEIGHT"
+  | "GREETING"
+  | "HELP"
+  | "UNKNOWN";
 
 export interface ParentReplyClassification {
   intent: ParentReplyIntent;
@@ -22,39 +29,84 @@ export interface ParentReplyClassification {
 }
 
 const DANGER_KEYWORDS = [
-  "sesak", "napas cepat", "tidak bisa napas", "kejang", "demam tinggi", "panas tinggi",
-  "tidak mau makan", "tidak mau minum", "muntah terus", "diare terus", "lemas",
-  "biru", "tidak sadar", "pingsan", "berdarah", "bengkak", "tidak buang air",
+  "sesak",
+  "napas cepat",
+  "tidak bisa napas",
+  "kejang",
+  "demam tinggi",
+  "panas tinggi",
+  "tidak mau makan",
+  "tidak mau minum",
+  "muntah terus",
+  "diare terus",
+  "lemas",
+  "biru",
+  "tidak sadar",
+  "pingsan",
+  "berdarah",
+  "bengkak",
+  "tidak buang air",
 ];
 
 const RESCHEDULE_KEYWORDS = [
-  "jadwal ulang", "reschedule", "besok", "minggu depan", "bulan depan",
-  "tidak bisa", "nggak bisa", "halangan", "sedang kerja", "lagi kerja",
-  "di luar kota", "pulang kampung", "anak tidur", "anak rewel",
+  "jadwal ulang",
+  "reschedule",
+  "besok",
+  "minggu depan",
+  "bulan depan",
+  "tidak bisa",
+  "nggak bisa",
+  "halangan",
+  "sedang kerja",
+  "lagi kerja",
+  "di luar kota",
+  "pulang kampung",
+  "anak tidur",
+  "anak rewel",
 ];
 
 // Pertanyaan terjadwal yang dijawab bot dari data posyandu (bukan tebakan).
 // Diperiksa SEBELUM reschedule: "posyandu besok jam berapa" adalah pertanyaan
 // jadwal, bukan minta jadwal ulang. Tanda bahaya tetap paling pertama.
 const SCHEDULE_KEYWORDS = [
-  "jadwal posyandu", "kapan posyandu", "posyandu kapan", "jam berapa posyandu",
-  "posyandu buka", "tanggal posyandu", "kapan timbang", "jadwal timbang",
-  "posyandu besok", "jam berapa",
+  "jadwal posyandu",
+  "kapan posyandu",
+  "posyandu kapan",
+  "jam berapa posyandu",
+  "posyandu buka",
+  "tanggal posyandu",
+  "kapan timbang",
+  "jadwal timbang",
+  "posyandu besok",
+  "jam berapa",
 ];
 const IMMUNIZATION_KEYWORDS = [
-  "imunisasi", "vaksin", "suntik", "vaksinasinya", "imunisasinya",
+  "imunisasi",
+  "vaksin",
+  "suntik",
+  "vaksinasinya",
+  "imunisasinya",
 ];
 const WEIGHT_KEYWORDS = [
-  "berat anak", "beratnya", "timbang berapa", "hasil timbang", "pertumbuhan",
-  "naik berapa", "bb anak",
+  "berat anak",
+  "beratnya",
+  "timbang berapa",
+  "hasil timbang",
+  "pertumbuhan",
+  "naik berapa",
+  "bb anak",
 ];
 const GREETING_PREFIXES = [
-  "halo", "hallo", "hello", "assalamu", "selamat pagi", "selamat siang",
-  "selamat sore", "selamat malam",
+  "halo",
+  "hallo",
+  "hello",
+  "assalamu",
+  "selamat pagi",
+  "selamat siang",
+  "selamat sore",
+  "selamat malam",
 ];
-const HELP_KEYWORDS = [
-  "bantuan", "bisa apa", "tanya apa", "apa saja", "menu",
-];
+const HELP_KEYWORDS = ["bantuan", "bisa apa", "tanya apa", "apa saja", "menu"];
 
 export function classifyParentReply(body: string): ParentReplyClassification {
   const text = body.trim().toLowerCase();

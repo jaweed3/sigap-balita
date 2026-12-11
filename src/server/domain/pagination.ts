@@ -13,7 +13,11 @@ export interface PageResult<T> {
   to: number;
 }
 
-export function paginate<T>(items: T[], page: number, perPage: number): PageResult<T> {
+export function paginate<T>(
+  items: T[],
+  page: number,
+  perPage: number,
+): PageResult<T> {
   const safePerPage = Math.max(1, Math.floor(perPage) || 1);
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / safePerPage));

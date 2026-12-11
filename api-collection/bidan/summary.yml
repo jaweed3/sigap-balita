@@ -1,0 +1,29 @@
+info:
+  name: Summary dashboard
+  type: http
+  seq: 1
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/summary"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN atau KADER (route tidak membatasi role)
+
+  Snapshot siklus terakhir: posyandu, cycle, tasks semua status, referrals, messages, agent_brief, audit trail.
+  Catatan: endpoint ini USER-level — untuk tampilan kader gunakan GET /api/kader/summary yang ter-scope.

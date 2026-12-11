@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+data
+screenshots
+.env
+.env.*
+!.env.example
+api-collection
+tests
+*.md

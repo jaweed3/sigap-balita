@@ -1,0 +1,22 @@
+info:
+  name: Reset demo
+  type: http
+  seq: 21
+  tags:
+    - demo
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/demo/reset"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Hapus dan seed ulang database demo dari sample-data. Destruktif untuk data demo — jangan di production.

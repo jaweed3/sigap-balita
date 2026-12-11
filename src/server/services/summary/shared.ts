@@ -1,9 +1,17 @@
-import { nextReferralAction, referralSourceLabel, referralStepIndex } from "../../domain/referral";
+import {
+  nextReferralAction,
+  referralSourceLabel,
+  referralStepIndex,
+} from "../../domain/referral";
 import { listRecentAudit } from "../../repositories/audit";
 
 export function parse(v: unknown): any {
   if (typeof v !== "string") return v;
-  try { return JSON.parse(v); } catch { return v; }
+  try {
+    return JSON.parse(v);
+  } catch {
+    return v;
+  }
 }
 
 /**

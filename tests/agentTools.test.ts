@@ -10,15 +10,42 @@ import {
   scanView,
   type AgentToolDataset,
 } from "../src/server/domain/agentTools";
-import type { ChildInput, ImmunizationInput, MeasurementInput } from "../src/shared/types";
+import type {
+  ChildInput,
+  ImmunizationInput,
+  MeasurementInput,
+} from "../src/shared/types";
 
 const PERIOD = "2026-11";
 
 function dataset(): AgentToolDataset {
-  const child = (id: string, alias: string, dob: string, rt: string, kia = 1): ChildInput & { has_kia_book: number } =>
-    ({ id, child_alias: alias, date_of_birth: dob, sex: "P", rt_rw: rt, status: "ACTIVE", has_kia_book: kia });
-  const meas = (child_id: string, period: string, weight: number, marker: string | null = null): MeasurementInput =>
-    ({ child_id, measured_date: `${period}-15`, period_label: period, weight_kg: weight, status_marker_from_source: marker });
+  const child = (
+    id: string,
+    alias: string,
+    dob: string,
+    rt: string,
+    kia = 1,
+  ): ChildInput & { has_kia_book: number } => ({
+    id,
+    child_alias: alias,
+    date_of_birth: dob,
+    sex: "P",
+    rt_rw: rt,
+    status: "ACTIVE",
+    has_kia_book: kia,
+  });
+  const meas = (
+    child_id: string,
+    period: string,
+    weight: number,
+    marker: string | null = null,
+  ): MeasurementInput => ({
+    child_id,
+    measured_date: `${period}-15`,
+    period_label: period,
+    weight_kg: weight,
+    status_marker_from_source: marker,
+  });
   const children = [
     child("A", "BAL-001", "2023-01-08", "RT 01/RW 05"),
     child("B", "BAL-002", "2025-01-09", "RT 02/RW 05"),
@@ -27,13 +54,27 @@ function dataset(): AgentToolDataset {
   ];
   const measurements = [
     meas("A", "2026-09", 9.5),
-    meas("B", "2026-09", 12.0), meas("B", "2026-10", 12.0), meas("B", "2026-11", 11.9),
-    meas("C", "2026-10", 10.2), meas("C", "2026-11", 10.4),
-    meas("D", "2026-10", 12.6), meas("D", "2026-11", 12.7, "BGM"),
+    meas("B", "2026-09", 12.0),
+    meas("B", "2026-10", 12.0),
+    meas("B", "2026-11", 11.9),
+    meas("C", "2026-10", 10.2),
+    meas("C", "2026-11", 10.4),
+    meas("D", "2026-10", 12.6),
+    meas("D", "2026-11", 12.7, "BGM"),
   ];
   const immunizations: ImmunizationInput[] = [
-    { child_id: "B", antigen: "MR1", dose_status: "MISSED", due_date: "2026-02-12" },
-    { child_id: "C", antigen: "BCG", dose_status: "GIVEN", due_date: "2025-06-12" },
+    {
+      child_id: "B",
+      antigen: "MR1",
+      dose_status: "MISSED",
+      due_date: "2026-02-12",
+    },
+    {
+      child_id: "C",
+      antigen: "BCG",
+      dose_status: "GIVEN",
+      due_date: "2025-06-12",
+    },
   ];
   return {
     children,
@@ -59,11 +100,18 @@ describe("agentTools", () => {
 
   test("compute_skdn dan scan kanonis memakai domain yang sama", () => {
     const ds = dataset();
-    expect(computeSkdnTool(ds, PERIOD)).toMatchObject({ S: 4, K: 3, D: 3, N: 2 });
+    expect(computeSkdnTool(ds, PERIOD)).toMatchObject({
+      S: 4,
+      K: 3,
+      D: 3,
+      N: 2,
+    });
     const flags = scanAll(ds, PERIOD);
     expect(flags.map((f) => f.child_alias)).toContain("BAL-002");
     // Saringan untuk model tidak mengubah hasil kanonis penuh.
-    expect(scanView(flags, { minPriority: 999 }).length).toBeGreaterThanOrEqual(0);
+    expect(scanView(flags, { minPriority: 999 }).length).toBeGreaterThanOrEqual(
+      0,
+    );
     expect(scanView(flags, { minPriority: 0, limit: 1 }).length).toBe(1);
     expect(flags.length).toBeGreaterThan(1);
   });
@@ -74,7 +122,9 @@ describe("agentTools", () => {
     expect(h.last_weight_change_kg).toBe(-0.1);
     expect(h.immunizations.missed).toEqual(["MR1"]);
     expect(h.scan?.codes).toContain("WEIGHT_NOT_UP");
-    expect(() => getChildHistory(dataset(), "BAL-999", PERIOD)).toThrow(/tidak ditemukan/);
+    expect(() => getChildHistory(dataset(), "BAL-999", PERIOD)).toThrow(
+      /tidak ditemukan/,
+    );
   });
 
   test("cakupan per RT dan beban kader mengelompokkan dengan benar", () => {
@@ -86,7 +136,10 @@ describe("agentTools", () => {
     expect(rt2?.kader_user_id).toBe("K1");
 
     const work = getKaderWorkload(dataset());
-    expect(work.find((k) => k.kader_user_id === "K1")?.rt_rw_list).toEqual(["RT 01/RW 05", "RT 02/RW 05"]);
+    expect(work.find((k) => k.kader_user_id === "K1")?.rt_rw_list).toEqual([
+      "RT 01/RW 05",
+      "RT 02/RW 05",
+    ]);
     expect(work).toHaveLength(2);
   });
 

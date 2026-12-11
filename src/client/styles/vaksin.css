@@ -1,5 +1,8 @@
 /* ── Halaman Vaksinasi: chip kecil per antigen ── */
-.vax-list { display: grid; gap: 12px; }
+.vax-list {
+  display: grid;
+  gap: 12px;
+}
 .vax-card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -13,7 +16,11 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.vax-counts { display: flex; gap: 6px; flex-wrap: wrap; }
+.vax-counts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .vax-chip-grid {
   display: flex;
   gap: 6px;
@@ -34,11 +41,28 @@
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
-.vax-chip:hover { filter: brightness(0.97); }
-.vax-chip.selected { outline: 2px solid var(--emerald); outline-offset: 1px; }
-.vax-chip-given { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
-.vax-chip-due { background: var(--surface-alt); border-color: var(--line); color: var(--muted); }
-.vax-chip-missed { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
+.vax-chip:hover {
+  filter: brightness(0.97);
+}
+.vax-chip.selected {
+  outline: 2px solid var(--emerald);
+  outline-offset: 1px;
+}
+.vax-chip-given {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+.vax-chip-due {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.vax-chip-missed {
+  background: var(--rose-soft);
+  border-color: var(--rose-border);
+  color: var(--rose);
+}
 .vax-editor {
   display: flex;
   align-items: center;
@@ -50,7 +74,12 @@
   border-radius: 12px;
   background: var(--bg);
 }
-.vax-editor-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.vax-editor-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
 .vax-controls {
   display: flex;
   align-items: center;
@@ -59,7 +88,34 @@
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
-.vax-controls .pagination { margin-top: 0; }
+.vax-controls .pagination {
+  margin-top: 0;
+}
+.vax-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.vax-record-panel {
+  margin-bottom: 16px;
+}
+.vax-catalog-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.vax-editor-fields {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+}
+.vax-editor-fields .field {
+  flex: 1 1 180px;
+}
 .vax-summary-row {
   display: flex;
   align-items: center;
@@ -72,4 +128,3 @@
   border-radius: 12px;
   background: var(--bg);
 }
-

@@ -78,7 +78,11 @@ export function setConversationDraft(
 }
 
 /** Tandai balasan terima-kasih pertama sudah dikirim ke nomor ini (sekali saja, selanjutnya senyap). */
-export function markForwardGreeted(phone: string, posyanduId: string | null, nowIso: string): void {
+export function markForwardGreeted(
+  phone: string,
+  posyanduId: string | null,
+  nowIso: string,
+): void {
   db.query(
     `INSERT INTO wa_conversations (phone, posyandu_id, child_id, forward_greeted_at, updated_at) VALUES (?, ?, NULL, ?, ?)
      ON CONFLICT(phone) DO UPDATE SET posyandu_id = excluded.posyandu_id, forward_greeted_at = excluded.forward_greeted_at, updated_at = excluded.updated_at`,

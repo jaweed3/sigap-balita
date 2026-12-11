@@ -1,10 +1,18 @@
 import { createSignal, For, Show } from "solid-js";
-import { api, unwrap } from "../../api";
+import { bidanApi } from "../../api";
 import BabyAvatar from "../../components/BabyAvatar";
-import mascotHaha from "../../assets/mascot-haha.png";     // santai — belum ada pesan WA
-import mascotTired from "../../assets/mascot-tired.png";   // lelah menunggu — belum ada laporan kader
+import mascotHaha from "../../assets/mascot-haha.webp"; // santai — belum ada pesan WA
+import mascotTired from "../../assets/mascot-tired.webp"; // lelah menunggu — belum ada laporan kader
 import { draftFollowUpMessage } from "../../../shared/followUp";
-import { childDisplayName, fmtDateOnly, motherLabel, outcomeLabel, parseJson, taskStatusLabel, taskStatusTone } from "../../lib/format";
+import {
+  childDisplayName,
+  fmtDateOnly,
+  motherLabel,
+  outcomeLabel,
+  parseJson,
+  taskStatusLabel,
+  taskStatusTone,
+} from "../../lib/format";
 import type { ActFn } from "./types";
 
 /** Label balasan ibu via WhatsApp untuk log komunikasi (kode dari backend). */
@@ -53,7 +61,14 @@ export default function EvalPage(props: EvalPageProps) {
           <Show when={evalData()}>
             {(ev) => (
               <>
-                <div style={{ display: "flex", gap: "8px", "flex-wrap": "wrap", "margin-bottom": "14px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "8px",
+                    "flex-wrap": "wrap",
+                    "margin-bottom": "14px",
+                  }}
+                >
                   <For each={ev().counts ?? []}>
                     {(c: any) => (
                       <span class={`chip chip-${taskStatusTone(c.status)}`}>
@@ -66,14 +81,27 @@ export default function EvalPage(props: EvalPageProps) {
                   when={(ev().outcomes ?? []).length > 0}
                   fallback={
                     <div class="empty-state" style={{ padding: "12px" }}>
-                      <img src={mascotTired} alt="" class="mascot-img" width="72" height="72" />
+                      <img
+                        src={mascotTired}
+                        alt=""
+                        class="mascot-img"
+                        width="72"
+                        height="72"
+                      />
                       <div class="muted">Belum ada laporan dari kader.</div>
                     </div>
                   }
                 >
                   <For each={ev().outcomes ?? []}>
                     {(o: any) => (
-                      <div style={{ display: "flex", "justify-content": "space-between", padding: "8px 0", "border-bottom": "1px solid var(--line)" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          "justify-content": "space-between",
+                          padding: "8px 0",
+                          "border-bottom": "1px solid var(--line)",
+                        }}
+                      >
                         <span>{outcomeLabel(o.outcome_code)}</span>
                         <strong class="num">{o.n}</strong>
                       </div>
@@ -89,7 +117,11 @@ export default function EvalPage(props: EvalPageProps) {
           <h2>Tindak lanjut orang tua</h2>
           <Show
             when={(evalData()?.task_outcomes ?? []).length > 0}
-            fallback={<p class="small muted" style={{ margin: 0 }}>Tidak ada hasil kunjungan untuk ditindaklanjuti.</p>}
+            fallback={
+              <p class="small muted" style={{ margin: 0 }}>
+                Tidak ada hasil kunjungan untuk ditindaklanjuti.
+              </p>
+            }
           >
             <For each={evalData()?.task_outcomes ?? []}>
               {(o: any) => {
@@ -102,15 +134,39 @@ export default function EvalPage(props: EvalPageProps) {
                     reasonFlags: parseJson(o.reason_flags),
                   });
                 return (
-                  <div style={{ padding: "10px 0", "border-bottom": "1px solid var(--line)" }}>
-                    <div style={{ display: "flex", "align-items": "center", gap: "10px", "flex-wrap": "wrap" }}>
+                  <div
+                    style={{
+                      padding: "10px 0",
+                      "border-bottom": "1px solid var(--line)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        "align-items": "center",
+                        gap: "10px",
+                        "flex-wrap": "wrap",
+                      }}
+                    >
                       <BabyAvatar child={o} size={40} />
                       <div style={{ flex: "1", "min-width": "160px" }}>
                         <strong>{childDisplayName(o)}</strong>
-                        <div class="small muted">{motherLabel(o)} · {o.rt_rw} · kader {o.kader_label}</div>
+                        <div class="small muted">
+                          {motherLabel(o)} · {o.rt_rw} · kader {o.kader_label}
+                        </div>
                       </div>
-                      <span class="chip chip-teal">{outcomeLabel(o.outcome_code)}</span>
-                      <button type="button" class="btn btn-outline btn-sm" onClick={() => setDraftFor(draftFor() === o.task_id ? null : o.task_id)}>
+                      <span class="chip chip-teal">
+                        {outcomeLabel(o.outcome_code)}
+                      </span>
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        onClick={() =>
+                          setDraftFor(
+                            draftFor() === o.task_id ? null : o.task_id,
+                          )
+                        }
+                      >
                         {draftFor() === o.task_id ? "Tutup draf" : "Draf WA"}
                       </button>
                     </div>
@@ -118,25 +174,52 @@ export default function EvalPage(props: EvalPageProps) {
                       <div style={{ "margin-top": "10px" }}>
                         <textarea
                           rows={4}
-                          style={{ width: "100%", padding: "10px", border: "1px solid var(--line-strong)", "border-radius": "10px", "font-family": "inherit", "font-size": "13.5px", background: "var(--surface)" }}
+                          style={{
+                            width: "100%",
+                            padding: "10px",
+                            border: "1px solid var(--line-strong)",
+                            "border-radius": "10px",
+                            "font-family": "inherit",
+                            "font-size": "13.5px",
+                            background: "var(--surface)",
+                          }}
                           value={draftTexts()[o.task_id] ?? makeDraft()}
-                          onInput={(e) => setDraftTexts({ ...draftTexts(), [o.task_id]: e.currentTarget.value })}
+                          onInput={(e) =>
+                            setDraftTexts({
+                              ...draftTexts(),
+                              [o.task_id]: e.currentTarget.value,
+                            })
+                          }
                         />
-                        <div style={{ display: "flex", "align-items": "center", gap: "8px", "margin-top": "8px", "flex-wrap": "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            "align-items": "center",
+                            gap: "8px",
+                            "margin-top": "8px",
+                            "flex-wrap": "wrap",
+                          }}
+                        >
                           <button
                             type="button"
                             class="btn btn-sm"
                             disabled={busy()}
                             onClick={() =>
                               act(
-                                async () => unwrap(api.api.tasks({ id: o.task_id }).followup.post({ message: draftTexts()[o.task_id] ?? makeDraft() }) as any),
-                                `Pesan tindak lanjut terkirim ke ${motherLabel(o)}.`
+                                async () =>
+                                  bidanApi.sendFollowUp(
+                                    o.task_id,
+                                    draftTexts()[o.task_id] ?? makeDraft(),
+                                  ),
+                                `Pesan tindak lanjut diproses untuk ${motherLabel(o)}.`,
                               )
                             }
                           >
                             Kirim via WhatsApp
                           </button>
-                          <span class="small muted">Draf agen — periksa &amp; ubah dulu sebelum kirim.</span>
+                          <span class="small muted">
+                            Draf agen — periksa &amp; ubah dulu sebelum kirim.
+                          </span>
                         </div>
                       </div>
                     </Show>
@@ -150,13 +233,21 @@ export default function EvalPage(props: EvalPageProps) {
         <div class="panel">
           <h2>Komunikasi WhatsApp</h2>
           <p class="small muted" style={{ margin: "0 0 10px" }}>
-            Terkirim dari nomor kader/posyandu via Baileys (atau tercatat sebagai simulasi bila WA/non-nomor belum aktif). Balasan ibu tampil di sini dan diteruskan ke bidan/kader.
+            Terkirim dari nomor kader/posyandu via Baileys (atau tercatat
+            sebagai simulasi bila WA/non-nomor belum aktif). Balasan ibu tampil
+            di sini dan diteruskan ke bidan/kader.
           </p>
           <Show
             when={messages().length > 0}
             fallback={
               <div class="empty-state" style={{ padding: "12px" }}>
-                <img src={mascotHaha} alt="" class="mascot-img" width="72" height="72" />
+                <img
+                  src={mascotHaha}
+                  alt=""
+                  class="mascot-img"
+                  width="72"
+                  height="72"
+                />
                 <div class="muted">Belum ada pesan terkirim.</div>
               </div>
             }
@@ -164,19 +255,39 @@ export default function EvalPage(props: EvalPageProps) {
             <For each={messages()}>
               {(m: any) => (
                 <div class="msg-item">
-                  <div style={{ display: "flex", "justify-content": "space-between", "margin-bottom": "4px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      "justify-content": "space-between",
+                      "margin-bottom": "4px",
+                    }}
+                  >
                     <strong>
-                      {m.recipient_type === "KADER" ? "Ke Kader" : `Ke ${m.recipient_pseudonym ?? "Ibu"}`}
+                      {m.recipient_type === "KADER"
+                        ? "Ke Kader"
+                        : `Ke ${m.recipient_pseudonym ?? "Ibu"}`}
                     </strong>
-                    <span class={`chip ${m.reply_code === "DANGER" ? "chip-red" : "chip-teal"}`}>
-                      {m.channel === "WHATSAPP_BAILEYS" ? "Terkirim via WhatsApp" : m.status === "SENT" ? "Terkirim" : "Tercatat (simulasi)"}
+                    <span
+                      class={`chip ${m.reply_code === "DANGER" ? "chip-red" : "chip-teal"}`}
+                    >
+                      {m.channel === "WHATSAPP_BAILEYS"
+                        ? "Terkirim via WhatsApp"
+                        : m.status === "SENT"
+                          ? "Terkirim"
+                          : "Tercatat (simulasi)"}
                     </span>
                   </div>
                   <div class="small muted">{m.rendered_body}</div>
                   <Show when={m.reply_code}>
                     <div class="small" style={{ "margin-top": "6px" }}>
-                      <b>Balasan ibu:</b> {PARENT_REPLY_UI_LABEL[m.reply_code] ?? m.reply_code}
-                      <Show when={m.reply_at}> <span class="muted num">· {fmtDateOnly(m.reply_at)}</span></Show>
+                      <b>Balasan ibu:</b>{" "}
+                      {PARENT_REPLY_UI_LABEL[m.reply_code] ?? m.reply_code}
+                      <Show when={m.reply_at}>
+                        {" "}
+                        <span class="muted num">
+                          · {fmtDateOnly(m.reply_at)}
+                        </span>
+                      </Show>
                     </div>
                   </Show>
                 </div>
@@ -197,7 +308,9 @@ export default function EvalPage(props: EvalPageProps) {
                 disabled={busy() || data().cycle?.status === "CLOSED"}
                 onClick={() => props.onConfirmCloseChange(true)}
               >
-                {data().cycle?.status === "CLOSED" ? "Siklus Ditutup" : "Tutup Siklus"}
+                {data().cycle?.status === "CLOSED"
+                  ? "Siklus Ditutup"
+                  : "Tutup Siklus"}
               </button>
             }
           >
@@ -206,20 +319,37 @@ export default function EvalPage(props: EvalPageProps) {
                 class="btn btn-amber btn-sm"
                 disabled={busy()}
                 onClick={() =>
-                  act(async () => unwrap(api.api.cycles({ id: data().cycle.id }).close.post() as any), "Siklus ditutup.")
+                  act(
+                    async () => bidanApi.closeCycle(data().cycle.id),
+                    "Siklus ditutup.",
+                  )
                 }
               >
                 Ya, Tutup
               </button>
-              <button class="btn btn-outline btn-sm" onClick={() => props.onConfirmCloseChange(false)}>Batal</button>
+              <button
+                class="btn btn-outline btn-sm"
+                onClick={() => props.onConfirmCloseChange(false)}
+              >
+                Batal
+              </button>
             </div>
           </Show>
 
-          <div style={{ "margin-top": "16px", "padding-top": "16px", "border-top": "1px solid var(--line)" }}>
+          <div
+            style={{
+              "margin-top": "16px",
+              "padding-top": "16px",
+              "border-top": "1px solid var(--line)",
+            }}
+          >
             <Show
               when={confirmReset()}
               fallback={
-                <button class="btn btn-outline btn-sm" onClick={() => props.onConfirmResetChange(true)}>
+                <button
+                  class="btn btn-outline btn-sm"
+                  onClick={() => props.onConfirmResetChange(true)}
+                >
                   Reset Demo
                 </button>
               }
@@ -229,12 +359,17 @@ export default function EvalPage(props: EvalPageProps) {
                   class="btn btn-rose btn-sm"
                   disabled={busy()}
                   onClick={() =>
-                    act(async () => unwrap(api.api.demo.reset.post() as any), "Demo direset.")
+                    act(async () => bidanApi.resetDemo(), "Demo direset.")
                   }
                 >
                   Konfirmasi Reset
                 </button>
-                <button class="btn btn-outline btn-sm" onClick={() => props.onConfirmResetChange(false)}>Batal</button>
+                <button
+                  class="btn btn-outline btn-sm"
+                  onClick={() => props.onConfirmResetChange(false)}
+                >
+                  Batal
+                </button>
               </div>
             </Show>
           </div>

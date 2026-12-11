@@ -1,0 +1,54 @@
+info:
+  name: Tugas saya
+  type: http
+  seq: 1
+  tags:
+    - kader
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/tasks/mine"
+  params:
+    - name: scope
+      value: "latest"
+      type: query
+      description: latest | history
+    - name: q
+      value: ""
+      type: query
+      disabled: true
+      description: Cari nama ibu/anak/RT
+    - name: rt
+      value: "ALL"
+      type: query
+      disabled: true
+      description: ALL atau RT/RW spesifik
+    - name: status
+      value: "ALL"
+      type: query
+      disabled: true
+      description: ALL atau status tugas tunggal
+    - name: cycle_id
+      value: ""
+      type: query
+      disabled: true
+      description: Ikutkan untuk scope satu siklus spesifik
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: KADER (ter-scope assigned_kader_id)
+
+  scope latest (default, siklus terakhir) atau history (semua siklus). Filter opsional q/rt/status/cycle_id.
+  Tiap tugas memuat reason_flags terparse, reply_code WA ibu terakhir, outcome terakhir.

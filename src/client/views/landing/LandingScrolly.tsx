@@ -1,8 +1,8 @@
 import { For } from "solid-js";
-import female1 from "../../assets/female1.png";
-import female2 from "../../assets/female2.png";
-import male1 from "../../assets/male1.png";
-import male2 from "../../assets/male2.png";
+import female1 from "../../assets/female1.webp";
+import female2 from "../../assets/female2.webp";
+import male1 from "../../assets/male1.webp";
+import male2 from "../../assets/male2.webp";
 import { SCROLLY_STEPS } from "./landingData";
 
 interface LandingScrollyProps {
@@ -55,7 +55,9 @@ export default function LandingScrolly(props: LandingScrollyProps) {
                   <div class="lp-scrolly-progress__bars">
                     <For each={SCROLLY_STEPS}>
                       {(_, i) => (
-                        <span class={`lp-scrolly-bar ${i() <= props.activeStep ? "is-done" : ""}`} />
+                        <span
+                          class={`lp-scrolly-bar ${i() <= props.activeStep ? "is-done" : ""}`}
+                        />
                       )}
                     </For>
                   </div>
@@ -64,7 +66,10 @@ export default function LandingScrolly(props: LandingScrollyProps) {
                   </span>
                 </div>
 
-                <h3 class="lp-bento-card__title" style="max-width: none; font-size: 1.65rem;">
+                <h3
+                  class="lp-bento-card__title"
+                  style="max-width: none; font-size: 1.65rem;"
+                >
                   {currentStep().stageTitle}
                 </h3>
                 <p
@@ -85,7 +90,10 @@ export default function LandingScrolly(props: LandingScrollyProps) {
                 </div>
               </div>
 
-              <div class="lp-showcase-card__visual" style={{ background: currentStep().bg }}>
+              <div
+                class="lp-showcase-card__visual"
+                style={{ background: currentStep().bg }}
+              >
                 <div class="lp-stage-orb lp-stage-orb--a" ref={props.orbARef} />
                 <div class="lp-stage-orb lp-stage-orb--b" ref={props.orbBRef} />
                 <img

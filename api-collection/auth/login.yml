@@ -1,0 +1,41 @@
+info:
+  name: Login
+  type: http
+  seq: 1
+  tags:
+    - auth
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{bidanUsername}}",
+        "password": "{{demoPassword}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.user.username
+      operator: isString
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: publik (belum ada sesi)
+
+  Login dan terima cookie sesi `sid` (HttpOnly). Bruno menyimpan cookie untuk request berikutnya.
+  Gagal: 401 {error}.

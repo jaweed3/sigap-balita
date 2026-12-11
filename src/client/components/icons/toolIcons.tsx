@@ -2,8 +2,15 @@
 import { IconAgent, IconVaccine } from "./navIcons";
 
 const svgProps = (size = 18) => ({
-  width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
-  "stroke-width": 1.8, "stroke-linecap": "round" as const, "stroke-linejoin": "round" as const, "aria-hidden": true as const,
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": 1.8,
+  "stroke-linecap": "round" as const,
+  "stroke-linejoin": "round" as const,
+  "aria-hidden": true as const,
 });
 
 export function IconBot(props?: { size?: number }) {
@@ -178,30 +185,50 @@ export function IconBaby(props?: { size?: number }) {
 /** Ikon per nama tool agen — dipakai node flow Jejak Agen. */
 export function ToolIcon(props: { name: string; size?: number }) {
   switch (props.name) {
-    case "import_source_exports": return <IconDatabase size={props.size} />;
-    case "get_register_overview": return <IconClipboard size={props.size} />;
-    case "compute_skdn": case "compute_skn": return <IconCalc size={props.size} />;
-    case "scan_missing_services": return <IconSearch size={props.size} />;
-    case "get_child_history": return <IconNoteSearch size={props.size} />;
-    case "get_coverage_by_rt": return <IconMapPin size={props.size} />;
-    case "get_kader_workload": return <IconUsers size={props.size} />;
-    case "draft_household_brief": return <IconBook size={props.size} />;
-    case "build_home_visit_queue": return <IconListOrdered size={props.size} />;
-    case "request_midwife_approval": return <IconShieldCheck size={props.size} />;
-    case "llm_orchestration": return <IconBot size={props.size} />;
-    default: return <IconAgent size={props.size} />;
+    case "import_source_exports":
+      return <IconDatabase size={props.size} />;
+    case "get_register_overview":
+      return <IconClipboard size={props.size} />;
+    case "compute_skdn":
+    case "compute_skn":
+      return <IconCalc size={props.size} />;
+    case "scan_missing_services":
+      return <IconSearch size={props.size} />;
+    case "get_child_history":
+      return <IconNoteSearch size={props.size} />;
+    case "get_coverage_by_rt":
+      return <IconMapPin size={props.size} />;
+    case "get_kader_workload":
+      return <IconUsers size={props.size} />;
+    case "draft_household_brief":
+      return <IconBook size={props.size} />;
+    case "build_home_visit_queue":
+      return <IconListOrdered size={props.size} />;
+    case "request_midwife_approval":
+      return <IconShieldCheck size={props.size} />;
+    case "llm_orchestration":
+      return <IconBot size={props.size} />;
+    default:
+      return <IconAgent size={props.size} />;
   }
 }
 
 /** Ikon per kode alasan pindaian — dipakai chip alasan di daftar tugas. */
 export function FlagIcon(props: { code: string; size?: number }) {
   switch (props.code) {
-    case "ABSENT_CURRENT": return <IconCalendarOff size={props.size} />;
-    case "ABSENT_STREAK": return <IconCalendar size={props.size} />;
-    case "WEIGHT_NOT_UP": return <IconTrendDown size={props.size} />;
-    case "IMMUNIZATION_MISSED": return <IconVaccine size={props.size} />;
-    case "SOURCE_MARKER_BGM": return <IconAlertTriangle size={props.size} />;
-    case "AGE_UNDER_12MO": return <IconBaby size={props.size} />;
-    default: return <IconAlertTriangle size={props.size} />;
+    case "ABSENT_CURRENT":
+      return <IconCalendarOff size={props.size} />;
+    case "ABSENT_STREAK":
+      return <IconCalendar size={props.size} />;
+    case "WEIGHT_NOT_UP":
+      return <IconTrendDown size={props.size} />;
+    case "IMMUNIZATION_MISSED":
+      return <IconVaccine size={props.size} />;
+    case "SOURCE_MARKER_BGM":
+      return <IconAlertTriangle size={props.size} />;
+    case "AGE_UNDER_12MO":
+      return <IconBaby size={props.size} />;
+    default:
+      return <IconAlertTriangle size={props.size} />;
   }
 }

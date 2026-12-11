@@ -1,11 +1,18 @@
-import type { ChildInput, ImmunizationInput, MeasurementInput, ScanFlag } from "../../shared/types";
+import type {
+  ChildInput,
+  ImmunizationInput,
+  MeasurementInput,
+  ScanFlag,
+} from "../../shared/types";
 
 export type Flag = ScanFlag;
 
 function ageMonths(bornIso: string, atIso: string): number {
   const b = new Date(bornIso + "T00:00:00Z");
   const a = new Date(atIso + "T00:00:00Z");
-  let months = (a.getUTCFullYear() - b.getUTCFullYear()) * 12 + (a.getUTCMonth() - b.getUTCMonth());
+  let months =
+    (a.getUTCFullYear() - b.getUTCFullYear()) * 12 +
+    (a.getUTCMonth() - b.getUTCMonth());
   if (a.getUTCDate() < b.getUTCDate()) months--;
   return months;
 }
@@ -20,10 +27,24 @@ export function scanMissingServices(input: {
   measurements: MeasurementInput[];
   immunizations: ImmunizationInput[];
   period: string;
-  weights?: { absentCurrent: number; absentStreak: number; weightNotUp: number; immunizationMissed: number; ageUnder12: number };
+  weights?: {
+    absentCurrent: number;
+    absentStreak: number;
+    weightNotUp: number;
+    immunizationMissed: number;
+    ageUnder12: number;
+  };
 }): Flag[] {
-  const w = input.weights ?? { absentCurrent: 20, absentStreak: 30, weightNotUp: 25, immunizationMissed: 25, ageUnder12: 10 };
-  const periods = [...new Set(input.measurements.map((m) => m.period_label))].sort();
+  const w = input.weights ?? {
+    absentCurrent: 20,
+    absentStreak: 30,
+    weightNotUp: 25,
+    immunizationMissed: 25,
+    ageUnder12: 10,
+  };
+  const periods = [
+    ...new Set(input.measurements.map((m) => m.period_label)),
+  ].sort();
   const currentIdx = periods.indexOf(input.period);
   const byChild = new Map<string, MeasurementInput[]>();
   for (const m of input.measurements) {
@@ -31,7 +52,8 @@ export function scanMissingServices(input: {
     arr.push(m);
     byChild.set(m.child_id, arr);
   }
-  for (const arr of byChild.values()) arr.sort((a, b) => a.measured_date.localeCompare(b.measured_date));
+  for (const arr of byChild.values())
+    arr.sort((a, b) => a.measured_date.localeCompare(b.measured_date));
 
   const missedImm = new Map<string, string[]>();
   for (const im of input.immunizations) {
@@ -74,7 +96,9 @@ export function scanMissingServices(input: {
       if (streak >= 2) {
         score += w.absentStreak;
         codes.push("ABSENT_STREAK");
-        reasons.push(`Absen ${streak} bulan beruntun (terakhir ${rows.filter((r) => r.period_label < input.period).at(-1)?.period_label ?? "belum pernah"})`);
+        reasons.push(
+          `Absen ${streak} bulan beruntun (terakhir ${rows.filter((r) => r.period_label < input.period).at(-1)?.period_label ?? "belum pernah"})`,
+        );
       }
     }
 
@@ -84,14 +108,21 @@ export function scanMissingServices(input: {
       if (last.weight_kg <= prev.weight_kg) {
         score += w.weightNotUp;
         codes.push("WEIGHT_NOT_UP");
-        reasons.push(`Berat tidak naik/turun: ${prev.period_label} ${prev.weight_kg} kg → ${last.period_label} ${last.weight_kg} kg`);
+        reasons.push(
+          `Berat tidak naik/turun: ${prev.period_label} ${prev.weight_kg} kg → ${last.period_label} ${last.weight_kg} kg`,
+        );
       }
       if (last.status_marker_from_source === "BGM") {
         codes.push("SOURCE_MARKER_BGM");
-        reasons.push("Penanda BGM dari sumber pada penimbangan terakhir — perlu review bidan (bukan label sistem)");
+        reasons.push(
+          "Penanda BGM dari sumber pada penimbangan terakhir — perlu review bidan (bukan label sistem)",
+        );
         review = true;
       }
-    } else if (rows.length === 1 && rows[0].status_marker_from_source === "BGM") {
+    } else if (
+      rows.length === 1 &&
+      rows[0].status_marker_from_source === "BGM"
+    ) {
       codes.push("SOURCE_MARKER_BGM");
       reasons.push("Penanda BGM dari sumber — perlu review bidan");
       review = true;
@@ -101,10 +132,15 @@ export function scanMissingServices(input: {
     if (missed.length > 0) {
       score += w.immunizationMissed;
       codes.push("IMMUNIZATION_MISSED");
-      reasons.push(`Imunisasi terlewat menurut catatan sumber: ${missed.join(", ")}`);
+      reasons.push(
+        `Imunisasi terlewat menurut catatan sumber: ${missed.join(", ")}`,
+      );
     }
 
-    if (ageMonths(child.date_of_birth, periodEndApprox) < 12 && codes.some((c) => c !== "SOURCE_MARKER_BGM")) {
+    if (
+      ageMonths(child.date_of_birth, periodEndApprox) < 12 &&
+      codes.some((c) => c !== "SOURCE_MARKER_BGM")
+    ) {
       score += w.ageUnder12;
       codes.push("AGE_UNDER_12MO");
     }
@@ -128,7 +164,14 @@ export function computeSKDN(input: {
   children: { has_kia_book: number | boolean }[];
   measurements: MeasurementInput[];
   period: string;
-}): { S: number; K: number; D: number; N: number; dPerS: number | null; nPerD: number | null } {
+}): {
+  S: number;
+  K: number;
+  D: number;
+  N: number;
+  dPerS: number | null;
+  nPerD: number | null;
+} {
   const S = input.children.length;
   const K = input.children.filter((c) => Number(c.has_kia_book) === 1).length;
   const byChild = new Map<string, MeasurementInput[]>();
@@ -148,7 +191,10 @@ export function computeSKDN(input: {
     }
   }
   return {
-    S, K, D, N,
+    S,
+    K,
+    D,
+    N,
     dPerS: S ? Math.round((D / S) * 1000) / 10 : null,
     nPerD: D ? Math.round((N / D) * 1000) / 10 : null,
   };

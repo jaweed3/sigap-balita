@@ -26,7 +26,9 @@
   font-weight: 700;
   font-size: 1.08rem;
   letter-spacing: -0.02em;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
 .lp-brand:hover {
@@ -72,7 +74,10 @@
   color: var(--lp-ink-muted);
   font-size: 0.9rem;
   font-weight: 500;
-  transition: color 0.2s ease, background 0.2s ease, transform 0.2s var(--lp-ease-out);
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s var(--lp-ease-out);
 }
 
 .lp-nav-links a:hover {
@@ -88,32 +93,34 @@
   gap: 8px;
   padding: 11px 22px;
   border-radius: 999px;
-  background: var(--lp-moss-dark, #1B2B1F);
-  color: #F7F7F2;
+  background: var(--lp-moss-dark, #1b2b1f);
+  color: #f7f7f2;
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
   border: none;
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .lp-btn-pill:hover {
   transform: translateY(-2px);
-  background: #253B2A;
+  background: #253b2a;
   box-shadow: 0 10px 24px rgba(27, 43, 31, 0.16);
 }
 
 .lp-btn-pill--light {
   background: rgba(255, 255, 255, 0.82);
-  color: var(--lp-ink, #19241B);
+  color: var(--lp-ink, #19241b);
   border: 1px solid rgba(25, 36, 27, 0.12);
   backdrop-filter: blur(10px);
 }
 
 .lp-btn-pill--light:hover {
-  background: #FFFFFF;
+  background: #ffffff;
   box-shadow: 0 8px 20px rgba(25, 36, 27, 0.08);
 }
-

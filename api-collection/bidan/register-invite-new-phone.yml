@@ -1,0 +1,33 @@
+info:
+  name: Undang nomor baru (pendataan WA)
+  type: http
+  seq: 15
+  tags:
+    - bidan
+    - whatsapp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/children/register-invite-by-phone"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "phone": "{{phone}}",
+        "mother_name": "Nama Ibu"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Kirim undangan ke nomor yang BELUM terdaftar dan tandai sesi newRegistration — hanya sesi inilah yang membuat balasan ibu diproses bot sebagai pendaftaran baru.

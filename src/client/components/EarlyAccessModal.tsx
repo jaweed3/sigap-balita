@@ -1,5 +1,5 @@
 import { createEffect, onCleanup, Show } from "solid-js";
-import mascotAsking from "../assets/mascot-asking.png";
+import mascotAsking from "../assets/mascot-asking.webp";
 import "../landing.css";
 
 /**
@@ -44,13 +44,22 @@ export default function EarlyAccessModal(props: {
             Sistem Masih Tahap Early Access
           </h3>
           <p class="ea-desc">
-            SigapBalita saat ini masih dalam pengembangan aktif. Data dan alur yang tampil merupakan simulasi Posyandu untuk uji coba.
+            SigapBalita saat ini masih dalam pengembangan aktif. Data dan alur
+            yang tampil merupakan simulasi Posyandu untuk uji coba.
           </p>
           <div class="ea-actions">
-            <button type="button" class="lp-btn-pill" onClick={props.onContinue}>
+            <button
+              type="button"
+              class="lp-btn-pill"
+              onClick={props.onContinue}
+            >
               Lanjut ke Demo
             </button>
-            <button type="button" class="lp-btn-pill lp-btn-pill--light" onClick={props.onClose}>
+            <button
+              type="button"
+              class="lp-btn-pill lp-btn-pill--light"
+              onClick={props.onClose}
+            >
               Tutup
             </button>
           </div>

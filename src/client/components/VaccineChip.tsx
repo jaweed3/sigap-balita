@@ -11,8 +11,14 @@ export default function VaccineChip(props: {
   onSelect?: (imm: any) => void;
 }) {
   const im = () => props.imm;
-  const mark = () => (im().dose_status === "GIVEN" ? "✓" : im().dose_status === "MISSED" ? "!" : "○");
-  const title = `${im().antigen} · ${IMMUNIZATION_STATUS_LABEL[im().dose_status] ?? im().dose_status}` +
+  const mark = () =>
+    im().dose_status === "GIVEN"
+      ? "✓"
+      : im().dose_status === "MISSED"
+        ? "!"
+        : "○";
+  const title =
+    `${im().antigen} · ${IMMUNIZATION_STATUS_LABEL[im().dose_status] ?? im().dose_status}` +
     (im().date_given ? ` · ${fmtDateOnly(im().date_given)}` : "") +
     (im().due_date ? ` · jatuh tempo ${fmtDateOnly(im().due_date)}` : "");
 

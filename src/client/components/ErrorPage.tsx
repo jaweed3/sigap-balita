@@ -1,12 +1,24 @@
 import { Show } from "solid-js";
-import mascotSad from "../assets/mascot-sad.png";       // sedih menangis — error umum / gagal memuat
-import mascotAngry from "../assets/mascot-angry.png";   // kesal — aksi ditolak server
-import mascotAsking from "../assets/mascot-asking.png"; // "?" — halaman tidak ditemukan
+import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — error umum / gagal memuat
+import mascotAngry from "../assets/mascot-angry.webp"; // kesal — aksi ditolak server
+import mascotAsking from "../assets/mascot-asking.webp"; // "?" — halaman tidak ditemukan
 
 const MASCOTS = {
-  sad: { src: mascotSad, alt: "Maskot Melati sedih", bubble: "Aduh… ada yang error nih." },
-  angry: { src: mascotAngry, alt: "Maskot Melati kesal", bubble: "Huff, gagal nih!" },
-  asking: { src: mascotAsking, alt: "Maskot Melati kebingungan", bubble: "Loh, halamannya ke mana?" },
+  sad: {
+    src: mascotSad,
+    alt: "Maskot Melati sedih",
+    bubble: "Aduh… ada yang error nih.",
+  },
+  angry: {
+    src: mascotAngry,
+    alt: "Maskot Melati kesal",
+    bubble: "Huff, gagal nih!",
+  },
+  asking: {
+    src: mascotAsking,
+    alt: "Maskot Melati kebingungan",
+    bubble: "Loh, halamannya ke mana?",
+  },
 } as const;
 
 export type ErrorPageMascot = keyof typeof MASCOTS;
@@ -28,7 +40,8 @@ export default function ErrorPage(props: {
   embedded?: boolean;
 }) {
   const mascot = () => MASCOTS[props.mascot ?? "sad"];
-  const retry = () => (props.onRetry ? props.onRetry() : window.location.reload());
+  const retry = () =>
+    props.onRetry ? props.onRetry() : window.location.reload();
 
   return (
     <main class={`error-page ${props.embedded ? "embedded" : ""}`}>
@@ -37,7 +50,13 @@ export default function ErrorPage(props: {
           <div class="speech-bubble error-bubble" aria-hidden="true">
             {mascot().bubble}
           </div>
-          <img src={mascot().src} alt={mascot().alt} class="mascot-img error-mascot" width="168" height="168" />
+          <img
+            src={mascot().src}
+            alt={mascot().alt}
+            class="mascot-img error-mascot"
+            width="168"
+            height="168"
+          />
         </div>
 
         <h1>{props.title ?? "Yah, ada yang tidak beres"}</h1>
@@ -51,7 +70,11 @@ export default function ErrorPage(props: {
             {props.retryLabel ?? "Coba Lagi"}
           </button>
           <Show when={props.onRetry}>
-            <button type="button" class="btn btn-outline" onClick={() => window.location.reload()}>
+            <button
+              type="button"
+              class="btn btn-outline"
+              onClick={() => window.location.reload()}
+            >
               Muat Ulang Halaman
             </button>
           </Show>
