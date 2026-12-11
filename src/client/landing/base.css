@@ -17,25 +17,23 @@
 
   background: var(--lp-bg);
   color: var(--lp-ink);
-  font-family:
-    "Plus Jakarta Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  font-family: var(--font-sans);
   min-height: 100vh;
   overflow-x: clip;
 }
 
+/* Judul mengikuti guideline aplikasi (base.css): serif display untuk
+   h1/h2, sans untuk h3 — berat/letter-spacing disamakan di sini agar
+   mengalahkan font-weight:700 pada class judul per-section. */
 .landing-page h1,
-.landing-page h2,
+.landing-page h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
 .landing-page h3,
-.ea-modal h3,
-.maint-card h1 {
-  font-family:
-    "Plus Jakarta Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+.ea-modal h3 {
+  font-family: var(--font-sans);
 }
 
 .lp-container {

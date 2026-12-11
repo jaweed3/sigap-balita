@@ -16,11 +16,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  font-family:
-    "Plus Jakarta Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 .maint-card {
@@ -55,9 +51,10 @@
 }
 
 .maint-title {
+  font-family: var(--font-display);
   font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   color: #19241b;
   margin: 0 0 12px;
 }

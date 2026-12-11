@@ -30,11 +30,7 @@
   padding: 32px 28px 28px;
   text-align: center;
   box-shadow: 0 32px 64px -20px rgba(25, 36, 27, 0.32);
-  font-family:
-    "Plus Jakarta Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 .ea-badge {

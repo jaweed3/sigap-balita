@@ -10,26 +10,49 @@
       href="https://fonts.googleapis.com/css2?family=Goudy+Bookletter+1911&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <!-- Animasi maskot fallback pra-JS (LoadingOverlay memakai mascot-bob yang setara). -->
+    <style>
+      @keyframes sigap-boot-bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+      .sigap-boot-mascot {
+        animation: sigap-boot-bob 1.6s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sigap-boot-mascot {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <!-- Fallback statis: terlihat hanya bila bundle JS gagal dimuat/dijalankan.
          SolidJS membersihkan #root (textContent="") sebelum mount aplikasi. -->
     <div id="root">
       <div
-        style="min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#fbf7f0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2421"
+        style="min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#fbf7f0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2421"
       >
         <div
           style="max-width:420px;text-align:center;background:#fff;border:1px solid #eae2d3;border-radius:16px;padding:28px 24px"
         >
           <!-- Maskot yang sama dengan LoadingOverlay (salinan stabil di public/). -->
           <img
+            class="sigap-boot-mascot"
             src="/mascot-loading.webp"
             alt=""
             width="120"
             height="120"
             style="display:block;margin:0 auto 4px"
           />
-          <h1 style="font-size:26px;margin:0 0 8px;color:#134435">
+          <h1
+            style="font-family:'Goudy Bookletter 1911',Georgia,serif;font-weight:400;letter-spacing:-0.01em;font-size:26px;margin:0 0 8px;color:#134435"
+          >
             SigapBalita
           </h1>
           <p style="margin:0 0 8px">Aplikasi sedang dimuat…</p>
@@ -42,7 +65,7 @@
     </div>
     <noscript>
       <div
-        style="min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#fbf7f0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2421;text-align:center"
+        style="min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#fbf7f0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2421;text-align:center"
       >
         <p>
           SigapBalita membutuhkan JavaScript. Aktifkan JavaScript di browser

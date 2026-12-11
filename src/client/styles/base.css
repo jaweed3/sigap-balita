@@ -1,6 +1,7 @@
 :root {
   --font-display: "Goudy Bookletter 1911", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --bg: #fbf7f0;
   --sidebar-bg: #f5efe4;

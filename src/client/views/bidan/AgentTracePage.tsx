@@ -153,7 +153,7 @@ export default function AgentTracePage(props: AgentTracePageProps) {
                         <div
                           class="small muted"
                           style={{
-                            "font-family": "monospace",
+                            "font-family": "var(--font-mono)",
                             "margin-top": "6px",
                           }}
                         >

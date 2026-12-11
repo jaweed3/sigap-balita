@@ -61,7 +61,13 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-mascot,
+  .loading-bar span {
+    animation: none;
   }
 }
 @keyframes loading-slide {
