@@ -97,6 +97,22 @@ CREATE TABLE IF NOT EXISTS import_row_errors (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Verdict per baris impor untuk halaman Validasi Impor: semua baris yang
+-- dicek (diterima maupun ditolak) beserta payload aslinya, supaya bidan
+-- bisa memeriksa baris per baris sesudah unggah tanpa menebak-nebak.
+CREATE TABLE IF NOT EXISTS import_rows (
+  id TEXT PRIMARY KEY,
+  import_run_id TEXT NOT NULL REFERENCES import_runs(id) ON DELETE CASCADE,
+  source_file TEXT NOT NULL,
+  row_number INTEGER NOT NULL,
+  payload TEXT NOT NULL DEFAULT '{}',
+  verdict TEXT NOT NULL CHECK (verdict IN ('ACCEPTED','REJECTED')),
+  error_code TEXT,
+  error_message TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_import_rows_run_file ON import_rows(import_run_id, source_file, row_number);
+
 CREATE TABLE IF NOT EXISTS measurements (
   id TEXT PRIMARY KEY,
   posyandu_id TEXT NOT NULL REFERENCES posyandus(id) ON DELETE CASCADE,
@@ -246,6 +262,7 @@ CREATE TABLE IF NOT EXISTS messages (
   reply_code TEXT,
   sent_at TEXT,
   reply_at TEXT,
+  reply_body TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

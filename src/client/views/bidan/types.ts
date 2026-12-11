@@ -8,6 +8,7 @@ export type PageTab =
   | "referrals"
   | "eval"
   | "import"
+  | "import-validation"
   | "agent"
   | "settings"
   | "panduan";

@@ -138,6 +138,75 @@ export function markImportConfirmed(
   ).run(userId, now, now, id);
 }
 
+export interface ImportRowVerdict {
+  id: string;
+  import_run_id: string;
+  source_file: string;
+  row_number: number;
+  payload: string;
+  verdict: "ACCEPTED" | "REJECTED";
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+}
+
+/** Catat verdict satu baris CSV (halaman Validasi Impor membaca dari sini). */
+export function insertImportRow(input: {
+  id: string;
+  import_run_id: string;
+  source_file: string;
+  row_number: number;
+  payload: unknown;
+  verdict: "ACCEPTED" | "REJECTED";
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+}): void {
+  db.query(
+    `INSERT INTO import_rows (id, import_run_id, source_file, row_number, payload, verdict, error_code, error_message, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    input.id,
+    input.import_run_id,
+    input.source_file,
+    input.row_number,
+    json(input.payload),
+    input.verdict,
+    input.error_code,
+    input.error_message,
+    input.created_at,
+  );
+}
+
+/** Baris-baris tervalidasi satu file impor, terurut nomor baris, terpaginasi. */
+export function listImportRows(
+  importRunId: string,
+  sourceFile: string,
+  page: number,
+  perPage: number,
+): { rows: ImportRowVerdict[]; total: number } {
+  const totalRow = db
+    .query(
+      `SELECT COUNT(*) AS n FROM import_rows WHERE import_run_id = ? AND source_file = ?`,
+    )
+    .get(importRunId, sourceFile) as { n: number };
+  const total = totalRow.n;
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const safePerPage = Math.min(100, Math.max(1, Math.floor(perPage) || 25));
+  const rows = db
+    .query(
+      `SELECT * FROM import_rows WHERE import_run_id = ? AND source_file = ?
+       ORDER BY row_number ASC LIMIT ? OFFSET ?`,
+    )
+    .all(
+      importRunId,
+      sourceFile,
+      safePerPage,
+      (safePage - 1) * safePerPage,
+    ) as ImportRowVerdict[];
+  return { rows, total };
+}
+
 export interface ImportRowErrorRow {
   id: string;
   source_file: string;

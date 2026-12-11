@@ -20,6 +20,8 @@ export default function LoadingOverlay(props: {
   show: boolean;
   message?: string;
   delayMs?: number;
+  /** Pose maskot khusus pemakaian ini (bawaan: mascot-tired "lelah menunggu"). */
+  mascot?: string;
 }) {
   const [visible, setVisible] = createSignal(false);
   const [phraseIdx, setPhraseIdx] = createSignal(0);
@@ -73,11 +75,9 @@ export default function LoadingOverlay(props: {
               </span>
             </div>
             <img
-              src={mascotTired}
+              src={props.mascot ?? mascotTired}
               alt=""
               class="mascot-img loading-mascot"
-              width="104"
-              height="104"
             />
           </div>
           <div class="loading-bar" aria-hidden="true">

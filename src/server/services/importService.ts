@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { nowIso, uuid } from "../infrastructure/db";
 import {
+  insertImportRow,
   insertImportRowError,
   insertImportRun,
   markImportConfirmed,
@@ -13,12 +14,17 @@ import {
   listChildren,
   listImmunizations,
   listMeasurements,
+  type ChildRecord,
+  type ImmunizationRecord,
+  type MeasurementRecord,
 } from "../repositories/children";
 import { normalizePhone } from "../domain/phone";
 import {
+  evaluateImportThreshold,
   validateChildImportRow,
   validateImmunizationImportRow,
   validateMeasurementImportRow,
+  type ImportThresholdResult,
 } from "../domain/importValidation";
 
 export interface ImportBundleInput {
@@ -43,6 +49,9 @@ export interface ImportBundleResult {
   childIdByAlias: Map<string, string>;
   accepted: number;
   rejected: number;
+  /** Hasil threshold penolakan utuh — bila blocked, tidak ada satu pun baris yang dimasukkan ke data. */
+  validation: ImportThresholdResult;
+  inserted: boolean;
   /** Laporan diterima/ditolak per file untuk ditampilkan bidan. */
   files: {
     children: ImportFileStat;
@@ -57,8 +66,12 @@ function parse<T extends Record<string, string>>(text: string): T[] {
 
 /**
  * Mengimpor satu bundle tidy-CSV (format mengikuti register Format 2 /
- * kohort / e-PPGBM / ASIK). Baris buruk dicatat ke import_row_errors dan
- * tidak menggagalkan seluruh impor.
+ * kohort / e-PPGBM / ASIK). Dua tahap: semua baris divalidasi dulu
+ * (verdict diterima/ditolak per baris), baru baris yang lolos format
+ * dimasukkan ke data — baris gagal format TIDAK PERNAH masuk tabel
+ * anak/timbang/imunisasi. Bila proporsi yang ditolak melewati ambang
+ * (domain/importValidation), seluruh impor ditolak: tidak ada satu pun
+ * baris yang dimasukkan, bidan disuruh merevisi file di sumbernya.
  *
  * Idempoten per periode: alias anak / baris timbang / baris imunisasi
  * yang sudah ada dicatat sebagai baris ditolak (DUPLICATE_*) dengan
@@ -104,6 +117,29 @@ export async function importBundle(
     updated_at: now,
   });
 
+  // Verdict semua baris (diterima & ditolak) untuk halaman Validasi Impor.
+  const verdictRows: {
+    file: string;
+    row: number;
+    payload: Record<string, string>;
+    verdict: "ACCEPTED" | "REJECTED";
+    code: string | null;
+    message: string | null;
+  }[] = [];
+  const accept = (
+    fileName: string,
+    row: number,
+    payload: Record<string, string>,
+  ) =>
+    verdictRows.push({
+      file: fileName,
+      row,
+      payload,
+      verdict: "ACCEPTED",
+      code: null,
+      message: null,
+    });
+
   const fail = (
     file: "children" | "measurements" | "immunizations",
     fileName: string,
@@ -114,6 +150,14 @@ export async function importBundle(
   ) => {
     files[file].rejected++;
     errors.push({ file: fileName, row, payload, code, message });
+    verdictRows.push({
+      file: fileName,
+      row,
+      payload,
+      verdict: "REJECTED",
+      code,
+      message,
+    });
   };
 
   // Anak/timbang/imunisasi yang sudah ada (impor periode sebelumnya):
@@ -132,6 +176,11 @@ export async function importBundle(
       (i) => `${i.child_id}|${i.antigen}|${i.due_date ?? ""}`,
     ),
   );
+
+  // Draf baris yang lolos format — baru dieksekusi SETELAH threshold lolos.
+  const childDrafts: ChildRecord[] = [];
+  const measurementDrafts: MeasurementRecord[] = [];
+  const immunizationDrafts: ImmunizationRecord[] = [];
 
   const children = parse<Record<string, string>>(input.files.childrenCsv);
   const seenChildAliases = new Set<string>();
@@ -170,7 +219,7 @@ export async function importBundle(
     }
     const id = uuid();
     childIdByAlias.set(alias, id);
-    insertChild({
+    childDrafts.push({
       id,
       posyandu_id: input.posyanduId,
       child_alias: alias,
@@ -193,6 +242,7 @@ export async function importBundle(
       updated_at: now,
     });
     files.children.accepted++;
+    accept("children.csv", rowNo, c);
   });
 
   parse<Record<string, string>>(input.files.measurementsCsv).forEach((m, i) => {
@@ -237,7 +287,7 @@ export async function importBundle(
       return;
     }
     measurementKeys.add(key);
-    insertMeasurement({
+    measurementDrafts.push({
       id: uuid(),
       posyandu_id: input.posyanduId,
       child_id: childId,
@@ -251,6 +301,7 @@ export async function importBundle(
       created_at: now,
     });
     files.measurements.accepted++;
+    accept("measurements.csv", rowNo, m);
   });
 
   parse<Record<string, string>>(input.files.immunizationsCsv).forEach(
@@ -296,7 +347,7 @@ export async function importBundle(
         return;
       }
       immunizationKeys.add(key);
-      insertImmunization({
+      immunizationDrafts.push({
         id: uuid(),
         posyandu_id: input.posyanduId,
         child_id: childId,
@@ -309,8 +360,38 @@ export async function importBundle(
         created_at: now,
       });
       files.immunizations.accepted++;
+      accept("immunizations.csv", rowNo, im);
     },
   );
+
+  const filesMeta = [
+    { file: "children.csv", ...files.children },
+    { file: "measurements.csv", ...files.measurements },
+    { file: "immunizations.csv", ...files.immunizations },
+  ];
+  const validation = evaluateImportThreshold(filesMeta);
+  // Gerbang threshold: hanya bila lolos ambang baris yang lolos format
+  // dimasukkan ke data. Impor yang ditolak utuh tidak menyisakan data apa pun.
+  const inserted = !validation.blocked;
+  if (inserted) {
+    for (const d of childDrafts) insertChild(d);
+    for (const d of measurementDrafts) insertMeasurement(d);
+    for (const d of immunizationDrafts) insertImmunization(d);
+  }
+
+  for (const r of verdictRows) {
+    insertImportRow({
+      id: uuid(),
+      import_run_id: importRunId,
+      source_file: r.file,
+      row_number: r.row,
+      payload: r.payload,
+      verdict: r.verdict,
+      error_code: r.code,
+      error_message: r.message,
+      created_at: now,
+    });
+  }
 
   for (const e of errors) {
     insertImportRowError({
@@ -332,19 +413,34 @@ export async function importBundle(
   const rejected = errors.length;
   // Tanpa konfirmasi langsung, bidan wajib menekan "konfirmasi impor"
   // sebelum snapshot dipakai agen — dengan baris ditolak statusnya
-  // NEEDS_ATTENTION agar laporan error dibaca dulu.
-  const status = input.confirmImmediately
-    ? "CONFIRMED"
-    : rejected > 0
-      ? "NEEDS_ATTENTION"
-      : "UPLOADED";
-  updateImportRunResult(importRunId, status, accepted, rejected, now, [
-    { file: "children.csv", ...files.children },
-    { file: "measurements.csv", ...files.measurements },
-    { file: "immunizations.csv", ...files.immunizations },
-  ]);
-  if (input.confirmImmediately) {
+  // NEEDS_ATTENTION agar laporan error dibaca dulu. Impor yang melewati
+  // threshold juga NEEDS_ATTENTION, tetapi konfirmasinya ditolak server
+  // dan tidak ada barisnya yang masuk data (inserted=false di atas).
+  const status = validation.blocked
+    ? "NEEDS_ATTENTION"
+    : input.confirmImmediately
+      ? "CONFIRMED"
+      : rejected > 0
+        ? "NEEDS_ATTENTION"
+        : "UPLOADED";
+  updateImportRunResult(
+    importRunId,
+    status,
+    accepted,
+    rejected,
+    now,
+    filesMeta,
+  );
+  if (input.confirmImmediately && !validation.blocked) {
     markImportConfirmed(importRunId, input.uploadedBy, now);
   }
-  return { importRunId, childIdByAlias, accepted, rejected, files };
+  return {
+    importRunId,
+    childIdByAlias,
+    accepted,
+    rejected,
+    validation,
+    inserted,
+    files,
+  };
 }

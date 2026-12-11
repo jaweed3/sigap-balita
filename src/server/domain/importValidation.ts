@@ -25,6 +25,75 @@ export function isValidIsoDate(value: string): boolean {
   );
 }
 
+/**
+ * Ambang penolakan impor utuh (halaman Validasi Impor): proporsi baris
+ * ditolak yang masih wajar untuk kotoran data normal adalah kecil;
+ * melewati ambang berarti file ekspornya yang salah (bulan/format
+ * berbeda), bukan sekadar baris kotor — bidan disuruh merevisi file
+ * di sumbernya, bukan mengkonfirmasi data yang separuhnya rusak.
+ */
+export const IMPORT_OVERALL_REJECT_RATIO_MAX = 0.1;
+export const IMPORT_FILE_REJECT_RATIO_MAX = 0.2;
+
+export interface ImportFileCounts {
+  file: string;
+  accepted: number;
+  rejected: number;
+}
+
+export interface ImportThresholdResult {
+  blocked: boolean;
+  reason: string | null;
+}
+
+function pct(numerator: number, denominator: number): number {
+  return denominator === 0
+    ? 0
+    : Math.round((numerator / denominator) * 1000) / 10;
+}
+
+/** Evaluasi murni dari hitungan per file (files_meta impor). */
+export function evaluateImportThreshold(
+  files: ImportFileCounts[],
+): ImportThresholdResult {
+  const totalAccepted = files.reduce((s, f) => s + f.accepted, 0);
+  const totalRejected = files.reduce((s, f) => s + f.rejected, 0);
+  const total = totalAccepted + totalRejected;
+  if (total === 0) {
+    return {
+      blocked: true,
+      reason: "Tidak ada baris data yang bisa dibaca dari ketiga file.",
+    };
+  }
+  const children = files.find((f) => f.file === "children.csv");
+  if (children && children.accepted === 0 && children.rejected > 0) {
+    return {
+      blocked: true,
+      reason:
+        "Tidak ada satu pun data anak yang diterima — periksa kembali file anaknya lalu unggah ulang.",
+    };
+  }
+  for (const f of files) {
+    const fileTotal = f.accepted + f.rejected;
+    if (
+      fileTotal > 0 &&
+      f.rejected / fileTotal > IMPORT_FILE_REJECT_RATIO_MAX
+    ) {
+      return {
+        blocked: true,
+        reason: `${f.file}: ${f.rejected} dari ${fileTotal} baris ditolak (${pct(f.rejected, fileTotal)}%) — melebihi batas 20% per file. Perbaiki file di sumbernya lalu unggah ulang.`,
+      };
+    }
+  }
+  if (totalRejected / total > IMPORT_OVERALL_REJECT_RATIO_MAX) {
+    return {
+      blocked: true,
+      reason: `${totalRejected} dari ${total} baris ditolak (${pct(totalRejected, total)}%) — melebihi batas 10% keseluruhan. Perbaiki file di sumbernya lalu unggah ulang.`,
+    };
+  }
+  return { blocked: false, reason: null };
+}
+
 /** Label periode bulanan yyyy-mm dengan bulan 01–12. */
 export function isValidPeriodLabel(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value.trim());

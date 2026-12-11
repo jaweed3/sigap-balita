@@ -1,0 +1,39 @@
+info:
+  name: Baris validasi impor per file
+  type: http
+  seq: 25
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/imports/:id/rows"
+  params:
+    - name: id
+      value: "{{importRunId}}"
+      type: path
+    - name: file
+      value: "children.csv"
+      type: query
+    - name: page
+      value: "1"
+      type: query
+    - name: perPage
+      value: "25"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Baris-baris satu file impor beserta verdict per baris (ACCEPTED/REJECTED
+  + kode & pesan alasan) untuk halaman Validasi Impor. File valid:
+  children.csv, measurements.csv, immunizations.csv. Threshold penolakan
+  utuh (>10% total ditolak, >20% dalam satu file, atau 0 anak diterima)
+  membuat POST /api/imports/:id/confirm membalas 409.

@@ -129,3 +129,90 @@ describe("validateImmunizationImportRow", () => {
     ).toBeNull();
   });
 });
+
+import { evaluateImportThreshold } from "../src/server/domain/importValidation";
+
+describe("evaluateImportThreshold", () => {
+  const files = (o: {
+    children?: [number, number];
+    measurements?: [number, number];
+    immunizations?: [number, number];
+  }) => [
+    {
+      file: "children.csv",
+      accepted: o.children?.[0] ?? 0,
+      rejected: o.children?.[1] ?? 0,
+    },
+    {
+      file: "measurements.csv",
+      accepted: o.measurements?.[0] ?? 0,
+      rejected: o.measurements?.[1] ?? 0,
+    },
+    {
+      file: "immunizations.csv",
+      accepted: o.immunizations?.[0] ?? 0,
+      rejected: o.immunizations?.[1] ?? 0,
+    },
+  ];
+
+  test("kotoran data kecil lolos (di bawah 10% total dan 20% per file)", () => {
+    const r = evaluateImportThreshold(
+      files({
+        children: [48, 2],
+        measurements: [200, 3],
+        immunizations: [100, 1],
+      }),
+    );
+    expect(r.blocked).toBe(false);
+    expect(r.reason).toBeNull();
+  });
+
+  test("tepat di ambang 10% total masih lolos (blokir hanya bila MELEBIHI)", () => {
+    const r = evaluateImportThreshold(
+      files({
+        children: [45, 5],
+        measurements: [45, 5],
+        immunizations: [0, 0],
+      }),
+    );
+    expect(r.blocked).toBe(false);
+  });
+
+  test("total ditolak >10% memblokir dengan alasan revisi", () => {
+    const r = evaluateImportThreshold(
+      files({
+        children: [40, 10],
+        measurements: [50, 5],
+        immunizations: [0, 0],
+      }),
+    );
+    expect(r.blocked).toBe(true);
+    expect(r.reason).toContain("10%");
+  });
+
+  test("satu file >20% ditolak walau total kecil", () => {
+    const r = evaluateImportThreshold(
+      files({
+        children: [48, 0],
+        measurements: [70, 30],
+        immunizations: [100, 0],
+      }),
+    );
+    expect(r.blocked).toBe(true);
+    expect(r.reason).toContain("measurements.csv");
+    expect(r.reason).toContain("20%");
+  });
+
+  test("tidak ada anak diterima / tidak ada baris sama sekali terblokir", () => {
+    expect(
+      evaluateImportThreshold(
+        files({
+          children: [0, 5],
+          measurements: [0, 0],
+          immunizations: [0, 0],
+        }),
+      ).blocked,
+    ).toBe(true);
+    expect(evaluateImportThreshold(files({})).blocked).toBe(true);
+  });
+});

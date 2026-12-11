@@ -23,6 +23,7 @@ import IbuMonitorView from "./IbuMonitorView";
 import VaksinView from "./VaksinView";
 import AgentTracePage from "./bidan/AgentTracePage";
 import ImportPage from "./bidan/ImportPage";
+import ImportValidationPage from "./bidan/ImportValidationPage";
 import EvalPage from "./bidan/EvalPage";
 import ReferralsSection from "./bidan/ReferralsSection";
 import SettingsPage from "./bidan/SettingsPage";
@@ -60,7 +61,7 @@ export default function BidanView(props: {
     setConfirmReset,
     act,
   } = useBidanData();
-  const { page, goToPage } = useHashPageTab();
+  const { page, goToPage, param } = useHashPageTab();
 
   const [filter, setFilter] = createSignal<QueueFilter>("all");
   const [query, setQuery] = createSignal("");
@@ -311,7 +312,20 @@ export default function BidanView(props: {
 
                 {/* Halaman IMPOR DATA — terpisah dari pindaian agen (satu urusan per halaman) */}
                 <Show when={page() === "import"}>
-                  <ImportPage act={act} />
+                  <ImportPage
+                    act={act}
+                    onValidated={(id) => goToPage("import-validation", id)}
+                  />
+                </Show>
+
+                {/* Halaman VALIDASI IMPOR — verdict per baris + keputusan threshold, sebelum konfirmasi */}
+                <Show when={page() === "import-validation"}>
+                  <ImportValidationPage
+                    importRunId={param() || undefined}
+                    act={act}
+                    onBackImport={() => goToPage("import")}
+                    onOpenAgent={() => goToPage("agent")}
+                  />
                 </Show>
 
                 {/* PAGE 4: PINDAIAN AGEN — ringkasan di atas, langkah diterjemahkan backend (domain/agentTrace.ts) */}

@@ -92,6 +92,27 @@ export interface ImportRunDetail {
     files: ImportFileReport[];
   };
   errors: ImportRowError[];
+  /** Evaluasi threshold penolakan utuh (halaman Validasi Impor). */
+  validation: { blocked: boolean; reason: string | null };
+}
+
+export interface ImportRowView {
+  row_number: number;
+  payload: Record<string, string>;
+  verdict: "ACCEPTED" | "REJECTED";
+  error_code: string | null;
+  error_message: string | null;
+}
+
+export interface ImportRowsResult {
+  file: string;
+  rows: ImportRowView[];
+  page: number;
+  perPage: number;
+  totalPages: number;
+  total: number;
+  from: number;
+  to: number;
 }
 
 /** Pengaturan bidan Tahap 0 (aturan pindaian, template, penugasan kader). */
@@ -149,6 +170,10 @@ export const bidanApi = {
   confirmImport: (id: string) =>
     typed<{ ok: boolean } & ImportRunDetail>(
       api.api.imports({ id }).confirm.post(),
+    ),
+  importRows: (id: string, file: string, page: number, perPage = 25) =>
+    typed<ImportRowsResult>(
+      api.api.imports({ id }).rows.get({ query: { file, page, perPage } }),
     ),
   // Unggah multipart langsung via fetch: treaty tidak meneruskan FormData
   // file dengan mulus, dan respons error memakai bentuk yang sama.

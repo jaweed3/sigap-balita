@@ -87,7 +87,8 @@ plus section khusus **Panduan** (`src/client/views/panduan/`, `#/panduan`).
 
 | Fitur | Endpoint kunci | Invariant |
 | --- | --- | --- |
-| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (3 CSV) → `GET /api/imports/latest` → `POST /api/imports/:id/confirm` | Baris buruk tercatat per baris (`import_row_errors`), tidak menggagalkan impor; impor ulang periode sama tidak menggandakan data; halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
+| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (3 CSV) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); impor ulang periode sama tidak menggandakan data; halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
+| Validasi Impor (`#/import-validation/<id>`) | `GET /api/imports/:id/rows`, `POST /api/imports/:id/confirm` | Verdict per baris (Diterima/Ditolak + alasan) tersimpan di `import_rows` untuk SEMUA baris; threshold tolak utuh: total ditolak >10%, atau satu file >20%, atau 0 anak diterima → konfirmasi 409 dan tidak ada satu pun baris masuk data; baris ditolak tidak pernah masuk tabel anak/timbang/imunisasi |
 | Pindaian agen (ringkasan paling atas) | `POST /api/agent/run` | `agent/run` 409 bila impor terbaru belum dikonfirmasi bidan; hasil scan selalu `PENDING_MIDWIFE_APPROVAL`; nama tool teknis hanya tampil di balik “Detail teknis” |
 | Antrean kunjungan | `POST /api/tasks/:id/approve` (APPROVE/POSTPONE+reason) | Tidak ada dispatch tanpa persetujuan bidan per anak |
 | Dispatch | `POST /api/cycles/:id/dispatch` | Hanya APPROVED → ASSIGNED; WA ke kader+ibu; respons `delivered` vs `queued` jujur |

@@ -70,6 +70,7 @@ export function pageTitleFor(page: PageTab, cyclePeriod?: string): string {
   if (page === "referrals") return "Rujukan";
   if (page === "eval") return "Evaluasi & WA";
   if (page === "import") return "Impor Data";
+  if (page === "import-validation") return "Validasi Impor";
   if (page === "agent") return "Pindaian Agen";
   if (page === "settings") return "Pengaturan";
   if (page === "panduan") return "Panduan";

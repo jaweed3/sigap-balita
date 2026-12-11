@@ -17,6 +17,7 @@ import {
 import {
   confirmImportForBidan,
   getImportDetail,
+  getImportRows,
   getLatestImportDetail,
   uploadImportForBidan,
 } from "../services/importApiService";
@@ -582,6 +583,31 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
     if (user instanceof Response) return user;
     return handle(() => getImportDetail(user, params.id));
   })
+  // Baris tervalidasi satu impor per file (halaman Validasi Impor):
+  // verdict per baris Diterima/Ditolak + alasan, terpaginasi.
+  .get(
+    "/imports/:id/rows",
+    ({ params, query, headers }) => {
+      const user = requireUser(headers, "BIDAN");
+      if (user instanceof Response) return user;
+      return handle(() =>
+        getImportRows(
+          user,
+          params.id,
+          query.file ?? "children.csv",
+          query.page ?? 1,
+          query.perPage ?? 25,
+        ),
+      );
+    },
+    {
+      query: t.Object({
+        file: t.Optional(t.String()),
+        page: t.Optional(t.Numeric()),
+        perPage: t.Optional(t.Numeric()),
+      }),
+    },
+  )
   .post("/imports/:id/confirm", ({ params, headers }) => {
     const user = requireUser(headers, "BIDAN");
     if (user instanceof Response) return user;

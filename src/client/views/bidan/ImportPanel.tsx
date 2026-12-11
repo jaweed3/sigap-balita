@@ -1,8 +1,10 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import { bidanApi, type ImportRunDetail } from "../../api";
+import LoadingOverlay from "../../components/LoadingOverlay";
+import mascotLoading from "../../assets/mascot-loading.png"; // pose menunggu — overlay validasi impor
 import type { ActFn } from "./types";
 
-const STATUS_LABEL: Record<string, string> = {
+export const IMPORT_STATUS_LABEL: Record<string, string> = {
   UPLOADED: "Menunggu konfirmasi bidan",
   NEEDS_ATTENTION: "Perlu perhatian — ada baris ditolak",
   VALIDATING: "Sedang divalidasi…",
@@ -10,7 +12,7 @@ const STATUS_LABEL: Record<string, string> = {
   IMPORTED: "Terkonfirmasi — siap dipindai agen",
 };
 
-const STATUS_TONE: Record<string, string> = {
+export const IMPORT_STATUS_TONE: Record<string, string> = {
   UPLOADED: "chip-amber",
   NEEDS_ATTENTION: "chip-amber",
   VALIDATING: "chip-grey",
@@ -23,7 +25,11 @@ const STATUS_TONE: Record<string, string> = {
  * diterima/ditolak per file & per baris → konfirmasi bidan. Agen hanya
  * boleh berjalan atas impor yang sudah terkonfirmasi (guard di server).
  */
-export default function ImportPanel(props: { act: ActFn }) {
+export default function ImportPanel(props: {
+  act: ActFn;
+  /** Dipanggil sesudah unggahan tervalidasi — halaman induk berpindah ke Validasi Impor. */
+  onValidated?: (importRunId: string) => void;
+}) {
   const act = props.act;
   const [period, setPeriod] = createSignal("");
   const [childrenFile, setChildrenFile] = createSignal<File | null>(null);
@@ -35,6 +41,7 @@ export default function ImportPanel(props: { act: ActFn }) {
   );
   const [detail, setDetail] = createSignal<ImportRunDetail | null>(null);
   const [localError, setLocalError] = createSignal("");
+  const [uploading, setUploading] = createSignal(false);
 
   onMount(async () => {
     try {
@@ -62,16 +69,27 @@ export default function ImportPanel(props: { act: ActFn }) {
       );
       return;
     }
-    void act(async () => {
-      const form = new FormData();
-      form.append("period", period().trim());
-      form.append("children", childrenFile() as File);
-      form.append("measurements", measurementsFile() as File);
-      form.append("immunizations", immunizationsFile() as File);
-      const d = await bidanApi.uploadImport(form);
-      setDetail(d);
-      return d;
-    }, "Impor selesai divalidasi. Periksa laporan diterima/ditolak, lalu konfirmasi.");
+    // Overlay validasi lokal (bukan overlay aksi global): teks & pose
+    // khusus memeriksa data; sesudah selesai langsung ke halaman Validasi.
+    void (async () => {
+      setUploading(true);
+      try {
+        const form = new FormData();
+        form.append("period", period().trim());
+        form.append("children", childrenFile() as File);
+        form.append("measurements", measurementsFile() as File);
+        form.append("immunizations", immunizationsFile() as File);
+        const d = await bidanApi.uploadImport(form);
+        setDetail(d);
+        props.onValidated?.(d.importRun.id);
+      } catch (e: unknown) {
+        setLocalError(
+          e instanceof Error ? e.message : "Unggah impor gagal. Coba lagi.",
+        );
+      } finally {
+        setUploading(false);
+      }
+    })();
   }
 
   function confirm() {
@@ -81,7 +99,7 @@ export default function ImportPanel(props: { act: ActFn }) {
       const next = await bidanApi.confirmImport(d.importRun.id);
       setDetail(next);
       return next;
-    }, "Impor terkonfirmasi — sekarang agen boleh dijalankan dari tombol Jalankan ulang.");
+    }, "Impor terkonfirmasi — sekarang agen boleh dijalankan dari Pindaian Agen.");
   }
 
   const run = () => detail()?.importRun;
@@ -89,149 +107,192 @@ export default function ImportPanel(props: { act: ActFn }) {
     run()?.status === "UPLOADED" || run()?.status === "NEEDS_ATTENTION";
 
   return (
-    <div class="panel">
-      <h2>Impor data register</h2>
-      <p class="small muted" style={{ margin: "0 0 12px" }}>
-        Unggah ekspor bulan berjalan (format mengikuti{" "}
-        <span class="num">sample-data/</span>): identitas anak, penimbangan, dan
-        imunisasi. Baris buruk tidak menggagalkan impor — laporkan
-        diterima/ditolak tampil di bawah. Impor ulang periode yang sama tidak
-        menggandakan data.
-      </p>
-
-      <div class="field">
-        <label for="import-period">Periode impor (YYYY-MM)</label>
-        <input
-          id="import-period"
-          type="text"
-          placeholder="2026-12"
-          value={period()}
-          onInput={(e) => setPeriod(e.currentTarget.value)}
-        />
-      </div>
-      <div class="field">
-        <label for="import-children">Anak — children.csv</label>
-        <input
-          id="import-children"
-          type="file"
-          accept=".csv,text/csv"
-          onChange={(e) => setChildrenFile(e.currentTarget.files?.[0] ?? null)}
-        />
-      </div>
-      <div class="field">
-        <label for="import-measurements">Penimbangan — measurements.csv</label>
-        <input
-          id="import-measurements"
-          type="file"
-          accept=".csv,text/csv"
-          onChange={(e) =>
-            setMeasurementsFile(e.currentTarget.files?.[0] ?? null)
-          }
-        />
-      </div>
-      <div class="field">
-        <label for="import-immunizations">Imunisasi — immunizations.csv</label>
-        <input
-          id="import-immunizations"
-          type="file"
-          accept=".csv,text/csv"
-          onChange={(e) =>
-            setImmunizationsFile(e.currentTarget.files?.[0] ?? null)
-          }
-        />
-      </div>
-
-      <Show when={localError()}>
-        <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>
-          {localError()}
+    <>
+      <LoadingOverlay
+        show={uploading()}
+        message="Sebentar ya, kami cek dulu datanya…"
+        delayMs={0}
+        mascot={mascotLoading}
+      />
+      <div class="panel">
+        <h2>Impor data register</h2>
+        <p class="small muted" style={{ margin: "0 0 12px" }}>
+          Unggah ekspor bulan berjalan (format mengikuti{" "}
+          <span class="num">sample-data/</span>): identitas anak, penimbangan,
+          dan imunisasi. Baris buruk tidak menggagalkan impor — laporkan
+          diterima/ditolak tampil di bawah. Impor ulang periode yang sama tidak
+          menggandakan data.
         </p>
-      </Show>
 
-      <button type="button" class="btn btn-sm" onClick={upload}>
-        Unggah &amp; validasi
-      </button>
+        <div class="field">
+          <label for="import-period">Periode impor (YYYY-MM)</label>
+          <input
+            id="import-period"
+            type="text"
+            placeholder="2026-12"
+            value={period()}
+            onInput={(e) => setPeriod(e.currentTarget.value)}
+          />
+        </div>
+        <div class="field">
+          <label for="import-children">Anak — children.csv</label>
+          <input
+            id="import-children"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) =>
+              setChildrenFile(e.currentTarget.files?.[0] ?? null)
+            }
+          />
+        </div>
+        <div class="field">
+          <label for="import-measurements">
+            Penimbangan — measurements.csv
+          </label>
+          <input
+            id="import-measurements"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) =>
+              setMeasurementsFile(e.currentTarget.files?.[0] ?? null)
+            }
+          />
+        </div>
+        <div class="field">
+          <label for="import-immunizations">
+            Imunisasi — immunizations.csv
+          </label>
+          <input
+            id="import-immunizations"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) =>
+              setImmunizationsFile(e.currentTarget.files?.[0] ?? null)
+            }
+          />
+        </div>
 
-      <Show when={run()}>
-        {(r) => (
-          <div style={{ "margin-top": "16px" }}>
-            <div
-              style={{
-                display: "flex",
-                "align-items": "center",
-                gap: "8px",
-                "flex-wrap": "wrap",
-              }}
-            >
-              <strong>
-                Impor periode <span class="num">{r().period_label}</span>
-              </strong>
-              <span class={`chip ${STATUS_TONE[r().status] ?? "chip-grey"}`}>
-                {STATUS_LABEL[r().status] ?? r().status}
-              </span>
-              <span class="small muted num">
-                diterima {r().accepted_count} · ditolak {r().rejected_count}
-              </span>
-            </div>
+        <Show when={localError()}>
+          <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>
+            {localError()}
+          </p>
+        </Show>
 
-            <For each={r().files}>
-              {(f) => (
+        <button
+          type="button"
+          class="btn btn-sm"
+          disabled={uploading()}
+          onClick={upload}
+        >
+          Unggah &amp; validasi
+        </button>
+
+        <Show when={run()}>
+          {(r) => (
+            <div style={{ "margin-top": "16px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  "align-items": "center",
+                  gap: "8px",
+                  "flex-wrap": "wrap",
+                }}
+              >
+                <strong>
+                  Impor periode <span class="num">{r().period_label}</span>
+                </strong>
+                <span
+                  class={`chip ${IMPORT_STATUS_TONE[r().status] ?? "chip-grey"}`}
+                >
+                  {IMPORT_STATUS_LABEL[r().status] ?? r().status}
+                </span>
+                <span class="small muted num">
+                  diterima {r().accepted_count} · ditolak {r().rejected_count}
+                </span>
+              </div>
+
+              <For each={r().files}>
+                {(f) => (
+                  <div
+                    class="small"
+                    style={{
+                      display: "flex",
+                      "justify-content": "space-between",
+                      padding: "6px 0",
+                      "border-bottom": "1px solid var(--line)",
+                    }}
+                  >
+                    <span class="num">{f.file}</span>
+                    <span class="num">
+                      diterima {f.accepted} · ditolak {f.rejected}
+                    </span>
+                  </div>
+                )}
+              </For>
+
+              <Show when={detail()?.validation.blocked}>
+                <p
+                  class="small"
+                  style={{ margin: "10px 0 0", color: "var(--rose)" }}
+                >
+                  <b>Impor ini ditolak utuh.</b> {detail()?.validation.reason}{" "}
+                  Tidak ada baris yang dimasukkan ke data — perbaiki file lalu
+                  unggah ulang.
+                </p>
+              </Show>
+
+              <Show when={(detail()?.errors ?? []).length > 0}>
                 <div
                   class="small"
                   style={{
-                    display: "flex",
-                    "justify-content": "space-between",
-                    padding: "6px 0",
-                    "border-bottom": "1px solid var(--line)",
+                    "margin-top": "10px",
+                    display: "grid",
+                    gap: "4px",
+                    "max-height": "180px",
+                    overflow: "auto",
                   }}
                 >
-                  <span class="num">{f.file}</span>
-                  <span class="num">
-                    diterima {f.accepted} · ditolak {f.rejected}
+                  <For each={detail()?.errors ?? []}>
+                    {(e) => (
+                      <div>
+                        <span class="num">{e.source_file}</span> baris{" "}
+                        <span class="num">{e.row_number}</span> —{" "}
+                        <b>{e.error_code}</b>: {e.error_message}
+                      </div>
+                    )}
+                  </For>
+                </div>
+                <p class="small muted" style={{ margin: "8px 0 0" }}>
+                  Perbaiki baris di atas di sumbernya, atau abaikan baris itu —
+                  konfirmasi tetap bisa dilanjutkan untuk baris yang diterima.
+                </p>
+              </Show>
+
+              <div style={{ "margin-top": "12px" }}>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => props.onValidated?.(r().id)}
+                >
+                  Lihat hasil validasi per baris
+                </button>
+              </div>
+
+              <Show when={needsConfirmation() && !detail()?.validation.blocked}>
+                <div style={{ "margin-top": "12px" }}>
+                  <button type="button" class="btn btn-sm" onClick={confirm}>
+                    Konfirmasi impor
+                  </button>
+                  <span class="small muted" style={{ "margin-left": "8px" }}>
+                    Agen hanya boleh berjalan atas impor yang sudah
+                    dikonfirmasi.
                   </span>
                 </div>
-              )}
-            </For>
-
-            <Show when={(detail()?.errors ?? []).length > 0}>
-              <div
-                class="small"
-                style={{
-                  "margin-top": "10px",
-                  display: "grid",
-                  gap: "4px",
-                  "max-height": "180px",
-                  overflow: "auto",
-                }}
-              >
-                <For each={detail()?.errors ?? []}>
-                  {(e) => (
-                    <div>
-                      <span class="num">{e.source_file}</span> baris{" "}
-                      <span class="num">{e.row_number}</span> —{" "}
-                      <b>{e.error_code}</b>: {e.error_message}
-                    </div>
-                  )}
-                </For>
-              </div>
-              <p class="small muted" style={{ margin: "8px 0 0" }}>
-                Perbaiki baris di atas di sumbernya, atau abaikan baris itu —
-                konfirmasi tetap bisa dilanjutkan untuk baris yang diterima.
-              </p>
-            </Show>
-
-            <Show when={needsConfirmation()}>
-              <div style={{ "margin-top": "12px" }}>
-                <button type="button" class="btn btn-sm" onClick={confirm}>
-                  Konfirmasi impor
-                </button>
-                <span class="small muted" style={{ "margin-left": "8px" }}>
-                  Agen hanya boleh berjalan atas impor yang sudah dikonfirmasi.
-                </span>
-              </div>
-            </Show>
-          </div>
-        )}
-      </Show>
-    </div>
+              </Show>
+            </div>
+          )}
+        </Show>
+      </div>
+    </>
   );
 }

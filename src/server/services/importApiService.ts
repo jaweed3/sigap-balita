@@ -2,6 +2,7 @@ import { audit } from "../repositories/audit";
 import {
   getImportRun,
   latestImportRun,
+  listImportRows,
   listImportRowErrors,
   markImportConfirmed,
   type ImportRowErrorRow,
@@ -9,7 +10,11 @@ import {
 } from "../repositories/imports";
 import type { UserRow } from "../repositories/users";
 import { nowIso } from "../infrastructure/db";
-import { isValidPeriodLabel } from "../domain/importValidation";
+import {
+  evaluateImportThreshold,
+  isValidPeriodLabel,
+  type ImportThresholdResult,
+} from "../domain/importValidation";
 import { importBundle, type ImportFileStat } from "./importService";
 import { DomainError } from "./workflowService";
 
@@ -32,6 +37,34 @@ export interface ImportRunSummary {
 export interface ImportRunDetail {
   importRun: ImportRunSummary;
   errors: ImportRowErrorRow[];
+  /** Hasil evaluasi threshold penolakan utuh (halaman Validasi Impor). */
+  validation: ImportThresholdResult;
+}
+
+export const IMPORT_FILES = [
+  "children.csv",
+  "measurements.csv",
+  "immunizations.csv",
+] as const;
+export type ImportFileName = (typeof IMPORT_FILES)[number];
+
+export interface ImportRowView {
+  row_number: number;
+  payload: Record<string, string>;
+  verdict: "ACCEPTED" | "REJECTED";
+  error_code: string | null;
+  error_message: string | null;
+}
+
+export interface ImportRowsResult {
+  file: ImportFileName;
+  rows: ImportRowView[];
+  page: number;
+  perPage: number;
+  totalPages: number;
+  total: number;
+  from: number;
+  to: number;
 }
 
 const CONFIRMABLE_STATUSES = ["UPLOADED", "NEEDS_ATTENTION"];
@@ -60,6 +93,7 @@ function parseFilesMeta(raw: unknown): ImportFileReport[] {
 }
 
 function toImportDetail(run: ImportRunInput): ImportRunDetail {
+  const files = parseFilesMeta(run.files_meta);
   return {
     importRun: {
       id: run.id,
@@ -70,9 +104,65 @@ function toImportDetail(run: ImportRunInput): ImportRunDetail {
       confirmed_by: run.confirmed_by,
       confirmed_at: run.confirmed_at,
       created_at: run.created_at,
-      files: parseFilesMeta(run.files_meta),
+      files,
     },
     errors: listImportRowErrors(run.id),
+    validation: evaluateImportThreshold(files),
+  };
+}
+
+/** Baris-baris satu file impor beserta verdict per baris (halaman Validasi Impor). */
+export function getImportRows(
+  actor: UserRow,
+  importRunId: string,
+  file: string,
+  page: number,
+  perPage: number,
+): ImportRowsResult {
+  const run = getImportRun(importRunId, actor.posyandu_id);
+  if (!run) throw new DomainError(404, "Impor tidak ditemukan");
+  if (!(IMPORT_FILES as readonly string[]).includes(file)) {
+    throw new DomainError(
+      400,
+      "File tidak dikenal — pilihan: children.csv, measurements.csv, immunizations.csv",
+    );
+  }
+  const safePerPage = Math.min(100, Math.max(1, Math.floor(perPage) || 25));
+  const requestedPage = Math.max(1, Math.floor(page) || 1);
+  const first = listImportRows(run.id, file, requestedPage, safePerPage);
+  const total = first.total;
+  const totalPages = Math.max(1, Math.ceil(total / safePerPage));
+  const safePage = Math.min(requestedPage, totalPages);
+  const rows =
+    safePage === requestedPage
+      ? first.rows
+      : listImportRows(run.id, file, safePage, safePerPage).rows;
+  return {
+    file: file as ImportFileName,
+    rows: rows.map((r) => {
+      let payload: Record<string, string> = {};
+      try {
+        const parsed: unknown = JSON.parse(r.payload);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          payload = parsed as Record<string, string>;
+        }
+      } catch {
+        payload = {};
+      }
+      return {
+        row_number: r.row_number,
+        payload,
+        verdict: r.verdict,
+        error_code: r.error_code,
+        error_message: r.error_message,
+      };
+    }),
+    page: safePage,
+    perPage: safePerPage,
+    totalPages,
+    total,
+    from: total === 0 ? 0 : (safePage - 1) * safePerPage + 1,
+    to: Math.min(total, safePage * safePerPage),
   };
 }
 
@@ -144,6 +234,8 @@ export async function uploadImportForBidan(
       accepted: result.accepted,
       rejected: result.rejected,
       files: result.files,
+      validation_blocked: result.validation.blocked,
+      inserted: result.inserted,
     },
   });
   return getImportDetail(actor, result.importRunId);
@@ -162,6 +254,12 @@ export function confirmImportForBidan(
       409,
       `Impor berstatus ${run.status} tidak bisa dikonfirmasi`,
     );
+  }
+  // Threshold penolakan utuh: terlalu banyak baris buruk berarti file
+  // ekspornya yang perlu direvisi — konfirmasi ditolak server.
+  const threshold = evaluateImportThreshold(parseFilesMeta(run.files_meta));
+  if (threshold.blocked) {
+    throw new DomainError(409, threshold.reason ?? "Impor ditolak.");
   }
   markImportConfirmed(run.id, actor.id, nowIso());
   audit({

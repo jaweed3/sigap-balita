@@ -7,7 +7,10 @@ import type { ActFn } from "./types";
  * agen atas data yang sudah terkonfirmasi. Satu halaman per urusan
  * supaya bidan non-teknis tidak mencampur keduanya.
  */
-export default function ImportPage(props: { act: ActFn }) {
+export default function ImportPage(props: {
+  act: ActFn;
+  onValidated: (importRunId: string) => void;
+}) {
   return (
     <>
       <div class="panel">
@@ -26,12 +29,14 @@ export default function ImportPage(props: { act: ActFn }) {
             imunisasi) untuk satu periode.
           </li>
           <li>
-            Periksa laporan di bawah: berapa baris diterima dan ditolak, beserta
-            alasannya per baris.
+            Sistem memeriksa setiap baris, lalu Bidan diarahkan ke halaman{" "}
+            <b>Validasi Impor</b> dengan tabel verdict per baris: diterima atau
+            ditolak, beserta alasannya.
           </li>
           <li>
-            Tekan <b>Konfirmasi impor</b>. Setelah itu agen boleh memindai data
-            ini di halaman Pindaian Agen.
+            Di halaman validasi itu, tekan <b>Konfirmasi impor</b> bila hasilnya
+            dapat diterima. Setelah itu agen boleh memindai data ini di halaman
+            Pindaian Agen.
           </li>
         </ol>
         <p class="small muted" style={{ margin: 0 }}>
@@ -39,7 +44,7 @@ export default function ImportPage(props: { act: ActFn }) {
           yang sudah ada ditandai sebagai duplikat di laporan.
         </p>
       </div>
-      <ImportPanel act={props.act} />
+      <ImportPanel act={props.act} onValidated={props.onValidated} />
     </>
   );
 }
