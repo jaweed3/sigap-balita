@@ -9,6 +9,7 @@ import AddMotherModal, {
 } from "../components/AddMotherModal";
 import BabyAvatar from "../components/BabyAvatar";
 import LoadingOverlay from "../components/LoadingOverlay";
+import ErrorPage from "../components/ErrorPage";
 import FeedbackPopup, { type Feedback } from "../components/FeedbackPopup";
 import {
   ageLabel,
@@ -304,7 +305,12 @@ export default function IbuMonitorView(props: {
         message={busyRef() ? "Sebentar ya, lagi dibuatkan rujukan…" : undefined}
       />
       <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
-      <Show when={err()}>
+      {/* Gagal muat pertama (belum ada data): overlay ErrorPage custom.
+          Banner merah hanya untuk refresh gagal saat data sudah tampil. */}
+      <Show when={err() && children().length === 0 && !loading()}>
+        <ErrorPage embedded detail={err()} onRetry={() => load()} />
+      </Show>
+      <Show when={err() && children().length > 0}>
         <div class="alert alert-err">
           <img
             src={mascotSad}

@@ -439,6 +439,17 @@ export default function KaderView(props: {
                   height="38"
                 />
                 <span>{err()}</span>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setErr("");
+                    setLoading(true);
+                    init();
+                  }}
+                >
+                  Coba lagi
+                </button>
                 <button class="alert-close" onClick={() => setErr("")}>
                   ×
                 </button>

@@ -22,6 +22,7 @@ export default function App() {
   const [earlyAccessOpen, setEarlyAccessOpen] = createSignal(false);
   const [user, setUser] = createSignal<PublicUser | null>(null);
   const [checking, setChecking] = createSignal(true);
+  const [bootError, setBootError] = createSignal<string | null>(null);
   const [username, setUsername] = createSignal("");
   const [password, setPassword] = createSignal("");
   const [error, setError] = createSignal("");
@@ -59,11 +60,24 @@ export default function App() {
   }
 
   onMount(async () => {
+    // 401 = belum login (jalur landing yang normal). Kegagalan jaringan /
+    // 5xx saat memeriksa sesi BUKAN keadaan belum-login — tampilkan
+    // ErrorPage penuh dengan retry, jangan diam-diam ke landing lalu
+    // gagal lagi di form login.
     try {
-      const data = await unwrap(api.api.auth.me.get() as any);
-      setUser(data.user as PublicUser);
+      const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      if (res.ok) {
+        const data = (await res.json()) as { user: PublicUser };
+        setUser(data.user);
+      } else if (res.status !== 401) {
+        setBootError(
+          `Server membalas ${res.status} saat memeriksa sesi. Coba muat ulang sebentar lagi.`,
+        );
+      }
     } catch (e) {
-      console.error("onMount error:", e);
+      setBootError(
+        e instanceof Error ? e.message : "Tidak dapat terhubung ke server.",
+      );
     } finally {
       setChecking(false);
     }
@@ -88,6 +102,9 @@ export default function App() {
       >
         <LoadingOverlay
           show={checking() || busy()}
+          // Saat boot langsung tampilkan maskot — tanpa jeda layar kosong
+          // sesudah fallback statis index.html dilepas. Aksi biasa tetap 250ms.
+          delayMs={checking() ? 0 : undefined}
           message={
             busy() && !checking() ? "Sebentar ya, lagi masuk…" : undefined
           }
@@ -97,138 +114,148 @@ export default function App() {
           fallback={<div class="main-area" aria-hidden="true" />}
         >
           <Show
-            when={user()}
+            when={!bootError()}
             fallback={
-              <Show
-                when={showLogin()}
-                fallback={
-                  <>
-                    <LandingView onTryDemo={() => setEarlyAccessOpen(true)} />
-                    <EarlyAccessModal
-                      open={earlyAccessOpen()}
-                      onClose={() => setEarlyAccessOpen(false)}
-                      onContinue={() => {
-                        setEarlyAccessOpen(false);
-                        setShowLogin(true);
-                        window.scrollTo({ top: 0, behavior: "instant" });
-                      }}
-                    />
-                  </>
-                }
-              >
-                <main class="login-wrap">
-                  <section class="login-box">
-                    <div class="login-mascot-wrap">
-                      <img
-                        src={mascotHello}
-                        alt="Maskot Melati SigapBalita melambai"
-                        class="mascot-img"
-                        width="112"
-                        height="112"
-                      />
-                    </div>
-                    <h1>SigapBalita</h1>
-                    <p class="login-sub">Posyandu Melati · Kunjungan Rumah</p>
-
-                    <div class="field">
-                      <label for="login-user">Username</label>
-                      <input
-                        id="login-user"
-                        type="text"
-                        placeholder="bidan / kader1 / kader2"
-                        value={username()}
-                        onInput={(e) => setUsername(e.currentTarget.value)}
-                      />
-                    </div>
-
-                    <div class="field">
-                      <label for="login-pass">Kata sandi</label>
-                      <input
-                        id="login-pass"
-                        type="password"
-                        placeholder="demo1234"
-                        value={password()}
-                        onInput={(e) => setPassword(e.currentTarget.value)}
-                        onKeyDown={(e) => e.key === "Enter" && login()}
-                      />
-                    </div>
-
-                    <Show when={error()}>
-                      <div class="alert alert-err">
-                        <img
-                          src={mascotAngry}
-                          alt=""
-                          class="alert-mascot"
-                          width="38"
-                          height="38"
-                        />
-                        <span>{error()}</span>
-                      </div>
-                    </Show>
-
-                    <button
-                      class="btn btn-lg"
-                      disabled={busy()}
-                      onClick={() => login()}
-                    >
-                      {busy() ? "Memproses…" : "Masuk"}
-                    </button>
-
-                    <div class="demo-divider">masuk cepat demo</div>
-
-                    <div class="demo-row">
-                      <button
-                        class="demo-chip"
-                        disabled={busy()}
-                        onClick={() => quickLogin("bidan")}
-                      >
-                        Bidan
-                      </button>
-                      <button
-                        class="demo-chip"
-                        disabled={busy()}
-                        onClick={() => quickLogin("kader1")}
-                      >
-                        Kader Sari
-                      </button>
-                      <button
-                        class="demo-chip"
-                        disabled={busy()}
-                        onClick={() => quickLogin("kader2")}
-                      >
-                        Kader Budi
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      class="login-back-link"
-                      onClick={() => setShowLogin(false)}
-                    >
-                      ← Kembali ke Beranda
-                    </button>
-                  </section>
-                </main>
-              </Show>
+              <ErrorPage
+                detail={bootError() ?? undefined}
+                retryLabel="Muat Ulang"
+              />
             }
           >
-            {(u) => (
-              <ErrorBoundary
-                fallback={(err) => (
-                  <ErrorPage
-                    detail={err?.message ?? String(err)}
-                    onRetry={() => window.location.reload()}
-                    retryLabel="Muat Ulang"
-                  />
-                )}
-              >
-                {u().role === "BIDAN" ? (
-                  <BidanView user={u()} onLogout={logout} />
-                ) : (
-                  <KaderView user={u()} onLogout={logout} />
-                )}
-              </ErrorBoundary>
-            )}
+            <Show
+              when={user()}
+              fallback={
+                <Show
+                  when={showLogin()}
+                  fallback={
+                    <>
+                      <LandingView onTryDemo={() => setEarlyAccessOpen(true)} />
+                      <EarlyAccessModal
+                        open={earlyAccessOpen()}
+                        onClose={() => setEarlyAccessOpen(false)}
+                        onContinue={() => {
+                          setEarlyAccessOpen(false);
+                          setShowLogin(true);
+                          window.scrollTo({ top: 0, behavior: "instant" });
+                        }}
+                      />
+                    </>
+                  }
+                >
+                  <main class="login-wrap">
+                    <section class="login-box">
+                      <div class="login-mascot-wrap">
+                        <img
+                          src={mascotHello}
+                          alt="Maskot Melati SigapBalita melambai"
+                          class="mascot-img"
+                          width="112"
+                          height="112"
+                        />
+                      </div>
+                      <h1>SigapBalita</h1>
+                      <p class="login-sub">Posyandu Melati · Kunjungan Rumah</p>
+
+                      <div class="field">
+                        <label for="login-user">Username</label>
+                        <input
+                          id="login-user"
+                          type="text"
+                          placeholder="bidan / kader1 / kader2"
+                          value={username()}
+                          onInput={(e) => setUsername(e.currentTarget.value)}
+                        />
+                      </div>
+
+                      <div class="field">
+                        <label for="login-pass">Kata sandi</label>
+                        <input
+                          id="login-pass"
+                          type="password"
+                          placeholder="demo1234"
+                          value={password()}
+                          onInput={(e) => setPassword(e.currentTarget.value)}
+                          onKeyDown={(e) => e.key === "Enter" && login()}
+                        />
+                      </div>
+
+                      <Show when={error()}>
+                        <div class="alert alert-err">
+                          <img
+                            src={mascotAngry}
+                            alt=""
+                            class="alert-mascot"
+                            width="38"
+                            height="38"
+                          />
+                          <span>{error()}</span>
+                        </div>
+                      </Show>
+
+                      <button
+                        class="btn btn-lg"
+                        disabled={busy()}
+                        onClick={() => login()}
+                      >
+                        {busy() ? "Memproses…" : "Masuk"}
+                      </button>
+
+                      <div class="demo-divider">masuk cepat demo</div>
+
+                      <div class="demo-row">
+                        <button
+                          class="demo-chip"
+                          disabled={busy()}
+                          onClick={() => quickLogin("bidan")}
+                        >
+                          Bidan
+                        </button>
+                        <button
+                          class="demo-chip"
+                          disabled={busy()}
+                          onClick={() => quickLogin("kader1")}
+                        >
+                          Kader Sari
+                        </button>
+                        <button
+                          class="demo-chip"
+                          disabled={busy()}
+                          onClick={() => quickLogin("kader2")}
+                        >
+                          Kader Budi
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="login-back-link"
+                        onClick={() => setShowLogin(false)}
+                      >
+                        ← Kembali ke Beranda
+                      </button>
+                    </section>
+                  </main>
+                </Show>
+              }
+            >
+              {(u) => (
+                <ErrorBoundary
+                  fallback={(err) => (
+                    /* Tanpa onRetry: tombol tunggal "Muat Ulang" sudah reload penuh. */
+                    <ErrorPage
+                      detail={err?.message ?? String(err)}
+                      retryLabel="Muat Ulang"
+                    />
+                  )}
+                >
+                  {u().role === "BIDAN" ? (
+                    <BidanView user={u()} onLogout={logout} />
+                  ) : (
+                    <KaderView user={u()} onLogout={logout} />
+                  )}
+                </ErrorBoundary>
+              )}
+            </Show>
           </Show>
         </Show>
       </Show>

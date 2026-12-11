@@ -12,7 +12,44 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Fallback statis: terlihat hanya bila bundle JS gagal dimuat/dijalankan.
+         SolidJS membersihkan #root (textContent="") sebelum mount aplikasi. -->
+    <div id="root">
+      <div
+        style="min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#fbf7f0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2421"
+      >
+        <div
+          style="max-width:420px;text-align:center;background:#fff;border:1px solid #eae2d3;border-radius:16px;padding:28px 24px"
+        >
+          <!-- Maskot yang sama dengan LoadingOverlay (salinan stabil di public/). -->
+          <img
+            src="/mascot-loading.webp"
+            alt=""
+            width="120"
+            height="120"
+            style="display:block;margin:0 auto 4px"
+          />
+          <h1 style="font-size:26px;margin:0 0 8px;color:#134435">
+            SigapBalita
+          </h1>
+          <p style="margin:0 0 8px">Aplikasi sedang dimuat…</p>
+          <p style="margin:0;color:#7a7f78;font-size:14px">
+            Jika halaman ini tidak berubah, periksa koneksi internet lalu
+            muat ulang halaman.
+          </p>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <div
+        style="min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#fbf7f0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2421;text-align:center"
+      >
+        <p>
+          SigapBalita membutuhkan JavaScript. Aktifkan JavaScript di browser
+          lalu muat ulang halaman.
+        </p>
+      </div>
+    </noscript>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>
 </html>
