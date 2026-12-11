@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="297mm" height="420mm" viewBox="0 0 840 1188" role="img" aria-labelledby="title desc">
+  <title id="title">SigapBalita — Dari data, jadi kunjungan yang bermakna</title>
+  <desc id="desc">Poster A3 untuk aplikasi pendamping kunjungan rumah Posyandu. Menjelaskan alur bidan dan kader, dengan persetujuan bidan sebagai gerbang keputusan.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102c32"/><stop offset="1" stop-color="#174a49"/></linearGradient>
+    <linearGradient id="mint" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a8edc6"/><stop offset="1" stop-color="#69d5ad"/></linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#c1f0d1" opacity=".14"/></pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#082226" flood-opacity=".24"/></filter>
+  </defs>
+  <rect width="840" height="1188" fill="#f4f1e7"/>
+  <path d="M0 0h840v670c-140 80-270-15-425 30S130 790 0 704Z" fill="url(#bg)"/>
+  <path d="M0 0h840v670c-140 80-270-15-425 30S130 790 0 704Z" fill="url(#dots)"/>
+  <circle cx="753" cy="164" r="93" fill="none" stroke="#a8edc6" stroke-width="1.5" opacity=".34"/>
+  <circle cx="753" cy="164" r="67" fill="none" stroke="#a8edc6" stroke-width="1.5" opacity=".34"/>
+  <path d="M706 164h94M753 117v94" stroke="#a8edc6" stroke-width="2" opacity=".4"/>
+  <g font-family="Inter, Avenir, 'Segoe UI', Arial, sans-serif">
+    <rect x="62" y="56" width="38" height="38" rx="12" fill="url(#mint)"/>
+    <path d="M81 64v22M70 75h22" stroke="#143b3c" stroke-width="5" stroke-linecap="round"/>
+    <text x="114" y="83" fill="#e5f4e8" font-size="22" font-weight="700" letter-spacing="1.6">SIGAPBALITA</text>
+    <text x="64" y="167" fill="#a8edc6" font-size="15" font-weight="700" letter-spacing="3">CO-PILOT KUNJUNGAN RUMAH POSYANDU</text>
+    <text x="60" y="250" fill="#fffaf0" font-size="72" font-weight="750" letter-spacing="-3">Dari data,</text>
+    <text x="60" y="328" fill="#a8edc6" font-size="72" font-weight="750" letter-spacing="-3">jadi kunjungan</text>
+    <text x="60" y="406" fill="#fffaf0" font-size="72" font-weight="750" letter-spacing="-3">yang bermakna.</text>
+    <text x="64" y="459" fill="#d0e3d9" font-size="21">Bantu tim Posyandu melihat siapa yang perlu dikunjungi—</text>
+    <text x="64" y="490" fill="#d0e3d9" font-size="21">dan menutup setiap kunjungan dengan tindak lanjut.</text>
+
+    <g transform="translate(596 526)">
+      <circle cx="94" cy="72" r="68" fill="#a8edc6" opacity=".13"/>
+      <circle cx="94" cy="50" r="22" fill="#f1c8a1"/>
+      <path d="M58 128c4-35 17-53 36-53s32 18 36 53" fill="#a8edc6"/>
+      <path d="M44 128h100" stroke="#a8edc6" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+      <circle cx="140" cy="47" r="17" fill="#f3a968"/>
+      <path d="M132 47h16M140 39v16" stroke="#183c3d" stroke-width="3" stroke-linecap="round"/>
+      <path d="M14 107c18-27 37-31 58-19" fill="none" stroke="#a8edc6" stroke-width="2" stroke-dasharray="4 7"/>
+      <circle cx="13" cy="108" r="5" fill="#a8edc6"/>
+    </g>
+
+    <text x="64" y="613" fill="#d0e3d9" font-size="16" font-weight="700" letter-spacing="2.5">SATU ALUR. TIM YANG TETAP MEMEGANG KEPUTUSAN.</text>
+    <g filter="url(#shadow)">
+      <rect x="56" y="646" width="728" height="280" rx="24" fill="#fffdf7"/>
+    </g>
+    <g>
+      <circle cx="101" cy="704" r="23" fill="#dff4e6"/><text x="101" y="711" text-anchor="middle" fill="#276652" font-size="19" font-weight="700">01</text>
+      <text x="145" y="701" fill="#193b3e" font-size="21" font-weight="700">Impor data yang sudah ada</text>
+      <text x="145" y="727" fill="#61716b" font-size="16">CSV dari register Posyandu / e-PPGBM / ASIK.</text>
+      <path d="M101 732v18" stroke="#b8d8c5" stroke-width="2"/>
+      <circle cx="101" cy="781" r="23" fill="#dff4e6"/><text x="101" y="788" text-anchor="middle" fill="#276652" font-size="19" font-weight="700">02</text>
+      <text x="145" y="778" fill="#193b3e" font-size="21" font-weight="700">Temukan layanan yang terlewat</text>
+      <text x="145" y="804" fill="#61716b" font-size="16">Agen menandai alasan—bukan membuat diagnosis.</text>
+      <path d="M101 809v18" stroke="#b8d8c5" stroke-width="2"/>
+      <circle cx="101" cy="858" r="23" fill="#fff0d7"/><text x="101" y="865" text-anchor="middle" fill="#93602c" font-size="19" font-weight="700">03</text>
+      <text x="145" y="855" fill="#193b3e" font-size="21" font-weight="700">Bidan meninjau &amp; menyetujui</text>
+      <text x="145" y="881" fill="#61716b" font-size="16">Tak ada tugas atau pesan keluar sebelum disetujui.</text>
+      <rect x="621" y="841" width="124" height="30" rx="15" fill="#fff0d7"/>
+      <text x="683" y="861" text-anchor="middle" fill="#85521e" font-size="12" font-weight="700" letter-spacing="1">GERBANG MANUSIA</text>
+      <path d="M101 881v18" stroke="#b8d8c5" stroke-width="2"/>
+    </g>
+    <rect x="56" y="947" width="728" height="113" rx="22" fill="#dff1e4"/>
+    <text x="82" y="986" fill="#276652" font-size="14" font-weight="700" letter-spacing="2">LALU, KADER MENJALANKAN TUGAS</text>
+    <text x="82" y="1020" fill="#193b3e" font-size="19" font-weight="600">Brief rumah tangga → kunjungan → catat hasil → tindak lanjut.</text>
+    <text x="82" y="1044" fill="#61716b" font-size="15">Balasan WhatsApp tercatat. Temuan penting diteruskan ke bidan.</text>
+
+    <text x="62" y="1110" fill="#193b3e" font-size="20" font-weight="750">Dari angka SKDN menjadi daftar nama.</text>
+    <text x="62" y="1142" fill="#61716b" font-size="13">Data demo sintetis · Status gizi diverifikasi bidan · Bukan pengganti keputusan klinis</text>
+    <text x="778" y="1168" text-anchor="end" fill="#276652" font-size="13" font-weight="700" letter-spacing="1">GDGOC IPB · TECH LEAGUE 2026</text>
+  </g>
+</svg>
