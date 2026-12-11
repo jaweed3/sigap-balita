@@ -336,6 +336,27 @@ export default function EvalPage(props: EvalPageProps) {
             </div>
           </Show>
 
+          <Show when={data().cycle?.id}>
+            <div
+              style={{
+                "margin-top": "16px",
+                "padding-top": "16px",
+                "border-top": "1px solid var(--line)",
+              }}
+            >
+              <a
+                class="btn btn-outline btn-sm"
+                href={`/api/cycles/${data().cycle.id}/export.csv`}
+              >
+                Unduh Hasil Kunjungan (CSV)
+              </a>
+              <p class="small muted" style={{ margin: "8px 0 0" }}>
+                Alias anak, RT/dasawisma, kader, alasan, dan hasil kunjungan
+                siklus ini — untuk dicatat kembali ke register/sistem sumber.
+              </p>
+            </div>
+          </Show>
+
           <div
             style={{
               "margin-top": "16px",

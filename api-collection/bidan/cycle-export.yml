@@ -1,0 +1,29 @@
+info:
+  name: Ekspor hasil kunjungan CSV
+  type: http
+  seq: 9
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/cycles/:id/export.csv"
+  params:
+    - name: id
+      value: "{{cycleId}}"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Unduh hasil kunjungan satu siklus sebagai CSV (alias anak, RT/dasawisma,
+  kader, alasan, outcome, status rujukan) untuk dicatat kembali ke
+  register/sistem sumber. Siklus kosong menghasilkan header saja.
+  Isi file deterministik — siklus yang sama menghasilkan file yang sama.

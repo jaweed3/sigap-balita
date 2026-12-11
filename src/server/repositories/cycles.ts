@@ -584,6 +584,54 @@ export function listTaskOutcomes(cycleId: string): any[] {
     .all(cycleId) as any[];
 }
 
+export interface CycleExportDbRow {
+  child_alias: string;
+  rt_rw: string;
+  dasawisma: string | null;
+  kader_label: string | null;
+  reason_flags: string;
+  priority_score: number;
+  task_status: string;
+  outcome_code: string | null;
+  outcome_at: string | null;
+  referral_status: string | null;
+  referral_reason: string | null;
+}
+
+/**
+ * Baris ekspor hasil kunjungan satu siklus (Tahap 6), terurut tetap
+ * (RT → alias → tugas dibuat) agar file idempoten. Outcome & rujukan
+ * adalah yang terbaru per tugas/anak; rujukan dicocokkan per siklus+anak
+ * karena rujukan kandidat pindaian tidak selalu punya source_task_id.
+ */
+export function listCycleExportRows(
+  cycleId: string,
+  posyanduId: string,
+): CycleExportDbRow[] {
+  return db
+    .query(
+      `
+    SELECT c.child_alias, c.rt_rw, c.dasawisma,
+           u.display_name AS kader_label,
+           t.reason_flags, t.priority_score, t.status AS task_status,
+           o.outcome_code, o.reported_at AS outcome_at,
+           r.status AS referral_status, r.reason AS referral_reason
+    FROM visit_tasks t
+    JOIN children c ON c.id = t.child_id
+    JOIN users u ON u.id = t.assigned_kader_id
+    LEFT JOIN visit_outcomes o ON o.id = (
+      SELECT id FROM visit_outcomes WHERE task_id = t.id
+      ORDER BY reported_at DESC, created_at DESC LIMIT 1)
+    LEFT JOIN referrals r ON r.id = (
+      SELECT id FROM referrals
+      WHERE cycle_id = t.cycle_id AND child_id = t.child_id AND posyandu_id = t.posyandu_id
+      ORDER BY created_at DESC LIMIT 1)
+    WHERE t.cycle_id = ? AND t.posyandu_id = ?
+    ORDER BY c.rt_rw ASC, c.child_alias ASC, t.created_at ASC`,
+    )
+    .all(cycleId, posyanduId) as CycleExportDbRow[];
+}
+
 export function getOutcomeByTaskId(taskId: string): any {
   return (
     db
