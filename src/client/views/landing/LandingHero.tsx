@@ -135,13 +135,14 @@ export default function LandingHero(props: LandingHeroProps) {
               <img src={mascotHello} alt="" class="lp-brand-mark-img" />
             </div>
             <h1 class="lp-hero-title">
-              Dari Angka SKDN
+              Anak yang Perlu Dikunjungi,
               <br />
-              Menjadi <em>Daftar Nama</em>
+              <em>Ditemukan Lebih Awal</em>
             </h1>
             <p class="lp-hero-subtitle">
-              Co-pilot untuk bidan dan kader Posyandu. Menemukan balita yang
-              perlu dikunjungi lebih awal—cukup dari data penimbangan bulanan.
+              SigapBalita membantu bidan dan kader posyandu menemukan anak yang
+              perlu kunjungan rumah lebih awal, cukup dari catatan timbangannya
+              setiap bulan.
             </p>
             <div class="lp-hero-actions">
               <button

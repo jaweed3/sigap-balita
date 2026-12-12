@@ -1,7 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import WhatsAppConnectionPanel from "../../components/WhatsAppConnectionPanel";
 import { fmtDateOnly } from "../../lib/format";
-import { playApprove, setSfxEnabled, sfxEnabled } from "../../lib/sfx";
+import { playSuccess, setSfxEnabled, sfxEnabled } from "../../lib/sfx";
 import type { PublicUser } from "../../../shared/types";
 import { bidanApi, type BidanSettings } from "../../api";
 import ScanConfigForm from "./ScanConfigForm";
@@ -44,7 +44,7 @@ export default function SettingsPage(props: SettingsPageProps) {
     const next = !sfxOn();
     setSfxOn(next);
     setSfxEnabled(next);
-    if (next) playApprove();
+    if (next) playSuccess();
   }
 
   const auditTrail = () => (data().audit_trail ?? []) as any[];

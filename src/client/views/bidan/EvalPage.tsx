@@ -1,12 +1,10 @@
 import { createSignal, For, Show } from "solid-js";
 import { bidanApi } from "../../api";
 import BabyAvatar from "../../components/BabyAvatar";
-import mascotHaha from "../../assets/mascot-haha.webp"; // santai — belum ada pesan WA
 import mascotTired from "../../assets/mascot-tired.webp"; // lelah menunggu — belum ada laporan kader
 import { draftFollowUpMessage } from "../../../shared/followUp";
 import {
   childDisplayName,
-  fmtDateOnly,
   motherLabel,
   outcomeLabel,
   parseJson,
@@ -14,20 +12,7 @@ import {
   taskStatusTone,
 } from "../../lib/format";
 import type { ActFn } from "./types";
-
-/** Label balasan ibu via WhatsApp untuk log komunikasi (kode dari backend). */
-const PARENT_REPLY_UI_LABEL: Record<string, string> = {
-  "1": "Ibu setuju dikunjungi kader",
-  "2": "Ibu akan datang ke posyandu/pustu",
-  RESCHEDULE: "Ibu minta jadwal ulang",
-  DANGER: "Tanda bahaya — sudah dieskalasikan ke bidan",
-  TANYA_JADWAL: "Ibu bertanya jadwal posyandu",
-  TANYA_IMUNISASI: "Ibu bertanya status imunisasi anak",
-  TANYA_BERAT: "Ibu bertanya hasil timbang anak",
-  SAPAAN: "Ibu menyapa bot",
-  MENU: "Ibu membuka menu bantuan bot",
-  PILIH_ANAK: "Ibu memilih balita pada bot",
-};
+import WaLogPanel from "./WaLogPanel";
 
 interface EvalPageProps {
   data: any;
@@ -39,6 +24,8 @@ interface EvalPageProps {
   confirmReset: boolean;
   onConfirmCloseChange: (value: boolean) => void;
   onConfirmResetChange: (value: boolean) => void;
+  /** Buka detail tugas dari baris log WA (halaman Perlu Kunjungan). */
+  onOpenTask?: (taskId: string) => void;
 }
 
 /** Halaman Evaluasi & WA: hasil kunjungan, draf tindak lanjut WA, log WA, dan panel siklus. */
@@ -230,71 +217,7 @@ export default function EvalPage(props: EvalPageProps) {
           </Show>
         </div>
 
-        <div class="panel">
-          <h2>Komunikasi WhatsApp</h2>
-          <p class="small muted" style={{ margin: "0 0 10px" }}>
-            Terkirim dari nomor kader/posyandu via Baileys (atau tercatat
-            sebagai simulasi bila WA/non-nomor belum aktif). Balasan ibu tampil
-            di sini dan diteruskan ke bidan/kader.
-          </p>
-          <Show
-            when={messages().length > 0}
-            fallback={
-              <div class="empty-state" style={{ padding: "12px" }}>
-                <img
-                  src={mascotHaha}
-                  alt=""
-                  class="mascot-img"
-                  width="72"
-                  height="72"
-                />
-                <div class="muted">Belum ada pesan terkirim.</div>
-              </div>
-            }
-          >
-            <For each={messages()}>
-              {(m: any) => (
-                <div class="msg-item">
-                  <div
-                    style={{
-                      display: "flex",
-                      "justify-content": "space-between",
-                      "margin-bottom": "4px",
-                    }}
-                  >
-                    <strong>
-                      {m.recipient_type === "KADER"
-                        ? "Ke Kader"
-                        : `Ke ${m.recipient_pseudonym ?? "Ibu"}`}
-                    </strong>
-                    <span
-                      class={`chip ${m.reply_code === "DANGER" ? "chip-red" : "chip-teal"}`}
-                    >
-                      {m.channel === "WHATSAPP_BAILEYS"
-                        ? "Terkirim via WhatsApp"
-                        : m.status === "SENT"
-                          ? "Terkirim"
-                          : "Tercatat (simulasi)"}
-                    </span>
-                  </div>
-                  <div class="small muted">{m.rendered_body}</div>
-                  <Show when={m.reply_code}>
-                    <div class="small" style={{ "margin-top": "6px" }}>
-                      <b>Balasan ibu:</b>{" "}
-                      {PARENT_REPLY_UI_LABEL[m.reply_code] ?? m.reply_code}
-                      <Show when={m.reply_at}>
-                        {" "}
-                        <span class="muted num">
-                          · {fmtDateOnly(m.reply_at)}
-                        </span>
-                      </Show>
-                    </div>
-                  </Show>
-                </div>
-              )}
-            </For>
-          </Show>
-        </div>
+        <WaLogPanel messages={messages()} onOpenTask={props.onOpenTask} />
       </div>
 
       <aside>

@@ -5,6 +5,7 @@ import OnboardingFlow from "../components/OnboardingFlow";
 import LoadingOverlay from "../components/LoadingOverlay";
 import ErrorPage from "../components/ErrorPage";
 import FeedbackPopup from "../components/FeedbackPopup";
+import WorkReminder from "../components/WorkReminder";
 import {
   IconAgent,
   IconEval,
@@ -30,6 +31,7 @@ import SettingsPage from "./bidan/SettingsPage";
 import VisitDetailModal from "./bidan/VisitDetailModal";
 import VisitsPage from "./bidan/VisitsPage";
 import { countTasks, filterTasks, pageTitleFor } from "./bidan/selectors";
+import { countWaAttention } from "./bidan/waLog";
 import { useBidanData } from "./bidan/useBidanData";
 import { useHashPageTab } from "./bidan/useHashPageTab";
 import type { PageTab, QueueFilter } from "./bidan/types";
@@ -134,7 +136,10 @@ export default function BidanView(props: {
       id: "eval",
       label: "Evaluasi & WA",
       icon: <IconEval />,
-      badge: messages().length,
+      // Badge = yang perlu perhatian (tanda bahaya / belum terkirim),
+      // bukan total pesan — angka yang bisa ditindaklanjuti.
+      badge: countWaAttention(messages()) || undefined,
+      warn: countWaAttention(messages()) > 0,
     },
     { id: "import", label: "Impor Data", icon: <IconImport /> },
     {
@@ -182,6 +187,7 @@ export default function BidanView(props: {
           feedback={feedback()}
           onClose={() => setFeedback(null)}
         />
+        <WorkReminder />
         <Sidebar
           user={props.user}
           items={navItems()}
@@ -307,6 +313,10 @@ export default function BidanView(props: {
                     confirmReset={confirmReset()}
                     onConfirmCloseChange={(value) => setConfirmClose(value)}
                     onConfirmResetChange={(value) => setConfirmReset(value)}
+                    onOpenTask={(taskId) => {
+                      goToPage("visits");
+                      setDetailTaskId(taskId);
+                    }}
                   />
                 </Show>
 

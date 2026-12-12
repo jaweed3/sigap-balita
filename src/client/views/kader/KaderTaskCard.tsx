@@ -65,7 +65,7 @@ export default function KaderTaskCard(props: KaderTaskCardProps) {
             style={{
               "margin-top": "4px",
               color:
-                task.reply_code === "DANGER_SIGN"
+                task.reply_code === "DANGER"
                   ? "var(--rose)"
                   : "var(--emerald-deep)",
               "font-weight": 600,

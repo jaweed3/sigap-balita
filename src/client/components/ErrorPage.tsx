@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — error umum / gagal memuat
 import mascotAngry from "../assets/mascot-angry.webp"; // kesal — aksi ditolak server
 import mascotAsking from "../assets/mascot-asking.webp"; // "?" — halaman tidak ditemukan
+import MascotSpeech from "./MascotSpeech";
 
 const MASCOTS = {
   sad: {
@@ -46,18 +47,13 @@ export default function ErrorPage(props: {
   return (
     <main class={`error-page ${props.embedded ? "embedded" : ""}`}>
       <div class="error-card">
-        <div class="error-mascot-wrap">
-          <div class="speech-bubble error-bubble" aria-hidden="true">
-            {mascot().bubble}
-          </div>
-          <img
-            src={mascot().src}
-            alt={mascot().alt}
-            class="mascot-img error-mascot"
-            width="168"
-            height="168"
-          />
-        </div>
+        <MascotSpeech
+          src={mascot().src}
+          alt={mascot().alt}
+          message={mascot().bubble}
+          size="lg"
+          ariaHiddenBubble
+        />
 
         <h1>{props.title ?? "Yah, ada yang tidak beres"}</h1>
         <p class="error-message">

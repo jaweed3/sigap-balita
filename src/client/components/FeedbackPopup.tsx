@@ -1,6 +1,8 @@
 import { createEffect, onCleanup, Show } from "solid-js";
 import mascotHeiyaa from "../assets/mascot-heiyaa.webp"; // semangat — aksi berhasil
 import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — aksi gagal
+import MascotSpeech from "./MascotSpeech";
+import { playError, playSuccess } from "../lib/sfx";
 
 export type FeedbackKind = "success" | "error";
 
@@ -46,6 +48,10 @@ export default function FeedbackPopup(props: {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
     if (fb) {
+      // Efek suara mengikuti hasil yang diketahui popup ini — satu titik
+      // untuk semua aksi, bukan ditembak per tombol.
+      if (fb.kind === "success") playSuccess();
+      else playError();
       timer = setTimeout(() => props.onClose(), durationFor(fb.kind));
     }
   });
@@ -74,16 +80,12 @@ export default function FeedbackPopup(props: {
             >
               ×
             </button>
-            <div class="feedback-mascot-wrap">
-              <div class="speech-bubble feedback-bubble">{fb.message}</div>
-              <img
-                src={MASCOTS[fb.kind].src}
-                alt={MASCOTS[fb.kind].alt}
-                class="mascot-img feedback-mascot"
-                width="150"
-                height="150"
-              />
-            </div>
+            <MascotSpeech
+              src={MASCOTS[fb.kind].src}
+              alt={MASCOTS[fb.kind].alt}
+              message={fb.message}
+              size="md"
+            />
             <p class="feedback-sub">{MASCOTS[fb.kind].sub}</p>
             <div class="feedback-bar" aria-hidden="true">
               <span

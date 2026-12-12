@@ -14,6 +14,7 @@
   --lp-radius-pill: 999px;
   --lp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --lp-float-duration: 5.5s;
+  --lp-navbar-h: 74px;
 
   background: var(--lp-bg);
   color: var(--lp-ink);

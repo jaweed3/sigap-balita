@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import mascotTired from "../assets/mascot-tired.webp"; // lelah menunggu — "tunggu sebentar ya…"
+import MascotSpeech from "./MascotSpeech";
 
 /** Kalimat bujukan yang berganti selama memuat (dipakai bila message tidak diberikan). */
 const DEFAULT_PHRASES = [
@@ -64,22 +65,24 @@ export default function LoadingOverlay(props: {
         aria-label="Sedang memuat. Tunggu sebentar ya."
       >
         <div class="loading-card">
-          <div class="loading-mascot-wrap">
-            {/* Bubble disembunyikan dari screen reader: label status di atas sudah cukup. */}
-            <div class="speech-bubble loading-bubble" aria-hidden="true">
-              <span>{bubbleText()}</span>
-              <span class="loading-dots">
-                <i>.</i>
-                <i>.</i>
-                <i>.</i>
-              </span>
-            </div>
-            <img
-              src={props.mascot ?? mascotTired}
-              alt=""
-              class="mascot-img loading-mascot"
-            />
-          </div>
+          {/* Bubble disembunyikan dari screen reader: label status di atas sudah cukup. */}
+          <MascotSpeech
+            src={props.mascot ?? mascotTired}
+            size="lg"
+            animate
+            plainBubble
+            ariaHiddenBubble
+            message={
+              <>
+                <span>{bubbleText()}</span>
+                <span class="loading-dots">
+                  <i>.</i>
+                  <i>.</i>
+                  <i>.</i>
+                </span>
+              </>
+            }
+          />
           <div class="loading-bar" aria-hidden="true">
             <span />
           </div>

@@ -1,14 +1,19 @@
 /* ---------------- HERO PARALLAX STAGE ---------------- */
+/* Tertarik ke atas selebar navbar: latar hero mengalir masuk ke belakang
+   navbar sampai tepian atas halaman. */
 .lp-hero-wrap {
-  padding: 16px 0 110px;
+  margin-top: calc(var(--lp-navbar-h) * -1);
+  padding: 0 0 110px;
 }
 
 .lp-hero-card {
   position: relative;
   width: 100%;
-  height: min(82vh, 760px);
-  min-height: 580px;
-  border-radius: var(--lp-radius-xl);
+  /* Ditambah selebar navbar: kartu tertarik naik ke belakang navbar,
+     jadi tepi bawah tetap di posisi semula (tidak ikut terangkat). */
+  height: calc(min(82vh, 760px) + var(--lp-navbar-h));
+  min-height: calc(580px + var(--lp-navbar-h));
+  border-radius: 0 0 var(--lp-radius-xl) var(--lp-radius-xl);
   overflow: hidden;
   background: #f4efe4;
   box-shadow:
@@ -175,7 +180,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 64px 24px 0;
+  padding: calc(var(--lp-navbar-h) + 56px) 24px 0;
   max-width: 680px;
   margin: 0 auto;
   pointer-events: auto;

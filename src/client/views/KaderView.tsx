@@ -11,6 +11,7 @@ import Sidebar, { type NavItem } from "../components/Sidebar";
 import OnboardingFlow from "../components/OnboardingFlow";
 import LoadingOverlay from "../components/LoadingOverlay";
 import FeedbackPopup from "../components/FeedbackPopup";
+import WorkReminder from "../components/WorkReminder";
 import ErrorPage from "../components/ErrorPage";
 import {
   IconCheckCircle,
@@ -366,6 +367,7 @@ export default function KaderView(props: {
           feedback={feedback()}
           onClose={() => setFeedback(null)}
         />
+        <WorkReminder />
         <Sidebar
           user={props.user}
           items={navItems()}

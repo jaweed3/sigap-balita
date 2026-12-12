@@ -14,7 +14,6 @@ import {
   childDisplayName,
   fmtDateOnly,
   fmtDelta,
-  IMMUNIZATION_STATUS_LABEL,
   motherLabel,
   parseJson,
   REFERRAL_STATUS_LABEL,
@@ -491,9 +490,10 @@ export default function ChildDetailModal(props: {
           </div>
         </Show>
 
-        {/* Vaksin: ringkasan + riwayat lengkap — pencatatan dosis baru di halaman Vaksinasi */}
+        {/* Vaksin: ringkasan saja di sini — detail dosis & pencatatannya
+            adalah concern halaman/modal Vaksinasi, bukan profil anak. */}
         <div class="monitor-section-title" style={{ "margin-top": "18px" }}>
-          Riwayat Imunisasi
+          Imunisasi
         </div>
         <div class="vax-summary-row">
           <span class="small">
@@ -522,43 +522,10 @@ export default function ChildDetailModal(props: {
               class="btn btn-outline btn-sm"
               onClick={() => props.onOpenVaccines?.()}
             >
-              Catat vaksin di halaman Vaksinasi →
+              Detail & catat vaksin di halaman Vaksinasi →
             </button>
           </Show>
         </div>
-        <Show
-          when={(c().immunizations ?? []).length > 0}
-          fallback={<p class="small muted">Belum ada catatan vaksin.</p>}
-        >
-          <div class="meas-table">
-            <For each={c().immunizations ?? []}>
-              {(im: any) => (
-                <div class="meas-row">
-                  <strong class="small">{im.antigen}</strong>
-                  <span
-                    class={`chip ${
-                      im.dose_status === "GIVEN"
-                        ? "chip-green"
-                        : im.dose_status === "MISSED"
-                          ? "chip-red"
-                          : "chip-grey"
-                    }`}
-                  >
-                    {IMMUNIZATION_STATUS_LABEL[im.dose_status] ??
-                      im.dose_status}
-                  </span>
-                  <span class="small muted">
-                    {im.dose_status === "GIVEN" && im.date_given
-                      ? `diberikan ${fmtDateOnly(im.date_given)}${im.place ? ` di ${im.place}` : ""}`
-                      : im.due_date
-                        ? `jatuh tempo ${fmtDateOnly(im.due_date)}`
-                        : ""}
-                  </span>
-                </div>
-              )}
-            </For>
-          </div>
-        </Show>
 
         <div class="monitor-section-title" style={{ "margin-top": "18px" }}>
           Kesehatan

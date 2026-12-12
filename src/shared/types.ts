@@ -56,14 +56,36 @@ export const OUTCOME_CODES = [
 
 export type OutcomeCode = (typeof OUTCOME_CODES)[number];
 
-/** Label bahasa manusia untuk kode balasan WA ibu (messages.reply_code) — tampil di daftar kader. */
+/**
+ * Label bahasa manusia untuk kode balasan WA ibu (messages.reply_code) —
+ * sumber tunggal untuk UI bidan & kader. Kunci adalah kode yang benar-benar
+ * disimpan (lihat domain/parentReply.ts: "1"/"2"/"DANGER"/…); alias nama
+ * intent (VISIT_OK, DANGER_SIGN, dst.) dipertahankan untuk data lama.
+ * Balasan bebas (UNKNOWN) tidak punya kunci: teks aslinya kini tampil dari
+ * messages.reply_body, bukan dari kode ini.
+ */
 export const PARENT_REPLY_LABELS: Record<string, string> = {
-  VISIT_OK: "Ibu bersedia dikunjungi",
-  POSYANDU_OK: "Ibu akan datang ke posyandu",
+  "1": "Ibu setuju dikunjungi kader",
+  "2": "Ibu akan datang ke posyandu/pustu",
+  VISIT_OK: "Ibu setuju dikunjungi kader",
+  POSYANDU_OK: "Ibu akan datang ke posyandu/pustu",
   RESCHEDULE: "Ibu minta jadwal ulang",
-  DANGER_SIGN: "Ibu melaporkan tanda bahaya",
-  REGISTER_CONFIRMED: "Ibu mengirim data diri via WA",
+  DANGER: "Tanda bahaya dari ibu — perlu perhatian bidan",
+  DANGER_SIGN: "Tanda bahaya dari ibu — perlu perhatian bidan",
+  TANYA_JADWAL: "Ibu bertanya jadwal posyandu",
+  TANYA_IMUNISASI: "Ibu bertanya status imunisasi anak",
+  TANYA_BERAT: "Ibu bertanya hasil timbang anak",
+  TANYA_STATUS: "Ibu bertanya status/pertumbuhan anak",
+  CHECK_STATUS: "Ibu bertanya status/pertumbuhan anak",
+  LIMIT: "Ibu mencapai batas tanya bot",
+  IDENTITY_AMBIGUOUS: "Identitas pengirim ambigu — data tidak ditampilkan",
+  SAPAAN: "Ibu menyapa bot",
+  MENU: "Ibu membuka menu bantuan bot",
   PILIH_ANAK: "Ibu sedang memilih balita",
+  REGISTER_CONFIRMED: "Ibu mengirim data diri via WA",
+  REGISTER_RETRY: "Ibu diminta melengkapi data pendaftaran",
+  VOICE_FALLBACK: "Catatan suara ibu tidak terbaca — diminta mengetik",
+  SELECT_CHILD: "Ibu diminta memilih balita",
 };
 
 export const OUTCOME_LABELS: Record<OutcomeCode, string> = {

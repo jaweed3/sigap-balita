@@ -297,6 +297,7 @@ create table messages (
   reply_code          text,               -- jawaban demo orang tua: "1" / "2" / dst.
   sent_at             timestamptz,
   reply_at            timestamptz,
+  reply_body          text,               -- kata-kata asli balasan ibu (verbatim)
   created_at          timestamptz not null default now()
 );
 

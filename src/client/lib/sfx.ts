@@ -68,17 +68,21 @@ function tone(
   osc.stop(t + durationSec + 0.05);
 }
 
-/** Setujui: chime naik dua nada + kilau — rasa "misi selesai" ala game. */
-export function playApprove(): void {
+/**
+ * Hasil aksi berhasil: chime naik dua nada + kilau — rasa "misi selesai" ala game.
+ * Diputar FeedbackPopup saat hasil aksi diketahui, bukan saat klik tombol,
+ * supaya semua situasi (bidan, kader, vaksin, pengaturan) berbunyi konsisten.
+ */
+export function playSuccess(): void {
   tone(659, 659, 0, 0.12);
   tone(880, 880, 0.09, 0.2);
   tone(1318, 1318, 0.18, 0.24, "sine", 0.05);
 }
 
-/** Tunda: dua nada turun lembut, bukan suara error. */
-export function playPostpone(): void {
-  tone(392, 392, 0, 0.12, "sine", 0.09);
-  tone(330, 330, 0.1, 0.18, "sine", 0.09);
+/** Hasil aksi gagal: dua nada turun lembut — jelas gagal, tidak mengagetkan. */
+export function playError(): void {
+  tone(233, 233, 0, 0.14, "triangle", 0.09);
+  tone(185, 185, 0.12, 0.22, "triangle", 0.09);
 }
 
 /** Navigasi slide onboarding: klik naik sangat pendek & pelan. */

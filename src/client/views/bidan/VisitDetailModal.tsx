@@ -9,7 +9,6 @@ import {
   taskStatusLabel,
   taskStatusTone,
 } from "../../lib/format";
-import { playApprove, playPostpone } from "../../lib/sfx";
 import type { ActFn } from "./types";
 
 const QUICK_POSTPONE_REASONS = [
@@ -131,7 +130,6 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
                 class="btn btn-rose btn-sm"
                 disabled={busy() || !reason().trim()}
                 onClick={() => {
-                  playPostpone();
                   act(
                     () =>
                       unwrap(
@@ -172,7 +170,6 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
               class="btn btn-sm"
               disabled={busy()}
               onClick={() => {
-                playApprove();
                 act(
                   () =>
                     unwrap(
@@ -192,7 +189,6 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
               class="btn btn-sm"
               disabled={busy()}
               onClick={() => {
-                playApprove();
                 act(
                   () =>
                     unwrap(

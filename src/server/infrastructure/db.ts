@@ -39,6 +39,12 @@ if (
 ) {
   db.exec(`ALTER TABLE wa_conversations ADD COLUMN forward_greeted_at TEXT`);
 }
+const msgCols = db.query(`PRAGMA table_info(messages)`).all() as {
+  name: string;
+}[];
+if (msgCols.length > 0 && !msgCols.some((c) => c.name === "reply_body")) {
+  db.exec(`ALTER TABLE messages ADD COLUMN reply_body TEXT`);
+}
 // Kunjungan ulang tugas RESCHEDULED mencatat outcome kedua — lepas UNIQUE(task_id)
 // dari skema lama (MVP: 1 outcome final) dengan membangun ulang tabel, data dipertahankan.
 const outcomeDef = db

@@ -11,7 +11,6 @@ import type {
   OutboundMessage,
   SendResult,
 } from "../../ports/notifier";
-import { SimulatedWhatsAppNotifier } from "../simulatedWhatsApp";
 import { extractInboundWhatsAppMessage, inboundMessageKind } from "./messages";
 import type {
   BaileysConnectionStatus,
@@ -56,7 +55,7 @@ async function loadBaileysModule() {
  * Invariant hasil kirim:
  * - `delivered: true` hanya dari socket yang benar-benar mengirim.
  * - Jalur kirim tidak pernah menunggu QR/pairing: bila belum terhubung,
- *   pesan dicatat di outbox simulasi dan hasilnya `queued: true`,
+ *   pesan dicatat di outbox (status QUEUED_NOT_SENT) dan hasilnya `queued: true`,
  *   `delivered: false` — pemanggil tidak boleh melaporkannya terkirim.
  * - Pairing hanya dipicu endpoint connect UI (atau reconnect saat
  *   kredensial tersimpan), tidak pernah dari jalur kirim pesan.
@@ -64,7 +63,6 @@ async function loadBaileysModule() {
 export class BaileysWhatsAppNotifier implements Notifier {
   private socket: any = null;
   private connectPromise: Promise<any> | null = null;
-  private readonly fallback = new SimulatedWhatsAppNotifier();
   private status: BaileysConnectionStatus = "disconnected";
   private phone: string | null = null;
   private qrDataUrl: string | null = null;
@@ -346,12 +344,32 @@ export class BaileysWhatsAppNotifier implements Notifier {
     }
   }
 
-  /** Catat pesan di outbox simulasi dan nyatakan dengan jujur: belum terkirim ke WA mana pun. */
+  /**
+   * Catat pesan di outbox dan nyatakan dengan jujur: belum terkirim ke WA mana pun.
+   * Status QUEUED_NOT_SENT membedakannya dari mode simulasi demo
+   * (QUEUED_SIMULATED): di sinilah bidan melihat pesan gagal terkirim sungguhan
+   * (nomor belum terdaftar, WA belum terhubung, atau kirim error).
+   */
   private async queueSimulated(message: OutboundMessage): Promise<SendResult> {
-    const r = await this.fallback.send(message);
-    return r.duplicate
-      ? { delivered: false, duplicate: true }
-      : { delivered: false, queued: true };
+    const now = nowIso();
+    const inserted = insertMessage({
+      id: uuid(),
+      posyandu_id: message.posyanduId,
+      task_id: message.taskId,
+      recipient_type: message.recipientType,
+      recipient_user_id: message.recipientUserId,
+      recipient_pseudonym: message.recipientPseudonym,
+      channel: "WA_OUTBOX",
+      template_code: message.templateCode,
+      rendered_body: message.renderedBody,
+      status: "QUEUED_NOT_SENT",
+      idempotency_key: message.idempotencyKey,
+      sent_at: null,
+      created_at: now,
+    });
+    return inserted
+      ? { delivered: false, queued: true }
+      : { delivered: false, duplicate: true };
   }
 
   async send(message: OutboundMessage): Promise<SendResult> {

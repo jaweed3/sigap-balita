@@ -8,9 +8,7 @@ import {
   Show,
 } from "solid-js";
 import { api, unwrap } from "../api";
-import ChildDetailModal, {
-  type ChildProfileInput,
-} from "../components/ChildDetailModal";
+import VaccinationDetailModal from "../components/VaccinationDetailModal";
 import Pagination from "../components/Pagination";
 import VaccineChip from "../components/VaccineChip";
 import BabyAvatar from "../components/BabyAvatar";
@@ -28,11 +26,11 @@ import mascotCharming from "../assets/mascot-charming.webp";
 import mascotSad from "../assets/mascot-sad.webp"; // sedih — gagal memuat data vaksin
 
 /**
- * Halaman Vaksinasi — kelola pencatatan vaksin per balita dalam satu tempat:
- * ubah status, catat dosis baru, atur daftar jenis vaksin posyandu, dan
- * buka profil lengkap anak. Data daftar difilter/dipaginasi/dihitung
- * server (GET /api/vaccinations, payload ramping); profil lengkap diambil
- * dari endpoint Data Ibu saat dibuka supaya papan ini tetap ringan.
+ * Halaman Vaksinasi — hanya soal vaksin: ubah status, catat dosis baru,
+ * atur daftar jenis vaksin posyandu, dan detail vaksinasi per anak
+ * (VaccinationDetailModal). Profil anak, WA ibu, dan rujukan adalah
+ * concern halaman/modal lain — tidak dibuka dari sini. Data daftar
+ * difilter/dipaginasi/dihitung server (GET /api/vaccinations).
  */
 export default function VaksinView() {
   const [children, setChildren] = createSignal<any[]>([]);
@@ -50,8 +48,10 @@ export default function VaksinView() {
   const [onlyPending, setOnlyPending] = createSignal(true);
   const [selectedKey, setSelectedKey] = createSignal<string | null>(null);
   const [busyImm, setBusyImm] = createSignal<string | null>(null);
-  const [busyProfile, setBusyProfile] = createSignal(false);
-  const [profileChild, setProfileChild] = createSignal<any>(null);
+  const [busyCatalog, setBusyCatalog] = createSignal(false);
+  const [vaxDetailId, setVaxDetailId] = createSignal<string | null>(null);
+  const vaxDetail = () =>
+    children().find((c) => c.id === vaxDetailId()) ?? null;
   // Katalog antigen posyandu + editornya (issue #2)
   const [catalog, setCatalog] = createSignal<string[]>([]);
   const [catalogCustom, setCatalogCustom] = createSignal(false);
@@ -280,7 +280,7 @@ export default function VaksinView() {
   }
 
   async function saveCatalog() {
-    setBusyProfile(true);
+    setBusyCatalog(true);
     try {
       const res = await unwrap(
         (api.api as any).antigens.put({ antigens: catalogDraft() }) as any,
@@ -302,109 +302,7 @@ export default function VaksinView() {
         key: Date.now(),
       });
     } finally {
-      setBusyProfile(false);
-    }
-  }
-
-  /** Profil lengkap diambil dari endpoint Data Ibu (payload papan tetap ramping). */
-  async function openProfile(slimChild: any) {
-    setBusyProfile(true);
-    try {
-      const res = await unwrap(
-        (api.api as any).children.get({
-          query: { q: slimChild.child_alias, perPage: 1 },
-        }) as any,
-      );
-      const full = (res.children ?? []).find((c: any) => c.id === slimChild.id);
-      setProfileChild(full ?? slimChild);
-    } catch {
-      setProfileChild(slimChild);
-    } finally {
-      setBusyProfile(false);
-    }
-  }
-
-  async function refreshProfile() {
-    const current = profileChild();
-    if (current) await openProfile(current);
-  }
-
-  async function saveProfileFromVaccine(
-    child: any,
-    input: ChildProfileInput,
-  ): Promise<boolean> {
-    setBusyProfile(true);
-    try {
-      await unwrap(
-        (api.api as any)
-          .children({ childId: child.id })
-          .profile.post(input) as any,
-      );
-      setFeedback({
-        kind: "success",
-        message: `Profil ${childDisplayName(child)} diperbarui.`,
-        key: Date.now(),
-      });
-      await load();
-      await refreshProfile();
-      return true;
-    } catch (e: any) {
-      setFeedback({
-        kind: "error",
-        message: e?.message ?? "Gagal menyimpan profil.",
-        key: Date.now(),
-      });
-      return false;
-    } finally {
-      setBusyProfile(false);
-    }
-  }
-
-  async function savePhoneFromVaccine(child: any, phone: string) {
-    setBusyProfile(true);
-    try {
-      await unwrap(
-        (api.api as any)
-          .children({ childId: child.id })
-          .phone.post({ phone }) as any,
-      );
-      setFeedback({
-        kind: "success",
-        message: `Nomor WA ibu ${childDisplayName(child)} tersimpan.`,
-        key: Date.now(),
-      });
-      await refreshProfile();
-    } catch (e: any) {
-      setFeedback({
-        kind: "error",
-        message: e?.message ?? "Gagal menyimpan nomor WA ibu.",
-        key: Date.now(),
-      });
-    } finally {
-      setBusyProfile(false);
-    }
-  }
-
-  async function createReferralFromVaccine(child: any, reason: string) {
-    setBusyProfile(true);
-    try {
-      await unwrap(
-        (api.api as any).referrals.post({ child_id: child.id, reason }) as any,
-      );
-      setFeedback({
-        kind: "success",
-        message: `Kandidat rujukan ${childDisplayName(child)} dibuat — lanjutkan keputusan & pengirimannya di menu Rujukan.`,
-        key: Date.now(),
-      });
-      await refreshProfile();
-    } catch (e: any) {
-      setFeedback({
-        kind: "error",
-        message: e?.message ?? "Gagal membuat kandidat rujukan.",
-        key: Date.now(),
-      });
-    } finally {
-      setBusyProfile(false);
+      setBusyCatalog(false);
     }
   }
 
@@ -728,10 +626,10 @@ export default function VaksinView() {
             <button
               type="button"
               class="btn btn-sm"
-              disabled={busyProfile() || catalogDraft().length === 0}
+              disabled={busyCatalog() || catalogDraft().length === 0}
               onClick={() => void saveCatalog()}
             >
-              {busyProfile() ? "Menyimpan…" : "Simpan daftar vaksin"}
+              {busyCatalog() ? "Menyimpan…" : "Simpan daftar vaksin"}
             </button>
           </div>
         </div>
@@ -756,8 +654,8 @@ export default function VaksinView() {
                     <button
                       type="button"
                       class="row-link"
-                      title="Buka profil lengkap"
-                      onClick={() => void openProfile(c)}
+                      title="Buka detail vaksinasi"
+                      onClick={() => setVaxDetailId(c.id)}
                     >
                       <BabyAvatar child={c} size={52} />
                       <div style={{ "min-width": "0" }}>
@@ -982,20 +880,15 @@ export default function VaksinView() {
         </div>
       </Show>
 
-      <Show when={profileChild()}>
-        {(pc) => (
-          <ChildDetailModal
-            child={pc()}
-            busyRef={busyProfile()}
-            onClose={() => setProfileChild(null)}
-            onCreateReferral={(child, reason) =>
-              void createReferralFromVaccine(child, reason)
+      <Show when={vaxDetail()} keyed>
+        {(c) => (
+          <VaccinationDetailModal
+            child={c}
+            busyImmId={busyImm()}
+            onClose={() => setVaxDetailId(null)}
+            onSetStatus={(child, imm, status, date, place) =>
+              void setStatus(child, imm, status, date, place)
             }
-            onSaveMotherPhone={(child, phone) =>
-              void savePhoneFromVaccine(child, phone)
-            }
-            onSaveProfile={saveProfileFromVaccine}
-            onOpenVaccines={() => setProfileChild(null)}
           />
         )}
       </Show>

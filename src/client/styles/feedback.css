@@ -50,21 +50,6 @@
 .feedback-close:hover {
   color: var(--ink);
 }
-.feedback-mascot-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.feedback-bubble {
-  white-space: normal;
-  max-width: 300px;
-  margin-bottom: 4px;
-}
-.feedback-mascot {
-  /* PNG mascot banyak padding transparan — ukuran box dibuat lebih besar. */
-  width: 150px;
-  height: 150px;
-}
 .feedback-sub {
   margin: 2px 0 0;
   font-size: 13.5px;

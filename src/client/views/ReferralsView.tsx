@@ -1,12 +1,13 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import ReferralStepper from "../components/ReferralStepper";
+import ReferralDetailModal, {
+  REFERRAL_STATUS_SHORT,
+} from "../components/ReferralDetailModal";
 import BabyAvatar from "../components/BabyAvatar";
 import {
   ageLabel,
   childDisplayName,
-  fmtDateOnly,
   motherLabel,
-  REFERRAL_STATUS_LABEL,
   REFERRAL_STATUS_TONE,
 } from "../lib/format";
 import mascotCalm from "../assets/mascot-calm.webp"; // tenang — tahap tanpa rujukan
@@ -17,8 +18,9 @@ import mascotHuffCalm from "../assets/mascot-huffcalm.webp"; // lega — tahap S
  *
  * Alur (dihitung & dijaga di backend, domain/referral.ts):
  *  1 Kandidat terdeteksi → 2 Keputusan bidan → 3 Dikirim ke Puskesmas → 4 Selesai ditangani
- * Backend mengirim `step_index` dan `next_action` per rujukan; view ini
- * hanya menampilkan tombol sesuai `next_action` tersebut.
+ * Backend mengirim `step_index` dan `next_action` per rujukan; tabel di sini
+ * hanya ringkasan yang bisa diklik — detail dan tombol aksi ada di popup
+ * detail (ReferralDetailModal), mengikuti pola halaman Data Ibu & Balita.
  */
 export default function ReferralsView(props: {
   referrals: any[];
@@ -29,9 +31,9 @@ export default function ReferralsView(props: {
   onResolve: (id: string, notes?: string) => void;
 }) {
   const [filter, setFilter] = createSignal("all");
-  const [resolveNotes, setResolveNotes] = createSignal<Record<string, string>>(
-    {},
-  );
+  const [detailId, setDetailId] = createSignal<string | null>(null);
+  const selected = () =>
+    props.referrals.find((r: any) => r.id === detailId()) ?? null;
 
   const filtered = createMemo(() =>
     filter() === "all"
@@ -84,111 +86,52 @@ export default function ReferralsView(props: {
       <div class="list-card">
         <For each={filtered()}>
           {(r: any) => (
-            <div class="list-row">
-              <div class="list-row-main">
-                <BabyAvatar child={r} size={48} />
-                <div style={{ flex: "1", "min-width": "0" }}>
-                  <div class="row-title">
+            <button
+              type="button"
+              class="ibu-row-btn"
+              style={{
+                display: "flex",
+                gap: "12px",
+                "align-items": "center",
+              }}
+              onClick={() => setDetailId(r.id)}
+            >
+              <BabyAvatar child={r} size={52} />
+              <div style={{ flex: "1", "min-width": "0" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    "justify-content": "space-between",
+                    "align-items": "center",
+                    gap: "8px",
+                  }}
+                >
+                  <div class="row-title" style={{ "font-size": "15px" }}>
                     <span>{childDisplayName(r)}</span>
-                    <span
-                      class={`chip chip-${REFERRAL_STATUS_TONE[r.status] ?? "grey"}`}
-                    >
-                      {REFERRAL_STATUS_LABEL[r.status] ?? r.status}
-                    </span>
                   </div>
-                  <div class="row-sub">
-                    {motherLabel(r)} · {ageLabel(r.date_of_birth)} · {r.rt_rw}
-                  </div>
-                  <div class="row-sub">{r.reason}</div>
-                  <div class="small muted" style={{ "margin-top": "4px" }}>
-                    Sumber: {r.source_label ?? "—"} · Tujuan:{" "}
-                    <b>{r.destination_puskesmas ?? "Puskesmas"}</b>
-                    <Show when={r.decided_at}>
-                      {" "}
-                      · Diputuskan {fmtDateOnly(r.decided_at)}
-                    </Show>
-                    <Show when={r.sent_at}>
-                      {" "}
-                      · Dikirim {fmtDateOnly(r.sent_at)}
-                    </Show>
-                  </div>
-                  <Show when={r.resolution_notes}>
-                    <div class="small" style={{ "margin-top": "2px" }}>
-                      Hasil: {r.resolution_notes}
-                    </div>
-                  </Show>
-                  <div style={{ "margin-top": "10px" }}>
-                    <ReferralStepper
-                      stepIndex={r.step_index ?? -1}
-                      rejected={r.status === "REJECTED"}
-                    />
-                  </div>
+                  <span
+                    class={`chip chip-${REFERRAL_STATUS_TONE[r.status] ?? "grey"}`}
+                  >
+                    {REFERRAL_STATUS_SHORT[r.status] ?? r.status}
+                  </span>
                 </div>
-
-                <div class="row-actions ref-actions">
-                  <Show when={r.next_action === "decide"}>
-                    <button
-                      class="btn btn-amber btn-sm"
-                      disabled={props.busy}
-                      onClick={() => props.onDecide(r.id, "APPROVE")}
-                    >
-                      Setujui → siap dikirim
-                    </button>
-                    <button
-                      class="btn btn-outline btn-sm"
-                      disabled={props.busy}
-                      onClick={() => props.onDecide(r.id, "REJECT")}
-                    >
-                      Tolak
-                    </button>
-                  </Show>
-                  <Show when={r.next_action === "send"}>
-                    <button
-                      class="btn btn-sm"
-                      disabled={props.busy}
-                      onClick={() => props.onSend(r.id)}
-                    >
-                      Kirim ke {r.destination_puskesmas ?? "Puskesmas"}
-                    </button>
-                  </Show>
-                  <Show when={r.next_action === "resolve"}>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "8px",
-                        "flex-wrap": "wrap",
-                        "align-items": "center",
-                      }}
-                    >
-                      <input
-                        type="text"
-                        style={{ "min-width": "180px", flex: "1" }}
-                        placeholder="Catatan hasil (opsional)…"
-                        value={resolveNotes()[r.id] ?? ""}
-                        onInput={(e) =>
-                          setResolveNotes({
-                            ...resolveNotes(),
-                            [r.id]: e.currentTarget.value,
-                          })
-                        }
-                      />
-                      <button
-                        class="btn btn-sm"
-                        disabled={props.busy}
-                        onClick={() =>
-                          props.onResolve(
-                            r.id,
-                            resolveNotes()[r.id] || undefined,
-                          )
-                        }
-                      >
-                        Tandai selesai ditangani
-                      </button>
-                    </div>
-                  </Show>
+                <div
+                  class="row-sub"
+                  style={{
+                    display: "flex",
+                    "justify-content": "space-between",
+                    gap: "8px",
+                    "margin-top": "4px",
+                    "flex-wrap": "wrap",
+                  }}
+                >
+                  <span>
+                    {motherLabel(r)} · {ageLabel(r.date_of_birth)} · {r.rt_rw}
+                  </span>
+                  <span class="muted">klik untuk detail →</span>
                 </div>
               </div>
-            </div>
+            </button>
           )}
         </For>
         <Show when={filtered().length === 0}>
@@ -204,6 +147,19 @@ export default function ReferralsView(props: {
           </div>
         </Show>
       </div>
+
+      <Show when={selected()} keyed>
+        {(r) => (
+          <ReferralDetailModal
+            referral={r}
+            busy={props.busy}
+            onClose={() => setDetailId(null)}
+            onDecide={props.onDecide}
+            onSend={props.onSend}
+            onResolve={props.onResolve}
+          />
+        )}
+      </Show>
     </div>
   );
 }

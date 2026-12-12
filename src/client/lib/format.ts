@@ -92,6 +92,25 @@ export function fmtDateOnly(v: unknown): string {
   return String(v).slice(0, 10);
 }
 
+/**
+ * Tanggal + jam bahasa Indonesia, mis. "12 Des 09.41" — untuk log WA, di mana
+ * jam balasan/kirim adalah informasi operasional, bukan sekadar tanggal.
+ * Eden treaty bisa me-revive ISO string menjadi Date, jadi tangani keduanya.
+ */
+export function fmtDateTimeId(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "";
+  const d = v instanceof Date ? v : new Date(String(v));
+  if (Number.isNaN(d.getTime()))
+    return String(v).slice(0, 16).replace("T", " ");
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+}
+
 /** Formatting delta berat dari assessment backend (murni tampilan). */
 export function fmtDelta(d: number): string {
   return `${d > 0 ? "+" : ""}${d.toFixed(2)} kg`;

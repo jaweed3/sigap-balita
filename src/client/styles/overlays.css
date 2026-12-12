@@ -10,26 +10,11 @@
   animation: overlay-in 0.18s ease;
 }
 .loading-card {
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: 0 18px 44px -18px rgba(20, 28, 24, 0.28);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  padding: 22px 34px 20px;
+  /* Tanpa kotak: maskot & teks melayang polos di atas backdrop.
+     Efek masuknya sama dengan popup feedback (feedback-pop). */
+  padding: 12px 16px;
   text-align: center;
-}
-.loading-mascot-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.loading-mascot {
-  /* PNG mascot banyak padding transparan — ukuran box dibuat lebih besar. */
-  width: 140px;
-  height: 140px;
-  margin-top: -2px;
-  animation: mascot-bob 1.6s ease-in-out infinite;
+  animation: feedback-pop 0.22s ease;
 }
 .loading-bar {
   width: 150px;
@@ -65,7 +50,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loading-mascot,
+  .mascot-bob,
   .loading-bar span {
     animation: none;
   }
@@ -104,6 +89,46 @@
   border-bottom: 1.5px solid var(--line-strong);
   transform: translateX(-50%) rotate(45deg);
 }
+/* Unit generik maskot + balon pesan (MascotSpeech): ukuran token, aspek alami. */
+.mascot-speech {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mascot-speech-bubble {
+  white-space: normal;
+  max-width: 340px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+.mascot-speech-bubble.is-plain {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0 8px;
+}
+.mascot-speech-bubble.is-plain::after {
+  display: none;
+}
+.mascot-speech-img {
+  width: auto;
+  height: auto;
+}
+.mascot-speech-img-sm {
+  max-width: min(96px, 45vw);
+  max-height: 96px;
+}
+.mascot-speech-img-md {
+  max-width: min(150px, 60vw);
+  max-height: 150px;
+}
+.mascot-speech-img-lg {
+  max-width: min(212px, 72vw);
+  max-height: 212px;
+}
+.mascot-bob {
+  animation: mascot-bob 1.6s ease-in-out infinite;
+}
 .loading-dots i {
   font-style: normal;
   animation: dot-blink 1.2s ease-in-out infinite;
@@ -126,9 +151,35 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .loading-overlay,
-  .loading-mascot,
+  .mascot-bob,
   .loading-bar span,
   .loading-dots i {
     animation: none;
   }
+}
+
+/* Pengingat istirahat: kartu melayang non-modal, pojok kanan bawah layar */
+.work-reminder {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 70;
+  max-width: min(360px, calc(100vw - 24px));
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--amber);
+  border-radius: 14px;
+  box-shadow: 0 14px 34px -14px rgba(20, 28, 24, 0.35);
+  padding: 14px 16px;
+  animation: overlay-in 0.18s ease;
+}
+.work-reminder p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.work-reminder-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }

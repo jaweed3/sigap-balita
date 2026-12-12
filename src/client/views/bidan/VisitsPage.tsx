@@ -12,7 +12,6 @@ import {
   taskStatusLabel,
   taskStatusTone,
 } from "../../lib/format";
-import { playApprove } from "../../lib/sfx";
 import { topPriorityIds } from "./selectors";
 import type { ActFn, QueueFilter, TaskCounts } from "./types";
 
@@ -172,7 +171,6 @@ export default function VisitsPage(props: VisitsPageProps) {
                       class="btn btn-sm"
                       disabled={busy()}
                       onClick={() => {
-                        playApprove();
                         act(
                           () =>
                             unwrap(

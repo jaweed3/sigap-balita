@@ -7,7 +7,7 @@
     display: none;
   }
   .lp-hero-wrap {
-    padding: 12px 0 64px;
+    padding: 0 0 64px;
   }
   .lp-section {
     padding: 72px 0;
@@ -17,11 +17,11 @@
   }
   .lp-hero-card {
     height: auto;
-    min-height: 520px;
+    min-height: calc(520px + var(--lp-navbar-h));
     padding-bottom: 150px;
   }
   .lp-hero-content {
-    padding: 44px 18px 0;
+    padding: calc(var(--lp-navbar-h) + 36px) 18px 0;
   }
   .lp-split-header,
   .lp-bento-grid,
