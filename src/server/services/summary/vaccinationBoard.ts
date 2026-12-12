@@ -15,6 +15,12 @@ export interface VaccinationQuery {
  * Server yang memfilter/memaginasi dan menghitung ringkasan per anak;
  * client me-render chip per antigen dari `dose_status` + `immunization_counts`
  * dan mengirim perubahan lewat POST /children/:id/immunizations/:id/status.
+ *
+ * Catatan Fase 2C (belum dikerjakan — benchmark dulu): semua balita +
+ * imunisasi dimuat untuk menghitung counts & filter, baru dipaginasi.
+ * Pada skala seed median ±7ms (scripts/bench-api.ts). Bila membesar,
+ * counts/filter pindah ke agregat SQL per anak (`GROUP BY dose_status`)
+ * dan baris imunisasi hanya diambil untuk halaman aktif (`child_id IN`).
  */
 export function getVaccinationBoard(
   user: UserRow,
@@ -41,7 +47,17 @@ export function getVaccinationBoard(
       mother_name: c.mother_name,
       rt_rw: c.rt_rw,
       has_kia_book: c.has_kia_book,
-      immunizations: iList,
+      // Papan butuh baris imunisasi untuk chip & edit status, tapi hanya
+      // field tampilannya — provenans/impor (posyandu_id, import_run_id,
+      // edited_*, created_at) tidak dikirim ke client.
+      immunizations: iList.map((im) => ({
+        id: im.id,
+        antigen: im.antigen,
+        dose_status: im.dose_status,
+        date_given: im.date_given,
+        due_date: im.due_date,
+        place: im.place,
+      })),
       immunization_counts: immunizationCounts(iList),
     };
   });

@@ -1,0 +1,126 @@
+/* ── Popup biodata balita terpilih ── */
+.agent-child-popup {
+  position: relative;
+  width: min(760px, 100%);
+  margin-top: 22px;
+  padding: 26px 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 24px 48px rgba(19, 68, 53, 0.13);
+  text-align: left;
+}
+
+.agent-child-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.agent-child-close:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.agent-child-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.agent-child-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--ink);
+}
+
+.agent-child-head p {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+}
+
+.agent-child-biodata {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 9px 18px;
+  margin: 22px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.agent-child-biodata dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.agent-child-biodata dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.agent-child-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.agent-child-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border-radius: 999px;
+  border: 1px solid var(--emerald-border);
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.agent-child-action:hover {
+  background: #d9ecdf;
+}
+
+.agent-child-action:active {
+  transform: scale(0.97);
+}
+
+.agent-child-action:focus-visible {
+  outline: 3px solid var(--emerald-bright);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .agent-child-popup {
+    padding: 22px 18px 18px;
+  }
+
+  .agent-child-biodata {
+    grid-template-columns: 1fr;
+    gap: 2px 0;
+  }
+
+  .agent-child-biodata dd {
+    margin-bottom: 8px;
+  }
+
+  .agent-result-badge {
+    display: none;
+  }
+}

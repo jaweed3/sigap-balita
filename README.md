@@ -66,7 +66,7 @@ src/
     views/           Login gate ada di App; BidanView & KaderView per peran
     lib/             Helper format presentasi
     api.ts           Eden Treaty client (type-safe end-to-end)
-db/schema.sql        DDL PostgreSQL (target produksi) — cermin dari schema.sqlite.sql
+db/schema/           DDL PostgreSQL (target produksi) — cermin dari src/server/infrastructure/schema/
 sample-data/         Data demo sintetis mengikuti format register/e-PPGBM/ASIK publik
 scripts/             Generator data sintetis & seed sekali jalan
 ```
@@ -78,6 +78,7 @@ Keputusan kunci:
 - **Guardrail di server, bukan di prompt.** Dispatch menolak antrean yang belum disetujui bidan; setiap tool call divalidasi dan diaudit (`agent_runs`, `tool_calls`, `audit_logs` append-only).
 - **Adapter untuk integrasi masa depan.** Sumber data sekarang CSV/XLSX (nanti API ASIK/SatuSehat); notifikasi sekarang simulasi WhatsApp (nanti WhatsApp Business API). Mengganti keduanya tidak menyentuh domain services.
 - **Database demo SQLite embedded** agar clone-and-run tanpa layanan eksternal; skema PostgreSQL di `db/schema.sql` adalah target produksi dengan struktur tabel yang sama.
+- **Read path ringan tanpa ganti protokol:** Eden tetap dipakai; GET read dikompresi (brotli/gzip, `src/server/infrastructure/compression.ts`) dan conditional-GET via ETag (`httpCache.ts`, selalu `private, max-age=0`). DTO list dipisah dari detail (`/api/children` ramping vs `/api/children/:id/detail` penuh), dan `/api/summary` hanya membawa inti dashboard — jejak agen, audit, log WA dimuat halaman masing-masing (`/api/agent-trace`, `/api/audit-trail`, `/api/messages`). Angka sebelum/sesudah dan pemicu Fase 2C (pushdown agregat SQL bila skala membesar) tercatat sebagai komentar di service terkait; ukur ulang kapan pun dengan `bun scripts/bench-api.ts`.
 
 ## Komunikasi WhatsApp — ibu tidak perlu web/aplikasi
 

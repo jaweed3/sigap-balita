@@ -203,6 +203,47 @@ describe("evaluateImportThreshold", () => {
     expect(r.reason).toContain("20%");
   });
 
+  test("duplikat di luar threshold: impor ulang identik tidak terblokir", () => {
+    const withDup = (
+      children: [number, number, number],
+      measurements: [number, number, number],
+      immunizations: [number, number, number],
+    ) => [
+      {
+        file: "children.csv",
+        accepted: children[0],
+        rejected: children[1],
+        duplicates: children[2],
+      },
+      {
+        file: "measurements.csv",
+        accepted: measurements[0],
+        rejected: measurements[1],
+        duplicates: measurements[2],
+      },
+      {
+        file: "immunizations.csv",
+        accepted: immunizations[0],
+        rejected: immunizations[1],
+        duplicates: immunizations[2],
+      },
+    ];
+    // Semua duplikat (file sama diunggah ulang): tidak ada yang salah.
+    expect(
+      evaluateImportThreshold(withDup([0, 0, 48], [0, 0, 200], [0, 0, 100]))
+        .blocked,
+    ).toBe(false);
+    // Duplikat tidak mengencerkan rasio penolakan baris baru.
+    expect(
+      evaluateImportThreshold(withDup([40, 10, 1000], [50, 5, 0], [0, 0, 0]))
+        .blocked,
+    ).toBe(true);
+    // Tetap terblokir bila benar-benar tidak ada baris apa pun.
+    expect(
+      evaluateImportThreshold(withDup([0, 0, 0], [0, 0, 0], [0, 0, 0])).blocked,
+    ).toBe(true);
+  });
+
   test("tidak ada anak diterima / tidak ada baris sama sekali terblokir", () => {
     expect(
       evaluateImportThreshold(

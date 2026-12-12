@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const dbPath = process.env.DATABASE_PATH ?? "data/app.db";
@@ -7,7 +7,13 @@ mkdirSync(dirname(dbPath), { recursive: true });
 
 export const db = new Database(dbPath, { create: true });
 db.exec("PRAGMA foreign_keys = ON;");
-db.exec(readFileSync(join(import.meta.dir, "schema.sqlite.sql"), "utf8"));
+const schemaDir = join(import.meta.dir, "schema");
+const schemaSql = readdirSync(schemaDir)
+  .filter((name) => name.endsWith(".sql"))
+  .sort()
+  .map((name) => readFileSync(join(schemaDir, name), "utf8"))
+  .join("\n");
+db.exec(schemaSql);
 
 // Migrasi aditif untuk DB yang sudah terisi sebelum kolom ini ada:
 // CREATE TABLE IF NOT EXISTS tidak menambah kolom ke tabel existing.
@@ -77,6 +83,81 @@ if (
     COMMIT;
   `);
   db.exec(`PRAGMA foreign_keys = ON`);
+}
+
+// Verdict DUPLICATE untuk baris impor yang sudah ada (impor ulang ramah):
+// CHECK lama hanya ACCEPTED/REJECTED — bangun ulang tabel bila belum mengenalinya.
+const importRowsDef = db
+  .query(
+    `SELECT sql FROM sqlite_master WHERE type='table' AND name='import_rows'`,
+  )
+  .get() as { sql?: string } | null;
+if (importRowsDef?.sql && !importRowsDef.sql.includes("'DUPLICATE'")) {
+  db.exec(`PRAGMA foreign_keys = OFF`);
+  db.exec(`
+    BEGIN;
+    CREATE TABLE import_rows_v2 (
+      id TEXT PRIMARY KEY,
+      import_run_id TEXT NOT NULL REFERENCES import_runs(id) ON DELETE CASCADE,
+      source_file TEXT NOT NULL,
+      row_number INTEGER NOT NULL,
+      payload TEXT NOT NULL DEFAULT '{}',
+      verdict TEXT NOT NULL CHECK (verdict IN ('ACCEPTED','REJECTED','DUPLICATE')),
+      error_code TEXT,
+      error_message TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    INSERT INTO import_rows_v2 (id, import_run_id, source_file, row_number, payload, verdict, error_code, error_message, created_at)
+      SELECT id, import_run_id, source_file, row_number, payload, verdict, error_code, error_message, created_at FROM import_rows;
+    DROP TABLE import_rows;
+    ALTER TABLE import_rows_v2 RENAME TO import_rows;
+    CREATE INDEX IF NOT EXISTS idx_import_rows_run_file ON import_rows(import_run_id, source_file, row_number);
+    COMMIT;
+  `);
+  db.exec(`PRAGMA foreign_keys = ON`);
+}
+const importRunCols = db.query(`PRAGMA table_info(import_runs)`).all() as {
+  name: string;
+}[];
+if (
+  importRunCols.length > 0 &&
+  !importRunCols.some((c) => c.name === "inserted")
+) {
+  db.exec(
+    `ALTER TABLE import_runs ADD COLUMN inserted INTEGER NOT NULL DEFAULT 0`,
+  );
+}
+
+// Alasan absen terstruktur + tanggal janji pada outcome kader (aditif untuk DB lama).
+const outcomeCols = db.query(`PRAGMA table_info(visit_outcomes)`).all() as {
+  name: string;
+}[];
+if (!outcomeCols.some((c) => c.name === "absence_reason")) {
+  db.exec(`ALTER TABLE visit_outcomes ADD COLUMN absence_reason TEXT`);
+}
+if (!outcomeCols.some((c) => c.name === "promised_date")) {
+  db.exec(`ALTER TABLE visit_outcomes ADD COLUMN promised_date TEXT`);
+}
+
+// Provenans edit manual (UJI-02): impor ulang tidak menimpa catatan bidan.
+if (!childCols.some((c) => c.name === "profile_source")) {
+  db.exec(
+    `ALTER TABLE children ADD COLUMN profile_source TEXT NOT NULL DEFAULT 'IMPORT'`,
+  );
+}
+const immCols = db.query(`PRAGMA table_info(immunizations)`).all() as {
+  name: string;
+}[];
+if (!immCols.some((c) => c.name === "source")) {
+  db.exec(
+    `ALTER TABLE immunizations ADD COLUMN source TEXT NOT NULL DEFAULT 'IMPORT'`,
+  );
+}
+if (!immCols.some((c) => c.name === "edited_by_user_id")) {
+  db.exec(`ALTER TABLE immunizations ADD COLUMN edited_by_user_id TEXT`);
+}
+if (!immCols.some((c) => c.name === "edited_at")) {
+  db.exec(`ALTER TABLE immunizations ADD COLUMN edited_at TEXT`);
 }
 
 export const uuid = () => crypto.randomUUID();

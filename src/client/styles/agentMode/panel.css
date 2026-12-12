@@ -1,0 +1,68 @@
+/* Kolom tengah: maskot → sapaan → baris tanya (sesuai frame profile).
+   Sesudah pertanyaan diajukan (.is-compact), hero menyusut hilang dan
+   padding atas menyusut — search bar naik ke atas mengikuti layout
+   (frame "search page": bar selalu di atas pada state hasil). */
+.agent-mode-main {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(56px, 15vh, 170px) 20px 48px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    padding-top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease 0.15s,
+    transform 0.4s ease 0.15s;
+}
+
+.agent-mode.revealed .agent-mode-main {
+  opacity: 1;
+  transform: none;
+}
+
+.agent-mode-main.is-compact {
+  padding-top: 74px;
+}
+
+/* Hero (maskot + sapaan): runtuh ke atas saat pertanyaan diajukan. */
+.agent-mode-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-height: 480px;
+  overflow: hidden;
+  transition:
+    max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    transform 0.32s ease;
+}
+
+.agent-mode-hero.collapsed {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-12px) scale(0.95);
+  pointer-events: none;
+}
+
+.agent-mode-mascot {
+  width: 190px;
+  height: auto;
+  max-width: 42vw;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* Ilustrasi ber-latar putih menyatu ke latar sage mode agen. */
+  mix-blend-mode: multiply;
+}
+
+.agent-mode-greeting {
+  margin: 28px 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(21px, 2.6vw, 26px);
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-align: center;
+  color: #000000;
+}

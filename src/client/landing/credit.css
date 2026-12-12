@@ -1,0 +1,183 @@
+/* ---------------- CREDIT PAGE (/kredit) ---------------- */
+.credit-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      circle at 20% 15%,
+      rgba(229, 239, 224, 0.9) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      rgba(220, 234, 211, 0.7) 0%,
+      transparent 45%
+    ),
+    #f6f5f0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+.credit-wrap {
+  width: 100%;
+  max-width: 560px;
+}
+
+.credit-back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #5c675e;
+  text-decoration: none;
+}
+
+.credit-back:hover {
+  color: #19241b;
+}
+
+.credit-card {
+  background: #ffffff;
+  border: 1px solid rgba(25, 36, 27, 0.08);
+  border-radius: 28px;
+  padding: 44px 36px;
+  text-align: center;
+  box-shadow: 0 28px 60px -24px rgba(27, 43, 31, 0.18);
+}
+
+.credit-bubble {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #f4efe4;
+  border: 1px solid rgba(25, 36, 27, 0.08);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #4b6b3c;
+  margin-bottom: 18px;
+}
+
+.credit-avatar {
+  width: 128px;
+  height: 128px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  display: block;
+  object-fit: cover;
+  box-shadow: 0 14px 24px rgba(27, 43, 31, 0.25);
+}
+
+.credit-name {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #19241b;
+  margin: 0 0 4px;
+}
+
+.credit-role {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #4b6b3c;
+  margin: 0 0 18px;
+}
+
+.credit-bio {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #4e5650;
+  margin: 0 auto 20px;
+  max-width: 440px;
+}
+
+.credit-stack {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 26px;
+  padding: 0;
+}
+
+.credit-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e5efe0;
+  color: #1b2b1f;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.credit-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.credit-link-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(25, 36, 27, 0.14);
+  background: #ffffff;
+  color: #19241b;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.credit-link-btn:hover {
+  transform: translateY(-2px);
+  background: #e5efe0;
+}
+
+.credit-link-btn.is-primary {
+  background: #1b2b1f;
+  border-color: #1b2b1f;
+  color: #f6f5f0;
+}
+
+.credit-link-btn.is-primary:hover {
+  background: #243829;
+}
+
+.credit-footnote {
+  margin: 26px 0 0;
+  font-size: 0.8rem;
+  color: #5c675e;
+}
+
+/* Watermark raksasa di bawah kartu — pola sama dengan .lp-footer-watermark
+   di landing/footer.css: teks solid alpha rendah, bukan text-shadow. */
+.credit-watermark {
+  margin-top: 32px;
+  text-align: center;
+  font-size: clamp(3.5rem, 12vw, 9.5rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.85;
+  color: rgba(25, 36, 27, 0.045);
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+@media (max-width: 540px) {
+  .credit-card {
+    padding: 36px 22px;
+  }
+
+  .credit-name {
+    font-size: 1.65rem;
+  }
+}

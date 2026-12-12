@@ -1,54 +1,38 @@
-import { nowIso, uuid } from "../infrastructure/db";
-import { logger } from "../infrastructure/logger";
+// Otak bot WhatsApp ibu: satu pintu untuk semua balasan masuk
+// (Baileys onInbound / endpoint demo). Fase-fase alur ada di parentReply/:
+// voiceGate (gerbang voice note) → identity (resolusi balita+dedupe) →
+// guards (tak dikenal/ambigu/limit) → registerPhase → childSelection →
+// effects → answer. Dipisah dari WorkflowService agar alur web
+// (approve/dispatch/rujukan) dan alur percakapan ibu bisa berubah sendiri.
+import { nowIso } from "../infrastructure/db";
 import type { Notifier } from "../ports/notifier";
-import {
-  findLatestTaskByChild,
-  findLatestTaskByMotherPhone,
-  getTask,
-  insertReferral,
-  latestCycle,
-  updateTaskStatus,
-} from "../repositories/cycles";
-import {
-  getChild,
-  listChildrenByMotherPhone,
-  listImmunizationsByChild,
-  listMeasurementsByChild,
-} from "../repositories/children";
-import {
-  hasSentTemplateTo,
-  recordMessageReply,
-} from "../repositories/messages";
-import {
-  getConversation,
-  markForwardGreeted,
-  tryInsertInbound,
-  upsertConversation,
-} from "../repositories/whatsapp";
 import { classifyParentReply } from "../domain/parentReply";
-import {
-  buildMotherReply,
-  buildNotRegisteredReply,
-  buildRegisterRetryText,
-  buildSelectChildReply,
-  buildVoiceFallbackText,
-} from "../domain/parentBot";
+import { normalizePhone } from "../domain/phone";
 import type { RegisterExtractor } from "../ports/registerExtractor";
 import type { Transcriber } from "../ports/transcriber";
-import { normalizePhone, maskPhone } from "../domain/phone";
-import { handleRegisterFlow, type ParentReplyResult } from "./registerFlow";
-import type { RegisterDraft } from "../domain/parentRegister";
-import { findPosyandu } from "../repositories/posyandus";
-import { findUserById, findUserByRole } from "../repositories/users";
-import { audit } from "../repositories/audit";
+import type { ParentReplyResult } from "./registerFlow";
+import {
+  makeSendReply,
+  type ParentReplyInput,
+  type ReplyContext,
+} from "./parentReply/context";
+import {
+  readEarlyConversation,
+  transcribeVoiceNote,
+  voiceNoteOutsideInvite,
+} from "./parentReply/voiceGate";
+import { dedupeInbound, resolveIdentity } from "./parentReply/identity";
+import {
+  enforcePullLimit,
+  handleAmbiguousIdentity,
+  handleUnknownNumber,
+  voiceFallbackReply,
+} from "./parentReply/guards";
+import { handleNoChild, tryRegisterFlow } from "./parentReply/registerPhase";
+import { selectChild } from "./parentReply/childSelection";
+import { applyIntentEffects } from "./parentReply/effects";
+import { buildAndSendAnswer } from "./parentReply/answer";
 
-/**
- * Otak bot WhatsApp ibu: satu pintu untuk semua balasan masuk
- * (Baileys onInbound / endpoint demo) — lihat docblock `handle`.
- * Dipisah dari WorkflowService agar alur web (approve/dispatch/
- * rujukan) dan alur percakapan ibu bisa berubah sendiri-sendiri;
- * keduanya berbagi repository & domain yang sama.
- */
 export class ParentReplyService {
   constructor(
     private readonly notifier: Notifier,
@@ -57,445 +41,75 @@ export class ParentReplyService {
   ) {}
 
   /**
-   * Jembatan balasan ibu via WhatsApp (Baileys onInbound / endpoint demo)
-   * sekaligus otak botnya. Ibu tidak membuka web; identitasnya nomor HP.
-   *
-   * Urutan penanganan:
-   *  1. Klasifikasi deterministik (tanda bahaya selalu paling dulu —
-   *     sebelum pertanyaan terjadwal maupun pemilihan balita).
-   *  2. Dedupe berdasarkan messageId transport (redelivery Baileys).
-   *  3. Resolusi balita dari nomor; ibu dengan >1 balita memilih via
-   *     nomor urut (memori percakapan di wa_conversations).
-   *  4. Alur register WA (handleRegisterFlow): invited → confirm → antrean bidan.
-   *  5. Efek domain: tercatat di pesan pengingat, tanda bahaya →
-   *     ESCALATED + kandidat rujukan, jadwal ulang → RESCHEDULED.
-   *  6. Bot MEMBALAS ke ibu (template dari domain/parentBot): konfirmasi,
-   *     tanya imunisasi/berat/jadwal dari data DB, arahan darurat, atau
-   *     teruskan ke bidan/kader untuk teks bebas. Bot tidak memberi
-   *     nasihat klinis apa pun.
+   * Jembatan balasan ibu via WhatsApp sekaligus otak botnya. Ibu tidak
+   * membuka web; identitasnya nomor HP. Urutan penanganan didokumentasikan
+   * per fase di folder parentReply/ (klasifikasi → dedupe → resolusi →
+   * limit → register → efek → jawaban bot dari data DB yang wajar).
+   * Bot tidak memberi nasihat klinis dan tidak pernah menampilkan alias BAL-xxx.
    */
-  async handle(input: {
-    posyanduId?: string | null;
-    taskId?: string | null;
-    fromPhone?: string | null;
-    body: string;
-    messageId?: string | null;
-    audio?: { bytes: Uint8Array; mimeType?: string } | null;
-  }): Promise<ParentReplyResult> {
+  async handle(input: ParentReplyInput): Promise<ParentReplyResult> {
     const phone = normalizePhone(input.fromPhone);
     const now = nowIso();
-    // Gerbang voice note: HANYA diproses bila bidan sedang meminta data register
-    // ke nomor ini (undangan aktif / draf menunggu klarifikasi). Di luar itu
-    // voice note tidak digubris: tidak ditranskrip, tidak dibalas — hanya terlog.
-    const convEarly = phone ? getConversation(phone) : null;
-    type ConvDraft = RegisterDraft & {
-      stage?: string;
-      invitedAt?: string;
-      newRegistration?: boolean;
-      submittedAt?: string;
-      via?: string;
-    };
-    let earlyDraft: ConvDraft | null = null;
-    if (convEarly?.draft_json) {
-      try {
-        earlyDraft = JSON.parse(convEarly.draft_json) as ConvDraft;
-      } catch {
-        earlyDraft = null;
-      }
-    }
-    const invitedRecently = Boolean(
-      earlyDraft?.invitedAt &&
-      Date.now() - Date.parse(earlyDraft.invitedAt) < 7 * 24 * 3600 * 1000,
-    );
-    const registerActive = Boolean(
-      earlyDraft && (earlyDraft.stage !== "invited" || invitedRecently),
-    );
-    if (input.audio && !registerActive) {
-      logger.info(
-        `[wa-voice] voice note dari ${maskPhone(phone)} diabaikan — tidak ada undangan pendataan aktif`,
-      );
-      return {
-        handled: true,
-        intent: "VOICE_IGNORED",
-        replyCode: "VOICE_IGNORED",
-        replied: false,
-      };
-    }
-    // Voice note: transkrip STT menjadi teks yang sama dengan ketikan.
-    // Bila STT tidak tersedia/gagal, bodyText tetap kosong dan ditangani
-    // blok fallback di bawah — tidak pernah mengarang isi pesan.
-    let bodyText = input.body ?? "";
-    if (!bodyText.trim() && input.audio?.bytes?.length && this.transcriber) {
-      bodyText =
-        (await this.transcriber
-          .transcribe(input.audio.bytes, input.audio.mimeType)
-          .catch(() => null)) ?? "";
-      logger.info(
-        bodyText
-          ? `[wa-voice] transkrip voice note dari ${maskPhone(phone)} diterima (${bodyText.length} karakter)`
-          : `[wa-voice] voice note dari ${maskPhone(phone)} tidak tertranskrip (STT absen/gagal/kosong)`,
-      );
-    } else if (!bodyText.trim() && input.audio) {
-      logger.info(
-        `[wa-voice] voice note dari ${maskPhone(phone)} diterima tanpa audio yang bisa ditranskripsikan`,
-      );
-    }
+    const early = readEarlyConversation(phone);
+    const voiceIgnored = await voiceNoteOutsideInvite({
+      notifier: this.notifier,
+      input,
+      phone,
+      now,
+      early,
+    });
+    if (voiceIgnored) return voiceIgnored;
+    const bodyText = await transcribeVoiceNote({
+      transcriber: this.transcriber,
+      input,
+      phone,
+      bodyText: input.body ?? "",
+    });
     const { intent, replyCode } = classifyParentReply(bodyText);
-
-    let task: any = null;
-    let candidates: any[] = [];
-    if (input.taskId && input.posyanduId) {
-      task = getTask(input.taskId, input.posyanduId);
-      const byTask = task ? getChild(task.child_id, input.posyanduId) : null;
-      if (byTask) candidates = [byTask];
-    }
-    if (candidates.length === 0 && phone) {
-      candidates = listChildrenByMotherPhone(phone);
-      if (input.posyanduId)
-        candidates = candidates.filter(
-          (c) => c.posyandu_id === input.posyanduId,
-        );
-    }
-    // Nomor belum terdaftar tapi bidan sedang mengundangnya untuk pendaftaran
-    // baru: posyandu diambil dari sesi undangan (wa_conversations), bukan tebakan.
-    const posyanduId: string | null =
-      candidates[0]?.posyandu_id ??
-      convEarly?.posyandu_id ??
-      input.posyanduId ??
-      null;
-    const newRegDraft = earlyDraft?.newRegistration ? earlyDraft : null;
-    const newRegActive = Boolean(
-      newRegDraft && (newRegDraft.stage === "confirm" || invitedRecently),
-    );
-    const newRegSubmitted = Boolean(
-      newRegDraft && newRegDraft.stage === "submitted",
-    );
-
-    if (input.messageId && phone && posyanduId) {
-      const inserted = tryInsertInbound({
-        messageId: input.messageId,
-        posyanduId,
-        phone,
-        body: bodyText,
-        taskId: task?.id ?? null,
-        intent,
-        createdAt: now,
-      });
-      if (!inserted)
-        return {
-          handled: true,
-          duplicate: true,
-          intent,
-          replyCode,
-          taskId: task?.id,
-        };
-    }
-
-    const sendReply = async (
-      templateCode: string,
-      text: string,
-      recipientPseudonym: string | null,
-    ) => {
-      if (!phone || !posyanduId) return false;
-      const idempotencyKey = input.messageId
-        ? `wa-reply:${input.messageId}`
-        : intent === "DANGER_SIGN"
-          ? uuid()
-          : `wa-reply:${phone}:${templateCode}:${now.slice(0, 10)}`;
-      const res = await this.notifier.send({
-        posyanduId,
-        taskId: task?.id ?? null,
-        recipientType: "PARENT",
-        recipientUserId: null,
-        recipientPseudonym,
-        recipientPhone: phone,
-        templateCode,
-        renderedBody: text,
-        idempotencyKey,
-      });
-      return res.delivered;
+    const resolved = resolveIdentity({
+      input,
+      phone,
+      convEarly: early.convEarly,
+      earlyDraft: early.earlyDraft,
+      invitedRecently: early.invitedRecently,
+    });
+    const ctx: ReplyContext = {
+      input,
+      phone,
+      now,
+      bodyText,
+      intent,
+      replyCode,
+      earlyDraft: early.earlyDraft,
+      candidates: resolved.candidates,
+      task: resolved.task,
+      identityAmbiguous: resolved.identityAmbiguous,
+      posyanduId: resolved.posyanduId,
+      newRegActive: resolved.newRegActive,
+      newRegSubmitted: resolved.newRegSubmitted,
+      sendReply: () => Promise.resolve(false),
     };
+    ctx.sendReply = makeSendReply(ctx, this.notifier);
 
-    if (candidates.length === 0 && !newRegActive) {
-      if (newRegSubmitted) {
-        // Invariant: pendaftaran "submitted" menunggu bidan — pesan susulan tidak membuka klarifikasi ulang.
-        logger.info(
-          `[wa-register] pesan susulan dari ${maskPhone(phone)} diabaikan — pendaftaran baru sudah terkirim ke bidan`,
-        );
-        return { handled: true, intent, replyCode, replied: false };
-      }
-      let replied = false;
-      if (phone && posyanduId) {
-        const msg = buildNotRegisteredReply(
-          findPosyandu(posyanduId)?.name ?? null,
-        );
-        replied = await sendReply(msg.templateCode, msg.text, null);
-      }
-      return { handled: false, intent, replyCode, replied };
-    }
+    const duplicate = dedupeInbound(ctx);
+    if (duplicate) return duplicate;
+    const unknown = await handleUnknownNumber(ctx);
+    if (unknown) return unknown;
+    const ambiguous = await handleAmbiguousIdentity(ctx);
+    if (ambiguous) return ambiguous;
+    const limited = await enforcePullLimit(ctx);
+    if (limited) return limited;
+    const voiceFallback = await voiceFallbackReply(ctx);
+    if (voiceFallback) return voiceFallback;
+    const registerResult = await tryRegisterFlow(ctx, this.registerExtractor);
+    if (registerResult) return registerResult;
+    const noChild = await handleNoChild(ctx);
+    if (noChild) return noChild;
 
-    // Voice note yang tidak tertranskripsikan (STT absen/gagal): minta diketik, jangan pura-pura paham.
-    if (input.audio && !bodyText.trim()) {
-      logger.info(`[wa-voice] membalas fallback ketik ke ${maskPhone(phone)}`);
-      const fb = buildVoiceFallbackText();
-      const replied = await sendReply(
-        fb.templateCode,
-        fb.text,
-        candidates[0]?.mother_name ?? earlyDraft?.motherName ?? null,
-      );
-      return {
-        handled: true,
-        intent: "VOICE_FALLBACK",
-        replyCode: "VOICE_FALLBACK",
-        replied,
-      };
-    }
-
-    if (phone && posyanduId && intent !== "DANGER_SIGN") {
-      const registerResult = await handleRegisterFlow(
-        {
-          phone,
-          posyanduId,
-          now,
-          bodyText,
-          intent,
-          candidates,
-          taskId: task?.id ?? null,
-          messageId: input.messageId ?? null,
-          audioBytes: input.audio?.bytes?.length ?? 0,
-          sendReply,
-        },
-        (t) => this.registerExtractor.extract(t),
-      );
-      if (registerResult) return registerResult;
-    }
-
-    if (candidates.length === 0 && posyanduId) {
-      // Invariant: tanpa record anak tidak ada tugas/rujukan yang bisa dibuat —
-      // tanda bahaya diarahkan ke IGD dan diaudit untuk bidan; lainnya diarahkan mengisi data.
-      if (intent === "DANGER_SIGN") {
-        const reply = buildMotherReply("DANGER_SIGN", {
-          motherName: earlyDraft?.motherName ?? null,
-          childAlias: "anak Ibu",
-          bidanName: findUserByRole(posyanduId, "BIDAN")?.display_name ?? null,
-          posyanduName: findPosyandu(posyanduId)?.name ?? null,
-        });
-        const replied = await sendReply(
-          reply.templateCode,
-          reply.text,
-          earlyDraft?.motherName ?? null,
-        );
-        audit({
-          posyandu_id: posyanduId,
-          actor_type: "SYSTEM",
-          actor_id: null,
-          entity_type: "child",
-          entity_id: null,
-          action: "PARENT_REPLY_RECORDED",
-          payload: {
-            intent,
-            reply_code: replyCode,
-            new_registration: true,
-            phone_last4: phone?.slice(-4) ?? null,
-            message_id: input.messageId ?? null,
-          },
-          decision_reason: bodyText.trim().slice(0, 160) || null,
-        });
-        return { handled: true, intent, replyCode, replied };
-      }
-      const rt = buildRegisterRetryText(findPosyandu(posyanduId)?.name ?? null);
-      const replied = await sendReply(
-        rt.templateCode,
-        rt.text,
-        earlyDraft?.motherName ?? null,
-      );
-      return {
-        handled: true,
-        intent: "REGISTER_DATA",
-        replyCode: "REGISTER_RETRY",
-        replied,
-      };
-    }
-
-    // Pemilihan balita untuk ibu dengan >1 anak (tanda bahaya dilewati —
-    // langsung ditangani untuk balita pertama/tugas terakhir).
-    // Pengecualian: konfirmasi/jadwal-ulang/bahaya mengikat ke balita dari
-    // tugas terakhir yang di-dispatch ke nomor ini (balasan atas pengingat
-    // spesifik itu), bukan menebak urutan abjad.
-    let child = candidates[0];
-    const preTask =
-      task ??
-      (phone && posyanduId
-        ? findLatestTaskByMotherPhone(phone, posyanduId)
-        : null);
-    const taskChild = preTask
-      ? candidates.find((c) => c.id === preTask.child_id)
-      : null;
-    const boundByTask =
-      !!taskChild &&
-      ["VISIT_OK", "POSYANDU_OK", "RESCHEDULE", "DANGER_SIGN"].includes(intent);
-    // Balasan angka saat bot SEDANG menunggu pilihan anak adalah pilihan itu,
-    // bukan intent "1"/"2" — state percakapan (child_id null) menang.
-    const pickMatch = bodyText.trim().match(/^(\d{1,2})$/);
-    const pickIdx = pickMatch ? Number(pickMatch[1]) - 1 : -1;
-    const convBefore = phone ? getConversation(phone) : null;
-    if (
-      convBefore &&
-      convBefore.child_id === null &&
-      pickIdx >= 0 &&
-      pickIdx < candidates.length
-    ) {
-      child = candidates[pickIdx];
-    } else if (boundByTask) {
-      child = taskChild;
-      task = preTask;
-    } else if (candidates.length > 1 && intent !== "DANGER_SIGN") {
-      const conv = phone ? getConversation(phone) : null;
-      const selected = conv
-        ? candidates.find((c) => c.id === conv.child_id)
-        : null;
-      const pick = bodyText.trim().match(/^(\d{1,2})$/);
-      const pickedIdx = pick ? Number(pick[1]) - 1 : -1;
-      if (selected) {
-        child = selected;
-      } else if (pickedIdx >= 0 && pickedIdx < candidates.length) {
-        child = candidates[pickedIdx];
-      } else {
-        if (phone) upsertConversation(phone, posyanduId, null, now);
-        const prompt = buildSelectChildReply({
-          motherName: candidates[0].mother_name,
-          childAliases: candidates.map((c) => c.child_alias),
-        });
-        const replied = await sendReply(
-          prompt.templateCode,
-          prompt.text,
-          candidates[0].mother_name,
-        );
-        return {
-          handled: true,
-          intent: "SELECT_CHILD",
-          replyCode: "PILIH_ANAK",
-          taskId: task?.id,
-          replied,
-        };
-      }
-    }
-    if (phone && posyanduId)
-      upsertConversation(phone, posyanduId, child.id, now);
-
-    if (!task && phone && posyanduId) {
-      task =
-        findLatestTaskByChild(child.id, posyanduId) ??
-        findLatestTaskByMotherPhone(phone, posyanduId);
-    }
-
-    if (task) recordMessageReply(task.id, replyCode, now);
-
-    if (intent === "RESCHEDULE" && task) {
-      updateTaskStatus(task.id, "RESCHEDULED", { completed_at: now });
-    } else if (intent === "DANGER_SIGN" && posyanduId) {
-      if (task) updateTaskStatus(task.id, "ESCALATED", { completed_at: now });
-      insertReferral({
-        id: uuid(),
-        posyandu_id: posyanduId,
-        cycle_id: task?.cycle_id ?? latestCycle(posyanduId)?.id ?? null,
-        child_id: child.id,
-        source_task_id: task?.id ?? null,
-        reason: `Tanda bahaya dilaporkan ibu via WhatsApp: ${bodyText.trim().slice(0, 160)}`,
-        status: "PENDING_MIDWIFE_APPROVAL",
-        created_at: now,
-        updated_at: now,
-      });
-    }
-
-    // Jawaban bot dari data nyata posyandu.
-    const posyandu = posyanduId ? findPosyandu(posyanduId) : null;
-    let scheduleLabel: string | null = null;
-    try {
-      const cfg = JSON.parse(posyandu?.scan_config ?? "{}");
-      if (
-        typeof cfg.posyandu_schedule === "string" &&
-        cfg.posyandu_schedule.trim()
-      )
-        scheduleLabel = cfg.posyandu_schedule;
-    } catch {
-      /* konfigurasi tidak valid → fallback generik */
-    }
-    const latestMeasurement = listMeasurementsByChild(child.id)[0];
-    const reply = buildMotherReply(intent, {
-      motherName: child.mother_name,
-      childAlias: child.child_alias,
-      kaderName: task?.assigned_kader_id
-        ? (findUserById(task.assigned_kader_id)?.display_name ?? null)
-        : null,
-      bidanName: posyanduId
-        ? (findUserByRole(posyanduId, "BIDAN")?.display_name ?? null)
-        : null,
-      posyanduName: posyandu?.name ?? null,
-      scheduleLabel,
-      latestWeightKg: latestMeasurement?.weight_kg ?? null,
-      latestMeasuredDate: latestMeasurement?.measured_date ?? null,
-      immunizations: listImmunizationsByChild(child.id),
-    });
-    // Balasan "terima kasih, pesan diteruskan" hanya SEKALI per nomor — pesan
-    // berikutnya tetap tercatat/audit untuk bidan, tapi bot tidak membalas lagi.
-    let replied = false;
-    let repliedTemplate: string | null = reply.templateCode;
-    let forwardedThanksSkipped = false;
-    if (intent === "UNKNOWN" && phone && posyanduId) {
-      const convNow = getConversation(phone);
-      const alreadyGreeted =
-        Boolean(convNow?.forward_greeted_at) ||
-        (child.mother_name
-          ? hasSentTemplateTo(
-              posyanduId,
-              "PARENT_REPLY_FORWARDED",
-              child.mother_name,
-            )
-          : false);
-      if (alreadyGreeted) {
-        forwardedThanksSkipped = true;
-        repliedTemplate = null;
-        logger.info(
-          `[wa] balasan terima-kasih dilewati untuk ${maskPhone(phone)} (sudah pernah) — pesan tetap tercatat`,
-        );
-      } else {
-        replied = await sendReply(
-          reply.templateCode,
-          reply.text,
-          child.mother_name,
-        );
-        markForwardGreeted(phone, posyanduId, now);
-      }
-    } else {
-      replied = await sendReply(
-        reply.templateCode,
-        reply.text,
-        child.mother_name,
-      );
-    }
-
-    audit({
-      posyandu_id: posyanduId as string,
-      actor_type: "SYSTEM",
-      actor_id: null,
-      entity_type: "visit_task",
-      entity_id: task?.id ?? child.id,
-      action: "PARENT_REPLY_RECORDED",
-      payload: {
-        intent,
-        reply_code: replyCode,
-        via: input.taskId ? "endpoint" : "baileys",
-        message_id: input.messageId ?? null,
-        replied_template: repliedTemplate,
-        ...(forwardedThanksSkipped ? { forwarded_thanks_skipped: true } : {}),
-      },
-      decision_reason:
-        intent === "DANGER_SIGN" || intent === "RESCHEDULE"
-          ? bodyText.trim().slice(0, 160)
-          : null,
-    });
-    return { handled: true, intent, replyCode, taskId: task?.id, replied };
+    const selected = await selectChild(ctx);
+    if ("handled" in selected) return selected;
+    applyIntentEffects(ctx, selected.child);
+    return buildAndSendAnswer(ctx, selected.child);
   }
 
   /** Pintasan untuk callback masuk Baileys (resolusi balita dari nomor pengirim). */

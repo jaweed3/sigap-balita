@@ -1,4 +1,11 @@
-import { For, Show, type JSX } from "solid-js";
+import {
+  createEffect,
+  For,
+  onCleanup,
+  onMount,
+  Show,
+  type JSX,
+} from "solid-js";
 import type { PublicUser } from "../../shared/types";
 import { IconChevron, IconLogout } from "./Icons";
 import mascotHello from "../assets/mascot-hello.webp";
@@ -34,6 +41,43 @@ export default function Sidebar(props: {
       .map((w) => w[0])
       .join("")
       .toUpperCase();
+
+  // Di HP nav adalah satu baris yang bisa digeser — pastikan item aktif
+  // selalu terlihat tanpa bidan/kader harus menggeser sendiri.
+  function scrollActiveIntoView() {
+    const nav = document.querySelector<HTMLElement>(".sidebar-nav");
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+    const active = nav.querySelector<HTMLElement>(".nav-item.active");
+    if (!active) return;
+    const left =
+      active.getBoundingClientRect().left -
+      nav.getBoundingClientRect().left +
+      nav.scrollLeft -
+      12;
+    nav.scrollTo({ left: Math.max(0, left), behavior: "instant" });
+  }
+  createEffect(() => {
+    props.activeId;
+    scrollActiveIntoView();
+  });
+  onMount(() => {
+    // Ukur setelah layout stabil (font/badge selesai) — pengukuran terlalu
+    // awal menghasilkan scroll yang kurang jauh di nav satu baris mobile.
+    // Font web bisa menukar metrik setelah mount, jadi ulangi sebentar.
+    const raf1 = requestAnimationFrame(() =>
+      requestAnimationFrame(scrollActiveIntoView),
+    );
+    const t1 = setTimeout(scrollActiveIntoView, 300);
+    const t2 = setTimeout(scrollActiveIntoView, 900);
+    document.fonts?.ready.then(() => scrollActiveIntoView()).catch(() => {});
+    window.addEventListener("resize", scrollActiveIntoView);
+    onCleanup(() => {
+      cancelAnimationFrame(raf1);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      window.removeEventListener("resize", scrollActiveIntoView);
+    });
+  });
 
   return (
     <aside class={`sidebar ${props.collapsed ? "collapsed" : ""}`}>

@@ -1,0 +1,28 @@
+info:
+  name: Log WA dashboard
+  type: http
+  seq: 44
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/messages"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Log pesan WA terbaru (SQL LIMIT 200) dengan konteks tugas/anak/kader (sebelumnya menumpang /api/summary).

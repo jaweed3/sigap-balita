@@ -5,6 +5,7 @@ import { taskContextLine } from "../../../shared/agentContext";
 import {
   ageLabel,
   childDisplayName,
+  fmtDateOnly,
   FLAG_LABELS,
   motherLabel,
   outcomeLabel,
@@ -12,6 +13,7 @@ import {
   taskStatusLabel,
   taskStatusTone,
 } from "../../lib/format";
+import { taskTiming } from "../../../shared/kaderSummary";
 import { PARENT_REPLY_LABELS } from "../../../shared/types";
 
 interface KaderTaskCardProps {
@@ -59,6 +61,31 @@ export default function KaderTaskCard(props: KaderTaskCardProps) {
             <> · kunjungan ke-{task.outcome_count}</>
           ) : null}
         </div>
+        <Show when={taskTiming(task).isOverdue}>
+          <div
+            class="small"
+            style={{
+              "margin-top": "4px",
+              color: "var(--rose)",
+              "font-weight": 700,
+            }}
+          >
+            {taskTiming(task).promisePassed
+              ? `Lewat janji ${fmtDateOnly(taskTiming(task).promisedDate)}`
+              : `Belum selesai ${taskTiming(task).daysOpen} hari`}
+          </div>
+        </Show>
+        <Show
+          when={
+            !taskTiming(task).isOverdue &&
+            taskTiming(task).promisedDate &&
+            (task.status === "RESCHEDULED" || task.status === "COMPLETED")
+          }
+        >
+          <div class="small muted" style={{ "margin-top": "4px" }}>
+            Janji: {fmtDateOnly(taskTiming(task).promisedDate)}
+          </div>
+        </Show>
         <Show when={task.reply_code}>
           <div
             class="small"

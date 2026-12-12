@@ -80,6 +80,9 @@ export default function LandingFooter(props: LandingFooterProps) {
                 <li>
                   <a href="#alur">Alur Siklus</a>
                 </li>
+                <li>
+                  <a href="/kredit">Kredit Pengembang</a>
+                </li>
               </ul>
             </div>
 
@@ -121,7 +124,9 @@ export default function LandingFooter(props: LandingFooterProps) {
           </div>
 
           <div class="lp-footer-bottom">
-            <span>© 2026 SigapBalita</span>
+            <span>
+              © 2026 SigapBalita · oleh <a href="/kredit">Fatih Mumtaz</a>
+            </span>
             <a href="#" class="lp-back-top">
               ↑ Kembali ke atas
             </a>

@@ -81,6 +81,11 @@ export function mergePosyanduMessageTemplate(
   );
 }
 
+/** Semua posyandu — untuk scheduler pengingat harian. */
+export function listAllPosyandus(): PosyanduRow[] {
+  return db.query(`SELECT * FROM posyandus`).all() as PosyanduRow[];
+}
+
 export function countPosyandus(): number {
   return (
     db.query(`SELECT COUNT(*) AS n FROM posyandus`).get() as { n: number }

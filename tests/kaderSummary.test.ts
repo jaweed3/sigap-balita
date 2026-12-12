@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   canStartKaderTask,
+  isValidPromisedDate,
   kaderStatusGroup,
+  outcomeAsksAbsenceReason,
+  outcomeAsksPromisedDate,
   outcomeRequiresNotes,
   summarizeKaderTasks,
+  taskTiming,
 } from "../src/shared/kaderSummary";
 
 const task = (
@@ -59,6 +63,80 @@ describe("outcomeRequiresNotes", () => {
   });
 });
 
+describe("alasan absen & tanggal janji", () => {
+  test("hanya outcome ditemui/jadwal-ulang yang menanyakan alasan absen", () => {
+    expect(outcomeAsksAbsenceReason("VISITED_BRING_CHILD")).toBe(true);
+    expect(outcomeAsksAbsenceReason("VISITED_IMMUNIZATION_SCHEDULE")).toBe(
+      true,
+    );
+    expect(outcomeAsksAbsenceReason("RESCHEDULE_PARENT_CHOICE")).toBe(true);
+    expect(outcomeAsksAbsenceReason("HOUSE_EMPTY")).toBe(false);
+    expect(outcomeAsksAbsenceReason("DANGER_SIGN")).toBe(false);
+  });
+
+  test("tanggal janji ditanyakan untuk janji datang/imunisasi/kunjungan ulang", () => {
+    for (const c of [
+      "VISITED_BRING_CHILD",
+      "VISITED_IMMUNIZATION_SCHEDULE",
+      "RESCHEDULE_PARENT_CHOICE",
+      "CHILD_SICK",
+      "HOUSE_EMPTY",
+    ] as const) {
+      expect(outcomeAsksPromisedDate(c)).toBe(true);
+    }
+    expect(outcomeAsksPromisedDate("DANGER_SIGN")).toBe(false);
+    expect(outcomeAsksPromisedDate("MOVED")).toBe(false);
+    expect(outcomeAsksPromisedDate("REFUSED")).toBe(false);
+  });
+
+  test("validasi tanggal janji: nyata, tidak lampau, <=90 hari", () => {
+    expect(isValidPromisedDate("2026-12-12", "2026-12-12")).toBe(true);
+    expect(isValidPromisedDate("2027-03-12", "2026-12-12")).toBe(true);
+    expect(isValidPromisedDate("2027-03-13", "2026-12-12")).toBe(false);
+    expect(isValidPromisedDate("2026-12-11", "2026-12-12")).toBe(false);
+    expect(isValidPromisedDate("2026-02-30", "2026-12-12")).toBe(false);
+    expect(isValidPromisedDate("besok", "2026-12-12")).toBe(false);
+    expect(isValidPromisedDate("", "2026-12-12")).toBe(false);
+  });
+});
+
+describe("taskTiming", () => {
+  test("lewat janji terdeteksi walau tugas baru dikirim", () => {
+    const t = taskTiming(
+      {
+        status: "RESCHEDULED",
+        assigned_at: "2026-12-11T08:00:00Z",
+        promised_date: "2026-12-10",
+      },
+      "2026-12-12",
+    );
+    expect(t.promisePassed).toBe(true);
+    expect(t.isOverdue).toBe(true);
+    expect(t.overdueDays).toBe(2);
+  });
+
+  test("terbuka 7 hari tanpa janji = overdue; selesai tidak pernah overdue", () => {
+    expect(
+      taskTiming(
+        { status: "ASSIGNED", assigned_at: "2026-12-05T08:00:00Z" },
+        "2026-12-12",
+      ).isOverdue,
+    ).toBe(true);
+    expect(
+      taskTiming(
+        { status: "ASSIGNED", assigned_at: "2026-12-06T08:00:00Z" },
+        "2026-12-12",
+      ).isOverdue,
+    ).toBe(false);
+    expect(
+      taskTiming(
+        { status: "COMPLETED", assigned_at: "2026-11-01T08:00:00Z" },
+        "2026-12-12",
+      ).isOverdue,
+    ).toBe(false);
+  });
+});
+
 describe("summarizeKaderTasks", () => {
   test("hitungan memisahkan todo/rescheduled/escalated/done dan per RT", () => {
     const tasks = [
@@ -81,6 +159,7 @@ describe("summarizeKaderTasks", () => {
       rescheduled: 1,
       escalated: 1,
       done: 2,
+      overdue: 0,
     });
     expect(s.by_rt.find((r) => r.rt_rw === "RT 01/RW 05")).toMatchObject({
       total: 3,
@@ -90,6 +169,34 @@ describe("summarizeKaderTasks", () => {
     expect(s.by_rt.find((r) => r.rt_rw === "RT 04/RW 05")?.total).toBe(0);
     // prioritas teratas hanya yang bisa dikerjakan (bukan escalated/done meski skor tinggi)
     expect(s.top_priorities.map((t) => t.id)).toEqual(["1", "3", "2"]);
+  });
+
+  test("overdue: lewat janji atau terbuka >=7 hari, per RT ikut terhitung", () => {
+    const s = summarizeKaderTasks(
+      [
+        {
+          ...task("1", "ASSIGNED", "RT 01/RW 05"),
+          assigned_at: "2026-12-01T08:00:00Z",
+        },
+        {
+          ...task("2", "RESCHEDULED", "RT 01/RW 05"),
+          promised_date: "2026-12-10",
+          assigned_at: "2026-12-11T08:00:00Z",
+        },
+        {
+          ...task("3", "ASSIGNED", "RT 01/RW 05"),
+          assigned_at: "2026-12-11T08:00:00Z",
+        },
+        {
+          ...task("4", "COMPLETED", "RT 01/RW 05"),
+          assigned_at: "2026-11-01T08:00:00Z",
+        },
+      ],
+      [],
+      "2026-12-12",
+    );
+    expect(s.counts.overdue).toBe(2);
+    expect(s.by_rt[0].overdue).toBe(2);
   });
 
   test("daftar kosong tetap menghasilkan RT wilayah dari penugasan", () => {

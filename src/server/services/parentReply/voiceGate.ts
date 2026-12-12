@@ -1,0 +1,116 @@
+// Gerbang voice note + transkripsi: voice note HANYA diproses bila bidan
+// sedang meminta data register ke nomor ini (undangan aktif / draf menunggu
+// klarifikasi). Di luar itu tidak ditranskrip dan tidak dibalas ke nomor asing.
+import { logger } from "../../infrastructure/logger";
+import type { Notifier } from "../../ports/notifier";
+import { getConversation } from "../../repositories/whatsapp";
+import { buildVoiceNoInviteText } from "../../domain/parentBot";
+import { maskPhone } from "../../domain/phone";
+import { findPosyandu } from "../../repositories/posyandus";
+import type { Transcriber } from "../../ports/transcriber";
+import type { ParentReplyResult } from "../registerFlow";
+import type { ConvDraft, ParentReplyInput } from "./context";
+
+export interface EarlyConversation {
+  convEarly: ReturnType<typeof getConversation>;
+  earlyDraft: ConvDraft | null;
+  invitedRecently: boolean;
+  registerActive: boolean;
+}
+
+/** Baca draf sesi awal: status undangan register untuk nomor pengirim. */
+export function readEarlyConversation(phone: string | null): EarlyConversation {
+  const convEarly = phone ? getConversation(phone) : null;
+  let earlyDraft: ConvDraft | null = null;
+  if (convEarly?.draft_json) {
+    try {
+      earlyDraft = JSON.parse(convEarly.draft_json) as ConvDraft;
+    } catch {
+      earlyDraft = null;
+    }
+  }
+  const invitedRecently = Boolean(
+    earlyDraft?.invitedAt &&
+    Date.now() - Date.parse(earlyDraft.invitedAt) < 7 * 24 * 3600 * 1000,
+  );
+  const registerActive = Boolean(
+    earlyDraft && (earlyDraft.stage !== "invited" || invitedRecently),
+  );
+  return { convEarly, earlyDraft, invitedRecently, registerActive };
+}
+
+/**
+ * Voice note di luar undangan pendataan aktif: log saja; bila nomor dikenal
+ * posyandu (pernah ada percakapan) balas sopan lewat undangan pendataan.
+ * Nomor yang sama sekali asing tetap senyap.
+ */
+export async function voiceNoteOutsideInvite(args: {
+  notifier: Notifier;
+  input: ParentReplyInput;
+  phone: string | null;
+  now: string;
+  early: EarlyConversation;
+}): Promise<ParentReplyResult | null> {
+  const { notifier, input, phone, now, early } = args;
+  if (!input.audio || early.registerActive) return null;
+  logger.info(
+    `[wa-voice] voice note dari ${maskPhone(phone)} di luar undangan pendataan aktif`,
+  );
+  let replied = false;
+  const knownPosyanduId = early.convEarly?.posyandu_id ?? null;
+  if (phone && knownPosyanduId) {
+    const msg = buildVoiceNoInviteText(
+      findPosyandu(knownPosyanduId)?.name ?? null,
+    );
+    const res = await notifier.send({
+      posyanduId: knownPosyanduId,
+      taskId: null,
+      recipientType: "PARENT",
+      recipientUserId: null,
+      recipientPseudonym: early.earlyDraft?.motherName ?? null,
+      recipientPhone: phone,
+      templateCode: msg.templateCode,
+      renderedBody: msg.text,
+      idempotencyKey: input.messageId
+        ? `wa-reply:${input.messageId}`
+        : `wa-voice-noinvite:${phone}:${now.slice(0, 13)}`,
+    });
+    replied = res.delivered;
+  }
+  return {
+    handled: true,
+    intent: "VOICE_IGNORED",
+    replyCode: "VOICE_IGNORED",
+    replied,
+  };
+}
+
+/**
+ * Transkrip voice note menjadi teks. Bila STT tidak tersedia/gagal, teks
+ * tetap kosong dan ditangani blok fallback — tidak pernah mengarang isi pesan.
+ */
+export async function transcribeVoiceNote(args: {
+  transcriber: Transcriber | null;
+  input: ParentReplyInput;
+  phone: string | null;
+  bodyText: string;
+}): Promise<string> {
+  const { transcriber, input, phone } = args;
+  let bodyText = args.bodyText;
+  if (!bodyText.trim() && input.audio?.bytes?.length && transcriber) {
+    bodyText =
+      (await transcriber
+        .transcribe(input.audio.bytes, input.audio.mimeType)
+        .catch(() => null)) ?? "";
+    logger.info(
+      bodyText
+        ? `[wa-voice] transkrip voice note dari ${maskPhone(phone)} diterima (${bodyText.length} karakter)`
+        : `[wa-voice] voice note dari ${maskPhone(phone)} tidak tertranskrip (STT absen/gagal/kosong)`,
+    );
+  } else if (!bodyText.trim() && input.audio) {
+    logger.info(
+      `[wa-voice] voice note dari ${maskPhone(phone)} diterima tanpa audio yang bisa ditranskripsikan`,
+    );
+  }
+  return bodyText;
+}

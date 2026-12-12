@@ -14,6 +14,17 @@ export interface AgentRunResult {
   mode: "LLM" | "DETERMINISTIC_FALLBACK";
   flags: ScanFlag[];
   summary: ReturnType<typeof import("../domain/scan").computeSKDN>;
+  /**
+   * Keputusan bidan dari siklus sebelumnya yang dibawa ke run ini (UJI-01):
+   * persetujuan & tundaan dipertahankan; tugas yang sudah berjalan di kader
+   * tidak diduplikasi (tetap di siklus lamanya).
+   */
+  carried?: {
+    approved: number;
+    postponed: number;
+    skippedActive: number;
+    fromCycleId: string | null;
+  };
 }
 
 export interface AgentOrchestrator {

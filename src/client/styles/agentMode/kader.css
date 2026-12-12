@@ -1,0 +1,33 @@
+/* ── Aksi kader di popup: status tugas + mulai/catatan hasil ── */
+.agent-kader-none {
+  margin: 20px 0 0;
+  color: var(--muted);
+}
+
+.agent-kader-actions {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.agent-kader-status {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.agent-kader-feedback {
+  margin: 0;
+  font-weight: 600;
+}
+
+.agent-kader-feedback--success {
+  color: var(--emerald-deep);
+}
+
+.agent-kader-feedback--error {
+  color: var(--rose);
+}

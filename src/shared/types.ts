@@ -88,6 +88,34 @@ export const PARENT_REPLY_LABELS: Record<string, string> = {
   SELECT_CHILD: "Ibu diminta memilih balita",
 };
 
+/**
+ * Alasan ibu tidak datang pada hari buka — dicatat kader saat kunjungan
+ * berhasil ditemui. Kategorinya sengaja operasional (bukan klinis) agar
+ * bidan bisa mengagregatkannya dan memperbaiki layanan (jam buka, antrean,
+ * pengingat), bukan menyalahkan ibu.
+ */
+export const ABSENCE_REASON_CODES = [
+  "WORK",
+  "DISTANCE_NO_ESCORT",
+  "CHILD_SICK_OR_SLEEP",
+  "FORGOT_SCHEDULE",
+  "THOUGHT_COMPLETE",
+  "SERVICE_EXPERIENCE",
+  "OTHER",
+] as const;
+
+export type AbsenceReasonCode = (typeof ABSENCE_REASON_CODES)[number];
+
+export const ABSENCE_REASON_LABELS: Record<AbsenceReasonCode, string> = {
+  WORK: "Jam kerja bentrok",
+  DISTANCE_NO_ESCORT: "Jarak jauh / tidak ada yang mengantar",
+  CHILD_SICK_OR_SLEEP: "Anak sakit atau tidur",
+  FORGOT_SCHEDULE: "Lupa jadwal",
+  THOUGHT_COMPLETE: "Mengira imunisasi sudah lengkap",
+  SERVICE_EXPERIENCE: "Pengalaman antrean/jadwal layanan",
+  OTHER: "Alasan lain",
+};
+
 export const OUTCOME_LABELS: Record<OutcomeCode, string> = {
   VISITED_BRING_CHILD: "Ditemui — anak akan dibawa ke posyandu",
   VISITED_IMMUNIZATION_SCHEDULE:

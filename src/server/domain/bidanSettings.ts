@@ -7,6 +7,12 @@
  * bersifat lenient per field (field rusak jatuh ke bawaan) sedangkan
  * patch dari UI divalidasi ketat.
  */
+import {
+  parseScheduleRule,
+  validateScheduleRule,
+  type PosyanduScheduleRule,
+} from "../../shared/posyanduSchedule";
+
 export interface ScanWeights {
   absentCurrent: number;
   absentStreak: number;
@@ -33,6 +39,8 @@ export interface ResolvedScanConfig {
   /** Kapasitas kunjungan per kader per minggu (panduan beban, ditampilkan di workload). */
   weeklyVisitCapacityPerKader: number;
   posyanduSchedule: string | null;
+  /** Aturan jadwal terstruktur untuk pengingat pra-hari-H (null = belum diatur). */
+  posyanduScheduleRule: PosyanduScheduleRule | null;
   weights: ScanWeights;
 }
 
@@ -40,6 +48,7 @@ export const DEFAULT_SCAN_CONFIG: ResolvedScanConfig = {
   absentMonthsTrigger: 1,
   weeklyVisitCapacityPerKader: 6,
   posyanduSchedule: null,
+  posyanduScheduleRule: null,
   weights: { ...DEFAULT_SCAN_WEIGHTS },
 };
 
@@ -99,6 +108,7 @@ export function parseScanConfig(
       DEFAULT_SCAN_CONFIG.weeklyVisitCapacityPerKader,
     ),
     posyanduSchedule: schedule,
+    posyanduScheduleRule: parseScheduleRule(cfg.posyandu_schedule_rule),
     weights,
   };
 }
@@ -107,6 +117,7 @@ export interface ScanConfigPatch {
   absent_months_trigger?: number;
   weekly_visit_capacity_per_kader?: number;
   posyandu_schedule?: string | null;
+  posyandu_schedule_rule?: PosyanduScheduleRule | null;
   weights?: Partial<ScanWeights>;
 }
 
@@ -114,6 +125,7 @@ const PATCH_KEYS = new Set([
   "absent_months_trigger",
   "weekly_visit_capacity_per_kader",
   "posyandu_schedule",
+  "posyandu_schedule_rule",
   "weights",
 ]);
 
@@ -161,6 +173,11 @@ export function validateScanConfigPatch(
       return { error: "Jadwal posyandu maksimal 200 karakter" };
     patch.posyandu_schedule = text === "" ? null : text;
   }
+  if ("posyandu_schedule_rule" in obj) {
+    const checked = validateScheduleRule(obj.posyandu_schedule_rule);
+    if ("error" in checked) return { error: checked.error };
+    patch.posyandu_schedule_rule = checked.rule;
+  }
   if ("weights" in obj) {
     const w = asRecord(obj.weights);
     if (!w) return { error: "Bobot skor harus berupa objek" };
@@ -200,6 +217,11 @@ export function mergeScanConfigPatch(
   if (patch.posyandu_schedule !== undefined) {
     if (patch.posyandu_schedule === null) delete merged.posyandu_schedule;
     else merged.posyandu_schedule = patch.posyandu_schedule;
+  }
+  if (patch.posyandu_schedule_rule !== undefined) {
+    if (patch.posyandu_schedule_rule === null)
+      delete merged.posyandu_schedule_rule;
+    else merged.posyandu_schedule_rule = patch.posyandu_schedule_rule;
   }
   if (patch.weights) {
     const currentWeights = asRecord(current.weights) ?? {};

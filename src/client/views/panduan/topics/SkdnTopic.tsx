@@ -205,7 +205,7 @@ export const SKDN_SLIDES: HelpSlide[] = [
             <Note>
               Di aplikasi: S/K/D/N tampil di panel SKDN <b>Pindaian Agen</b>,
               D/S di <b>Ringkasan siklus ini</b>. SKDN konteksnya bidan —
-              keputusan per anak tetap di Perlu Kunjungan.
+              keputusan per anak tetap di Data Anak Perlu Kunjungan.
             </Note>
           }
         >

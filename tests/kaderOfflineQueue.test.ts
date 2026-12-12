@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { NetworkError, unwrap } from "../src/client/api";
 import {
   enqueueQueued,
   isNetworkError,
@@ -76,5 +77,50 @@ describe("antrian offline kader", () => {
       false,
     );
     expect(isNetworkError(new Error("Tugas bukan milik Anda"))).toBe(false);
+  });
+
+  // UJI-03: kegagalan jaringan treaty tidak boleh hilang identitasnya di
+  // unwrap — dulu dilempar Error generik sehingga mutasi tidak pernah antre.
+  test("unwrap mengubah kegagalan jaringan treaty menjadi NetworkError yang boleh antre", async () => {
+    const treatyNetwork = Promise.resolve({
+      data: null,
+      error: { status: 503, value: { code: "ECONNREFUSED" } },
+    });
+    const caught = await unwrap(treatyNetwork as any).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(caught).toBeInstanceOf(NetworkError);
+    expect(caught).toBeInstanceOf(TypeError);
+    expect(isNetworkError(caught)).toBe(true);
+  });
+
+  test("unwrap mengubah fetch yang melempar TypeError menjadi NetworkError", async () => {
+    const caught = await unwrap(
+      Promise.reject(new TypeError("Failed to fetch")) as any,
+    ).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(caught).toBeInstanceOf(NetworkError);
+    expect(isNetworkError(caught)).toBe(true);
+  });
+
+  test("unwrap mempertahankan penolakan server sebagai Error biasa (tidak antre)", async () => {
+    const treatyServerError = Promise.resolve({
+      data: null,
+      error: {
+        status: 400,
+        value: { error: "Catatan wajib diisi untuk hasil." },
+      },
+    });
+    const caught = await unwrap(treatyServerError as any).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(caught).toBeInstanceOf(Error);
+    expect(caught).not.toBeInstanceOf(NetworkError);
+    expect((caught as Error).message).toBe("Catatan wajib diisi untuk hasil.");
+    expect(isNetworkError(caught)).toBe(false);
   });
 });

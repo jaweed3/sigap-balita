@@ -1,4 +1,7 @@
-import { For, Show } from "solid-js";
+import UserProfileCards, {
+  cycleProfileLabel,
+  type ProfileRow,
+} from "../../components/UserProfileCards";
 import type { PublicUser } from "../../../shared/types";
 
 interface Props {
@@ -8,84 +11,71 @@ interface Props {
   onLogout: () => void;
 }
 
-/** Pengaturan kader: identitas & wilayah tugas saja — koneksi WA/posyandu tetap milik bidan. */
+/**
+ * Pengaturan kader: kartu profil (frame "profile" FigCraft) — identitas &
+ * wilayah tugas. Koneksi WA/posyandu tetap milik bidan; nomor WA pribadi
+ * kader tidak tersimpan di sistem sehingga tidak ada barisnya, dan tidak
+ * ada tombol edit palsu untuk field yang diatur bidan.
+ */
 export default function KaderSettingsPage(props: Props) {
   const assignments = () => props.summary?.assignments ?? [];
   const rts = () => (props.summary?.assignment_rts ?? []) as string[];
+
+  const rows = (): ProfileRow[] => {
+    const wilayah =
+      assignments().length > 0
+        ? assignments()
+            .map(
+              (a: any) => `${a.rt_rw}${a.dasawisma ? ` · ${a.dasawisma}` : ""}`,
+            )
+            .join(", ")
+        : rts().length > 0
+          ? rts().join(", ")
+          : "Belum ada penugasan RT dari bidan";
+    const p = props.summary?.posyandu;
+    const list: ProfileRow[] = [
+      { label: "Wilayah Tugas", value: wilayah },
+      {
+        label: "Posyandu",
+        value: p?.name
+          ? p.village
+            ? `${p.name} · ${p.village}`
+            : p.name
+          : "—",
+      },
+    ];
+    const cycle = cycleProfileLabel(props.summary?.cycle);
+    if (cycle) list.push({ label: "Siklus Berjalan", value: cycle });
+    return list;
+  };
+
   return (
-    <div class="panel">
-      <h2 style={{ margin: "0 0 12px" }}>Profil kader</h2>
-      <div style={{ display: "grid", gap: "10px" }} class="small">
-        <div>
-          <span class="muted">Nama:</span> <b>{props.user.display_name}</b>
-        </div>
-        <div>
-          <span class="muted">Username:</span>{" "}
-          <span class="num">{props.user.username}</span>
-        </div>
-        <div>
-          <span class="muted">Posyandu:</span>{" "}
-          {props.summary?.posyandu?.name ?? "—"}
-          {props.summary?.posyandu?.village
-            ? ` · ${props.summary.posyandu.village}`
-            : ""}
-        </div>
-        <div>
-          <span class="muted">Wilayah tugas:</span>{" "}
-          <Show
-            when={assignments().length > 0}
-            fallback={
-              <span>
-                {rts().length > 0
-                  ? rts().join(", ")
-                  : "belum ada penugasan RT dari bidan"}
-              </span>
-            }
-          >
-            <For each={assignments()}>
-              {(a: any) => (
-                <div>
-                  · {a.rt_rw}
-                  {a.dasawisma ? ` · ${a.dasawisma}` : ""}
-                </div>
-              )}
-            </For>
-          </Show>
-        </div>
-        <Show when={props.summary?.cycle}>
-          <div>
-            <span class="muted">Siklus berjalan:</span>{" "}
-            {props.summary.cycle.period_label} ({props.summary.cycle.status})
-          </div>
-        </Show>
-      </div>
-      <div
-        style={{
-          display: "flex",
-          gap: "8px",
-          "margin-top": "18px",
-          "flex-wrap": "wrap",
-        }}
-      >
+    <UserProfileCards user={props.user} rows={rows()}>
+      <div class="user-profile-actions">
+        <button type="button" class="btn" onClick={() => props.onLogout()}>
+          Keluar
+        </button>
         <button
           type="button"
-          class="btn btn-outline btn-sm"
-          onClick={props.onHelp}
+          class="btn btn-outline"
+          onClick={() => props.onHelp()}
         >
           Buka Panduan
         </button>
         <button
           type="button"
-          class="btn btn-outline btn-sm"
-          onClick={props.onLogout}
+          class="btn btn-outline"
+          disabled
+          title="Akun demo tidak bisa dihapus"
         >
-          Keluar
+          Hapus Akun
         </button>
       </div>
-      <div class="small muted" style={{ "margin-top": "14px" }}>
+      <p class="small muted" style={{ "margin-top": "14px" }}>
         Koneksi WhatsApp posyandu, persetujuan tugas, dan rujukan dikelola bidan
-        — halaman ini hanya untuk melihat profil dan wilayah tugasmu.
-      </div>
-    </div>
+        — wilayah tugasmu diatur oleh bidan di Pengaturan. Akun demo tidak bisa
+        dihapus.
+      </p>
+    </UserProfileCards>
   );
 }

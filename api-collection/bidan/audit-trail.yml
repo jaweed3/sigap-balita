@@ -1,0 +1,28 @@
+info:
+  name: Jejak audit terakhir
+  type: http
+  seq: 43
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/audit-trail"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  10 entri audit terakhir sebagai label UI (sebelumnya menumpang /api/summary).

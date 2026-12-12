@@ -28,6 +28,19 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
   const [schedule, setSchedule] = createSignal(
     props.initial.posyandu_schedule ?? "",
   );
+  const initialRule = props.initial.posyandu_schedule_rule;
+  const [ruleKind, setRuleKind] = createSignal(
+    initialRule ? initialRule.kind : "none",
+  );
+  const [ruleDay, setRuleDay] = createSignal(
+    String(initialRule?.kind === "day_of_month" ? initialRule.day : 10),
+  );
+  const [ruleWeekday, setRuleWeekday] = createSignal(
+    String(initialRule?.kind === "nth_weekday" ? initialRule.weekday : 6),
+  );
+  const [ruleNth, setRuleNth] = createSignal(
+    String(initialRule?.kind === "nth_weekday" ? initialRule.nth : 1),
+  );
   const [weights, setWeights] = createSignal<Record<string, string>>({
     absentCurrent: String(props.initial.weights.absentCurrent),
     absentStreak: String(props.initial.weights.absentStreak),
@@ -54,11 +67,22 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
       setLocalError("Ambang absen dan kapasitas harus bilangan bulat.");
       return;
     }
+    const rule =
+      ruleKind() === "day_of_month"
+        ? ({ kind: "day_of_month", day: Number(ruleDay()) } as const)
+        : ruleKind() === "nth_weekday"
+          ? ({
+              kind: "nth_weekday",
+              weekday: Number(ruleWeekday()),
+              nth: Number(ruleNth()),
+            } as const)
+          : null;
     void props.act(async () => {
       const next = await bidanApi.updateScanConfig({
         absent_months_trigger: t,
         weekly_visit_capacity_per_kader: c,
         posyandu_schedule: schedule().trim() || null,
+        posyandu_schedule_rule: rule,
         weights: w,
       });
       props.onSaved(next);
@@ -113,6 +137,74 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
           onInput={(e) => setSchedule(e.currentTarget.value)}
         />
       </div>
+      <div class="field">
+        <label for="scan-rule-kind">
+          Aturan jadwal untuk pengingat H-2/H-1/hari-H
+        </label>
+        <select
+          id="scan-rule-kind"
+          value={ruleKind()}
+          onChange={(e) => setRuleKind(e.currentTarget.value)}
+        >
+          <option value="none">Belum diatur</option>
+          <option value="day_of_month">Tanggal tetap tiap bulan</option>
+          <option value="nth_weekday">Minggu ke-n pada hari tertentu</option>
+        </select>
+      </div>
+      <Show when={ruleKind() === "day_of_month"}>
+        <div class="field">
+          <label for="scan-rule-day">Tanggal hari buka (1–28)</label>
+          <input
+            id="scan-rule-day"
+            type="number"
+            min="1"
+            max="28"
+            style={{ "max-width": "180px" }}
+            value={ruleDay()}
+            onInput={(e) => setRuleDay(e.currentTarget.value)}
+          />
+        </div>
+      </Show>
+      <Show when={ruleKind() === "nth_weekday"}>
+        <div
+          style={{
+            display: "grid",
+            "grid-template-columns": "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: "0 16px",
+          }}
+        >
+          <div class="field">
+            <label for="scan-rule-nth">Minggu ke-</label>
+            <select
+              id="scan-rule-nth"
+              value={ruleNth()}
+              onChange={(e) => setRuleNth(e.currentTarget.value)}
+            >
+              <option value="1">Pertama</option>
+              <option value="2">Kedua</option>
+              <option value="3">Ketiga</option>
+              <option value="4">Keempat</option>
+              <option value="5">Kelima</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="scan-rule-weekday">Hari</label>
+            <select
+              id="scan-rule-weekday"
+              value={ruleWeekday()}
+              onChange={(e) => setRuleWeekday(e.currentTarget.value)}
+            >
+              <option value="1">Senin</option>
+              <option value="2">Selasa</option>
+              <option value="3">Rabu</option>
+              <option value="4">Kamis</option>
+              <option value="5">Jumat</option>
+              <option value="6">Sabtu</option>
+              <option value="0">Minggu</option>
+            </select>
+          </div>
+        </div>
+      </Show>
       <div class="small" style={{ "font-weight": 700, "margin-bottom": "6px" }}>
         Bobot skor per alasan
       </div>

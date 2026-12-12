@@ -85,6 +85,12 @@ export function removeQueued(
 /** Bedakan gagal jaringan (boleh antre) dari penolakan server (400/403/409 — jangan antre). */
 export function isNetworkError(e: unknown): boolean {
   if (e instanceof TypeError) return true;
+  // NetworkError dari `unwrap` (api.ts) dikenali secara struktural tanpa
+  // mengimpor modul treaty ke library murni ini.
+  const rec = e as { name?: unknown; code?: unknown } | null;
+  if (rec && (rec.name === "NetworkError" || rec.code === "NETWORK_ERROR")) {
+    return true;
+  }
   const msg = e instanceof Error ? e.message : String(e ?? "");
   return /fetch|network|load failed|offline|timeout/i.test(msg);
 }

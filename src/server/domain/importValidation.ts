@@ -39,6 +39,8 @@ export interface ImportFileCounts {
   file: string;
   accepted: number;
   rejected: number;
+  /** Baris yang sudah ada di data (duplikat impor ulang) — di luar threshold. */
+  duplicates?: number;
 }
 
 export interface ImportThresholdResult {
@@ -58,12 +60,20 @@ export function evaluateImportThreshold(
 ): ImportThresholdResult {
   const totalAccepted = files.reduce((s, f) => s + f.accepted, 0);
   const totalRejected = files.reduce((s, f) => s + f.rejected, 0);
+  const totalDuplicates = files.reduce((s, f) => s + (f.duplicates ?? 0), 0);
+  // Duplikat (impor ulang file yang sama) TIDAK dihitung: data sudah ada di
+  // sistem, bukan kerusakan file. Mengunggah ulang file yang benar tidak
+  // boleh berujung "impor ditolak" — cukup dilaporkan sebagai sudah tercatat.
   const total = totalAccepted + totalRejected;
-  if (total === 0) {
+  if (total === 0 && totalDuplicates === 0) {
     return {
       blocked: true,
       reason: "Tidak ada baris data yang bisa dibaca dari ketiga file.",
     };
+  }
+  if (total === 0) {
+    // Semua baris duplikat: tidak ada yang ditambahkan, tidak ada yang salah.
+    return { blocked: false, reason: null };
   }
   const children = files.find((f) => f.file === "children.csv");
   if (children && children.accepted === 0 && children.rejected > 0) {

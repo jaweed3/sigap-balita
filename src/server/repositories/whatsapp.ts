@@ -1,4 +1,5 @@
 import { db } from "../infrastructure/db";
+import { emitRegisterDraft } from "../infrastructure/registerDraftEvents";
 
 /**
  * Dedupe pesan WA masuk berdasarkan id pesan transport (Baileys messageId).
@@ -29,6 +30,26 @@ export function tryInsertInbound(input: {
       input.createdAt,
     ) as any;
   return Number(r.changes) > 0;
+}
+
+/** Hitung pesan masuk per nomor+posyandu sejak `sinceIso` untuk intent tertentu (limit tanya bot). */
+export function countInboundIntentsSince(input: {
+  phone: string;
+  posyanduId: string;
+  sinceIso: string;
+  intents: readonly string[];
+}): number {
+  if (input.intents.length === 0) return 0;
+  const placeholders = input.intents.map(() => "?").join(", ");
+  const row = db
+    .query(
+      `SELECT COUNT(*) AS n FROM wa_inbound
+       WHERE phone = ? AND posyandu_id = ? AND created_at >= ? AND intent IN (${placeholders})`,
+    )
+    .get(input.phone, input.posyanduId, input.sinceIso, ...input.intents) as {
+    n: number;
+  } | null;
+  return Number(row?.n ?? 0);
 }
 
 export interface WaConversation {
@@ -75,6 +96,9 @@ export function setConversationDraft(
     `INSERT INTO wa_conversations (phone, posyandu_id, child_id, draft_json, updated_at) VALUES (?, ?, NULL, ?, ?)
      ON CONFLICT(phone) DO UPDATE SET posyandu_id = excluded.posyandu_id, draft_json = excluded.draft_json, updated_at = excluded.updated_at`,
   ).run(phone, posyanduId, draftJson, nowIso);
+  // Push ke modal bidan yang sedang menunggu balasan ibu (SSE); tanpa
+  // pendengar aktif ini no-op murah.
+  emitRegisterDraft(phone);
 }
 
 /** Tandai balasan terima-kasih pertama sudah dikirim ke nomor ini (sekali saja, selanjutnya senyap). */

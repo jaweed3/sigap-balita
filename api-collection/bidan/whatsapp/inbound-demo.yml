@@ -32,5 +32,5 @@ settings:
 docs: |-
   Role: BIDAN
 
-  Jembatan demo/uji tanpa socket sungguhan (jalur produksi: callback Baileys). intent: 1=VISIT_OK, 2=POSYANDU_OK, kata kunci jadwal=RESCHEDULE, tanda bahaya=DANGER_SIGN.
+  Jembatan demo/uji tanpa socket sungguhan (jalur produksi: callback Baileys). intent: 1=VISIT_OK, 2=POSYANDU_OK, kata kunci jadwal=RESCHEDULE, tanda bahaya=DANGER_SIGN. Pertanyaan terjadwal (jadwal posyandu, imunisasi, berat anak, status anak/normal?) dijawab faktual dari catatan — bot tidak menilai normal/tidak.
   transcript mensimulasikan voice note tertranskrip.

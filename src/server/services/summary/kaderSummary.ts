@@ -132,6 +132,12 @@ export interface KaderChildrenQuery {
  * Wilayah Saya (read-only): balita di RT wilayah kader ini saja.
  * Bila penugasan kader_assignments kosong, RT diambil dari tugas kader
  * (siklus terakhir + riwayat) agar kader lama tetap bisa memakai halaman ini.
+ *
+ * Catatan Fase 2C (belum dikerjakan — benchmark dulu): seperti monitor
+ * bidan, semua penimbangan/imunisasi posyandu dimuat lalu difilter RT
+ * kader di memori. Median seed ±8ms. Bila membesar, filter RT & hitungan
+ * didorong ke SQL dan penilaian hanya untuk halaman aktif (lihat
+ * childrenMonitoring.ts).
  */
 export function getKaderChildren(
   user: UserRow,
@@ -203,7 +209,9 @@ export function getKaderChildren(
       prev_measurement:
         assessed.length > 1 ? assessed[assessed.length - 2] : null,
       immunization_counts: immunizationCounts(iList),
-      immunizations: iList,
+      // Array imunisasi penuh sengaja tidak dikirim di list Wilayah Saya
+      // (dulu ±18 KB/halaman); halaman ini hanya menampilkan hitungan
+      // terlewat — rincian per vaksin ada di brief tugas.
       active_task: activeTask
         ? {
             id: activeTask.id,

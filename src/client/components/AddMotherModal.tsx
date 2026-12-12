@@ -1,48 +1,15 @@
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, onCleanup, onMount } from "solid-js";
+import type {
+  NewMotherInput,
+  WaDraftResult,
+  WaRegisterDraft,
+} from "./addMother/types";
+import ModeSwitcher from "./addMother/ModeSwitcher";
+import ModalFooter from "./addMother/ModalFooter";
+import MotherChildFields from "./addMother/MotherChildFields";
+import WhatsAppInviteSection from "./addMother/WhatsAppInviteSection";
 
-export interface NewMotherInput {
-  mother_name: string;
-  mother_phone: string;
-  child_name: string;
-  date_of_birth: string;
-  sex: "L" | "P";
-  rt_rw: string;
-  source: "manual" | "whatsapp";
-  health_history?: string | null;
-  allergies?: string | null;
-  blood_type?: string | null;
-}
-
-export interface WaRegisterDraft {
-  motherName: string | null;
-  childName: string | null;
-  dateOfBirth: string | null;
-  sex: "L" | "P" | null;
-  rtRw: string | null;
-  ageText: string | null;
-}
-
-export interface WaDraftResult {
-  status: string;
-  draft: WaRegisterDraft | null;
-}
-
-/** Umur otomatis dari tanggal lahir (dihitung sistem, tidak diisi bidan). */
-function ageFromDob(dob: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob);
-  if (!m) return null;
-  const by = Number(m[1]),
-    bm = Number(m[2]),
-    bd = Number(m[3]);
-  const now = new Date();
-  let months = (now.getFullYear() - by) * 12 + (now.getMonth() + 1 - bm);
-  if (now.getDate() < bd) months--;
-  if (months < 0) return null;
-  const y = Math.floor(months / 12);
-  const mo = months % 12;
-  if (y > 0) return `${y} tahun ${mo} bulan`;
-  return mo === 0 ? "baru lahir (kurang dari 1 bulan)" : `${mo} bulan`;
-}
+export type { NewMotherInput, WaDraftResult, WaRegisterDraft };
 
 /**
  * Form Tambah Data Ibu & Balita — dua cara pengisian:
@@ -98,6 +65,7 @@ export default function AddMotherModal(props: {
             : ""),
       );
       stopPolling();
+      stopDraftStream();
       return true;
     }
     if (res.status === "confirm") {
@@ -119,6 +87,28 @@ export default function AddMotherModal(props: {
     }, 4000);
   }
 
+  // Push SSE status draf: transisi invited→confirm→submitted tiba seketika
+  // (polling di atas tetap jadi cadangan bila stream putus).
+  let draftSource: EventSource | undefined;
+  function stopDraftStream() {
+    draftSource?.close();
+    draftSource = undefined;
+  }
+  function startDraftStream(forPhone: string) {
+    stopDraftStream();
+    if (forPhone.replace(/\D/g, "").length < 10) return;
+    try {
+      draftSource = new EventSource(
+        `/api/children/register-draft/stream?phone=${encodeURIComponent(forPhone)}`,
+      );
+      draftSource.addEventListener("draft", () => {
+        void fetchAndApplyWaDraft(forPhone);
+      });
+    } catch {
+      // EventSource tidak tersedia — polling tetap berjalan.
+    }
+  }
+
   async function sendInvite() {
     const p = phone().trim();
     if (!p) {
@@ -134,6 +124,7 @@ export default function AddMotherModal(props: {
       "Undangan terkirim ke WhatsApp ibu. Menunggu balasan ibu… kolom di bawah akan terisi otomatis setelah ibu mengonfirmasi datanya ke bot.",
     );
     startPolling(p);
+    startDraftStream(p);
   }
 
   async function checkWaDraft() {
@@ -146,6 +137,7 @@ export default function AddMotherModal(props: {
     setFetchingWa(true);
     const filled = await fetchAndApplyWaDraft(p);
     setFetchingWa(false);
+    if (!filled) startDraftStream(p);
     if (!filled && !waMessage())
       setWaMessage(
         "Belum ada data dari WhatsApp untuk nomor ini. Kirim undangannya dulu, lalu tunggu balasan ibu.",
@@ -155,7 +147,10 @@ export default function AddMotherModal(props: {
   function switchMode(next: "manual" | "whatsapp") {
     setMode(next);
     setError("");
-    if (next === "manual") stopPolling();
+    if (next === "manual") {
+      stopPolling();
+      stopDraftStream();
+    }
   }
 
   async function submit() {
@@ -175,6 +170,7 @@ export default function AddMotherModal(props: {
     setError("");
     setSubmitting(true);
     stopPolling();
+    stopDraftStream();
     const ok = await props.onCreate({
       mother_name: motherName().trim(),
       mother_phone: phone().trim(),
@@ -201,7 +197,10 @@ export default function AddMotherModal(props: {
     window.addEventListener("keydown", onKey);
     onCleanup(() => window.removeEventListener("keydown", onKey));
   });
-  onCleanup(stopPolling);
+  onCleanup(() => {
+    stopPolling();
+    stopDraftStream();
+  });
 
   const busy = () =>
     props.busyRef || submitting() || sendingWa() || fetchingWa();
@@ -227,209 +226,46 @@ export default function AddMotherModal(props: {
           note), lalu kolom di bawah terisi otomatis untuk Ibu periksa.
         </p>
 
-        <div class="filter-row" role="tablist" aria-label="Cara pengisian">
-          <button
-            type="button"
-            class={`pill-btn ${mode() === "manual" ? "active" : ""}`}
-            onClick={() => switchMode("manual")}
-          >
-            Isi manual di sini
-          </button>
-          <button
-            type="button"
-            class={`pill-btn ${mode() === "whatsapp" ? "active" : ""}`}
-            onClick={() => switchMode("whatsapp")}
-          >
-            Via WhatsApp ibu
-          </button>
-        </div>
+        <ModeSwitcher mode={mode()} onSwitch={switchMode} />
 
-        <div class="field">
-          <label for="add-phone">Nomor WhatsApp ibu</label>
-          <input
-            id="add-phone"
-            class="add-input"
-            type="tel"
-            inputmode="tel"
-            placeholder="08xxxxxxxxxx"
-            value={phone()}
-            onInput={(e) => setPhone(e.currentTarget.value)}
-          />
-        </div>
+        <WhatsAppInviteSection
+          mode={mode()}
+          phone={phone()}
+          onPhoneInput={setPhone}
+          busy={busy()}
+          sendingWa={sendingWa()}
+          fetchingWa={fetchingWa()}
+          waMessage={waMessage()}
+          onSendInvite={() => void sendInvite()}
+          onCheckWaDraft={() => void checkWaDraft()}
+        />
 
-        <Show when={mode() === "whatsapp"}>
-          <div class="monitor-box" style={{ "margin-bottom": "14px" }}>
-            <div class="small muted" style={{ "margin-bottom": "8px" }}>
-              Cukup nomornya saja — undangan dikirim ke nomor ini. Ibu membalas
-              dengan nama ibu, nama anak, tanggal lahir, jenis kelamin, dan
-              RT/RW (teks atau voice note). Bot akan membacakan ulang datanya
-              untuk diklarifikasi sebelum masuk ke sini.
-            </div>
-            <div class="postpone-row">
-              <button
-                type="button"
-                class="btn btn-sm"
-                disabled={busy() || !phone().trim()}
-                onClick={() => void sendInvite()}
-              >
-                {sendingWa() ? "Mengirim…" : "Kirim undangan via WhatsApp"}
-              </button>
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                disabled={busy() || !phone().trim()}
-                onClick={() => void checkWaDraft()}
-              >
-                {fetchingWa() ? "Memeriksa…" : "Cek balasan WhatsApp"}
-              </button>
-            </div>
-            <Show when={waMessage()}>
-              <div
-                class="small"
-                style={{ "margin-top": "8px", "font-weight": 600 }}
-              >
-                {waMessage()}
-              </div>
-            </Show>
-          </div>
-        </Show>
+        <MotherChildFields
+          motherName={motherName()}
+          onMotherNameInput={setMotherName}
+          childName={childName()}
+          onChildNameInput={setChildName}
+          dob={dob()}
+          onDobInput={setDob}
+          sex={sex()}
+          onSexInput={setSex}
+          rtRw={rtRw()}
+          onRtRwInput={setRtRw}
+          healthHistory={healthHistory()}
+          onHealthHistoryInput={setHealthHistory}
+          allergies={allergies()}
+          onAllergiesInput={setAllergies}
+          bloodType={bloodType()}
+          onBloodTypeInput={setBloodType}
+        />
 
-        <div class="add-form-grid">
-          <div class="field">
-            <label for="add-mother">Nama ibu</label>
-            <input
-              id="add-mother"
-              class="add-input"
-              type="text"
-              placeholder="Nama ibu kandung"
-              value={motherName()}
-              onInput={(e) => setMotherName(e.currentTarget.value)}
-            />
-          </div>
-          <div class="field">
-            <label for="add-child">Nama anak</label>
-            <input
-              id="add-child"
-              class="add-input"
-              type="text"
-              placeholder="Nama balita"
-              value={childName()}
-              onInput={(e) => setChildName(e.currentTarget.value)}
-            />
-          </div>
-          <div class="field">
-            <label for="add-dob">Tanggal lahir anak</label>
-            <input
-              id="add-dob"
-              class="add-input"
-              type="date"
-              value={dob()}
-              onInput={(e) => setDob(e.currentTarget.value)}
-            />
-            <Show when={ageFromDob(dob())}>
-              <div class="small muted" style={{ "margin-top": "4px" }}>
-                Umur otomatis: <b>{ageFromDob(dob())}</b>
-              </div>
-            </Show>
-          </div>
-          <div class="field">
-            <label for="add-sex">Jenis kelamin anak</label>
-            <select
-              id="add-sex"
-              class="add-input"
-              value={sex()}
-              onChange={(e) => setSex(e.currentTarget.value as "L" | "P" | "")}
-            >
-              <option value="">Pilih…</option>
-              <option value="L">Laki-laki</option>
-              <option value="P">Perempuan</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="add-rt">RT/RW</label>
-            <input
-              id="add-rt"
-              class="add-input"
-              type="text"
-              placeholder="RT 01/RW 05"
-              value={rtRw()}
-              onInput={(e) => setRtRw(e.currentTarget.value)}
-            />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="add-health">
-            Riwayat penyakit (opsional — isi hanya bila memang tercatat)
-          </label>
-          <input
-            id="add-health"
-            class="add-input"
-            type="text"
-            placeholder="Contoh: pernah sesak, dirawat karena diare"
-            value={healthHistory()}
-            onInput={(e) => setHealthHistory(e.currentTarget.value)}
-          />
-        </div>
-        <div class="add-form-grid">
-          <div class="field">
-            <label for="add-allergies">Alergi (opsional)</label>
-            <input
-              id="add-allergies"
-              class="add-input"
-              type="text"
-              placeholder="Contoh: alergi susu sapi"
-              value={allergies()}
-              onInput={(e) => setAllergies(e.currentTarget.value)}
-            />
-          </div>
-          <div class="field">
-            <label for="add-blood">Golongan darah (opsional)</label>
-            <select
-              id="add-blood"
-              class="add-input"
-              value={bloodType()}
-              onChange={(e) => setBloodType(e.currentTarget.value)}
-            >
-              <option value="">Belum diketahui</option>
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="AB">AB</option>
-              <option value="O">O</option>
-            </select>
-          </div>
-        </div>
-
-        <Show when={error()}>
-          <div class="alert alert-err" style={{ "margin-top": "4px" }}>
-            <span>{error()}</span>
-          </div>
-        </Show>
-
-        <div
-          style={{
-            display: "flex",
-            "justify-content": "flex-end",
-            gap: "8px",
-            "margin-top": "6px",
-          }}
-        >
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            onClick={() => props.onClose()}
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm"
-            disabled={busy()}
-            onClick={() => void submit()}
-          >
-            {submitting() ? "Menyimpan…" : "Simpan Data Ibu & Balita"}
-          </button>
-        </div>
+        <ModalFooter
+          error={error()}
+          busy={busy()}
+          submitting={submitting()}
+          onClose={props.onClose}
+          onSubmit={() => void submit()}
+        />
       </div>
     </div>
   );

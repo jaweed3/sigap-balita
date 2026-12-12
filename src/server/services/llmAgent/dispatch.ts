@@ -1,0 +1,176 @@
+import type { ScanFlag } from "../../../shared/types";
+import type { ScanSummary, ToolStepRecord } from "../agentService/scanRun";
+import {
+  AGENT_TOOLS,
+  type AgentToolDataset,
+} from "../../domain/agentTools/definitions";
+import {
+  computeSkdnTool,
+  getRegisterOverview,
+} from "../../domain/agentTools/register";
+import { scanAll, scanView } from "../../domain/agentTools/scanning";
+import { getChildHistory } from "../../domain/agentTools/childHistory";
+import {
+  getCoverageByRt,
+  getKaderWorkload,
+} from "../../domain/agentTools/coverage";
+import { draftHouseholdBrief } from "../../domain/agentTools/brief";
+import { numArg } from "./narrative";
+
+export interface ToolDispatchContext {
+  dataset: AgentToolDataset;
+  period: string;
+  steps: ToolStepRecord[];
+}
+
+export interface ToolDispatchOutcome {
+  result: unknown;
+  summary?: ScanSummary;
+  flags?: ScanFlag[];
+}
+
+/**
+ * Eksekusi satu tool call dan catat langkahnya. Hasil kanonis tool inti
+ * (SKDN/scan) ikut dikembalikan supaya loop yang menyimpannya; error
+ * eksekusi dilempar ke caller untuk diteruskan balik ke model.
+ */
+export function executeAgentTool(
+  name: string,
+  rawName: string,
+  args: Record<string, unknown>,
+  ctx: ToolDispatchContext,
+): ToolDispatchOutcome {
+  const { dataset: ds, period, steps } = ctx;
+  let result: unknown;
+  let summary: ScanSummary | undefined;
+  let flags: ScanFlag[] | undefined;
+
+  switch (name) {
+    case "get_register_overview": {
+      const overview = getRegisterOverview(ds, period);
+      result = overview;
+      steps.push({
+        name,
+        input: { period },
+        output: {
+          children: overview.children_active,
+          measurements: overview.measurements_total,
+          immunizations: overview.immunizations_total,
+          periods_available: overview.periods_available.length,
+        },
+      });
+      break;
+    }
+    case "compute_skdn": {
+      summary = computeSkdnTool(ds, period);
+      result = summary;
+      steps.push({
+        name: "compute_skdn",
+        input: { period },
+        output: {
+          period,
+          S: summary.S,
+          K: summary.K,
+          D: summary.D,
+          N: summary.N,
+        },
+      });
+      break;
+    }
+    case "scan_missing_services": {
+      flags = scanAll(ds, period); // kanonis: scan penuh, tak peduli saringan model
+      const view = scanView(flags, {
+        minPriority: numArg(args.min_priority),
+        limit: numArg(args.limit),
+      });
+      result = {
+        period,
+        total_flagged: flags.length,
+        shown: view.map((f) => ({
+          child_alias:
+            ds.children.find((c) => c.id === f.child_id)?.child_alias ??
+            f.child_alias,
+          codes: f.codes,
+          reasons: f.reasons,
+          priority_score: f.priority_score,
+          needs_midwife_review: f.needs_midwife_review,
+        })),
+      };
+      steps.push({
+        name,
+        input: {
+          period,
+          min_priority: numArg(args.min_priority),
+          limit: numArg(args.limit),
+        },
+        output: { flags: flags.length, shown: view.length },
+      });
+      break;
+    }
+    case "get_child_history": {
+      const ref = typeof args.child_alias === "string" ? args.child_alias : "";
+      const history = getChildHistory(ds, ref, period);
+      result = history;
+      steps.push({
+        name,
+        input: { child_alias: history.child_alias, period },
+        output: {
+          child_alias: history.child_alias,
+          rt_rw: history.rt_rw,
+          measurements: history.measurements_total,
+          missed_immunizations: history.immunizations.missed.length,
+          priority_score: history.scan?.priority_score ?? 0,
+        },
+      });
+      break;
+    }
+    case "get_coverage_by_rt": {
+      const rows = getCoverageByRt(ds, period);
+      result = rows;
+      steps.push({
+        name,
+        input: { period },
+        output: {
+          rt_count: rows.length,
+          flagged_total: rows.reduce((s, r) => s + r.flagged_children, 0),
+        },
+      });
+      break;
+    }
+    case "get_kader_workload": {
+      const rows = getKaderWorkload(ds);
+      result = rows;
+      steps.push({
+        name,
+        input: {},
+        output: {
+          kaders: rows.length,
+          assignments: rows.reduce((s, r) => s + r.rt_rw_list.length, 0),
+        },
+      });
+      break;
+    }
+    case "draft_household_brief": {
+      const ref = typeof args.child_alias === "string" ? args.child_alias : "";
+      const brief = draftHouseholdBrief(ds, ref, period);
+      result = brief;
+      steps.push({
+        name,
+        input: { child_alias: brief.child_alias, period },
+        output: {
+          child_alias: brief.child_alias,
+          rt_rw: brief.rt_rw,
+          reasons: brief.reasons.length,
+          priority_score: brief.priority_score,
+        },
+      });
+      break;
+    }
+    default:
+      result = {
+        error: `Tool tidak dikenal: ${rawName}. Tool yang tersedia: ${AGENT_TOOLS.map((t: any) => t.function.name).join(", ")}`,
+      };
+  }
+
+  return { result, summary, flags };
+}

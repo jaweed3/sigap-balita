@@ -35,9 +35,9 @@ describe("topPriorityIds", () => {
 });
 
 describe("pageTitleFor", () => {
-  test("tab kunjungan memakai periode siklus aktif, fallback generik", () => {
-    expect(pageTitleFor("visits", "Desember 2026")).toBe("Desember 2026");
-    expect(pageTitleFor("visits")).toBe("Perlu Kunjungan");
+  test("tab kunjungan berjudul Data Anak Perlu Kunjungan (periode tampil terpisah di header)", () => {
+    expect(pageTitleFor("visits", "2026-11")).toBe("Data Anak Perlu Kunjungan");
+    expect(pageTitleFor("visits")).toBe("Data Anak Perlu Kunjungan");
   });
 
   test("tab lain tidak terpengaruh periode", () => {

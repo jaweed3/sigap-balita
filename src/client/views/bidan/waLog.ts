@@ -120,6 +120,7 @@ export function countWaAttention(messages: WaLogMessage[]): number {
 const TEMPLATE_LABELS: Record<string, string> = {
   TASK_ASSIGNED: "Tugas ke kader",
   REMINDER_PARENT: "Pengingat kunjungan ke ibu",
+  PRE_REMINDER_PARENT: "Pengingat hari posyandu ke ibu",
   FOLLOWUP_PARENT: "Tindak lanjut ke ibu",
   REGISTER_INVITE: "Undangan pendaftaran",
 };

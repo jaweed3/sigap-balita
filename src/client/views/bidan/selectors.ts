@@ -63,8 +63,8 @@ export function topPriorityIds(list: any[], count = 3): Set<string> {
   );
 }
 
-/** Judul header per tab dashboard. Tab kunjungan memakai label periode siklus aktif. */
-export function pageTitleFor(page: PageTab, cyclePeriod?: string): string {
+/** Judul header per tab dashboard. Tab kunjungan: label tetap + periode siklus aktif sebagai konteks bulan. */
+export function pageTitleFor(page: PageTab, _cyclePeriod?: string): string {
   if (page === "ibu") return "Data Ibu & Balita";
   if (page === "vaksin") return "Vaksinasi";
   if (page === "referrals") return "Rujukan";
@@ -74,5 +74,5 @@ export function pageTitleFor(page: PageTab, cyclePeriod?: string): string {
   if (page === "agent") return "Pindaian Agen";
   if (page === "settings") return "Pengaturan";
   if (page === "panduan") return "Panduan";
-  return cyclePeriod ?? "Perlu Kunjungan";
+  return "Data Anak Perlu Kunjungan";
 }

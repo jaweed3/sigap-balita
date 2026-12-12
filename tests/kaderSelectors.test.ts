@@ -73,6 +73,26 @@ describe("filterKaderTasks", () => {
     ).toEqual(["1"]);
     expect(filterKaderTasks(tasks, {}).length).toBe(4);
   });
+
+  test("filter overdue hanya tugas lewat janji / terbuka >=7 hari", () => {
+    const timed = [
+      { ...tasks[0], assigned_at: "2026-12-01T08:00:00Z" },
+      {
+        ...tasks[1],
+        promised_date: "2026-12-20",
+        assigned_at: "2026-12-11T08:00:00Z",
+      },
+      { ...tasks[2], assigned_at: "2026-11-01T08:00:00Z" },
+    ];
+    expect(
+      filterKaderTasks(timed, {
+        status: "overdue",
+        todayIso: "2026-12-12",
+      }).map((t) => t.id),
+    ).toEqual(["1"]);
+    expect(kaderStatusMatches(timed[0], "overdue", "2026-12-12")).toBe(true);
+    expect(kaderStatusMatches("ASSIGNED", "overdue", "2026-12-12")).toBe(false);
+  });
 });
 
 describe("groupTasksByRt / uniqueRtList", () => {

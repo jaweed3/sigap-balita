@@ -8,6 +8,8 @@ import LoadingOverlay from "./components/LoadingOverlay";
 import ErrorPage from "./components/ErrorPage";
 import EarlyAccessModal from "./components/EarlyAccessModal";
 import MaintenancePage from "./components/MaintenancePage";
+import CreditPage from "./components/CreditPage";
+import AgentMode from "./components/AgentMode";
 import mascotHello from "./assets/mascot-hello.webp";
 import mascotAngry from "./assets/mascot-angry.webp";
 
@@ -15,6 +17,12 @@ export default function App() {
   const initialMaintenance =
     import.meta.env.VITE_MAINTENANCE === "true" ||
     new URLSearchParams(window.location.search).get("maintenance") === "1";
+
+  // Halaman publik tanpa login (seperti maintenance): diputuskan dari
+  // pathname sebelum pemeriksaan sesi, server sudah fallback SPA ke /.
+  const initialCredit =
+    window.location.pathname.replace(/\/+$/, "") === "/kredit";
+  if (initialCredit) return <CreditPage />;
 
   const [maintenanceMode, setMaintenanceMode] =
     createSignal(initialMaintenance);
@@ -253,6 +261,9 @@ export default function App() {
                   ) : (
                     <KaderView user={u()} onLogout={logout} />
                   )}
+                  {/* Mode Agen (dashboard agen kosong) — tombol circle
+                      pojok kanan bawah, untuk kedua peran. */}
+                  <AgentMode userName={u().display_name} role={u().role} />
                 </ErrorBoundary>
               )}
             </Show>

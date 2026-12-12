@@ -25,9 +25,9 @@ export default function ImportPage(props: {
           }}
         >
           <li>
-            Unggah satu file register lengkap (template Format 2) — atau tiga
-            file ekspor terpisah bila data didapat dari sistem — untuk satu
-            periode.
+            Tarik &amp; letakkan file CSV/XLSX ke kotak unggah — satu file
+            register lengkap (template Format 2), atau tiga file ekspor
+            sekaligus; sistem mengenali isinya dan membaca periodenya sendiri.
           </li>
           <li>
             Sistem memeriksa setiap baris, lalu Bidan diarahkan ke halaman{" "}

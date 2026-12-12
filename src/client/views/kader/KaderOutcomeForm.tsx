@@ -1,16 +1,30 @@
 import { For, Show } from "solid-js";
-import { OUTCOME_LABELS, type OutcomeCode } from "../../../shared/types";
-import { outcomeRequiresNotes } from "../../../shared/kaderSummary";
+import {
+  ABSENCE_REASON_CODES,
+  ABSENCE_REASON_LABELS,
+  OUTCOME_LABELS,
+  type AbsenceReasonCode,
+  type OutcomeCode,
+} from "../../../shared/types";
+import {
+  outcomeAsksAbsenceReason,
+  outcomeAsksPromisedDate,
+  outcomeRequiresNotes,
+} from "../../../shared/kaderSummary";
 import { MET_OUTCOMES, OTHER_OUTCOMES } from "./outcomes";
 
 interface KaderOutcomeFormProps {
   busy: boolean;
   outcome: OutcomeCode;
   notes: string;
+  absenceReason?: AbsenceReasonCode | "";
+  promisedDate?: string;
   /** Langkah konfirmasi kedua khusus tanda bahaya (true setelah kader menekan konfirmasi pertama). */
   dangerConfirmed?: boolean;
   onOutcomeChange: (code: OutcomeCode) => void;
   onNotesChange: (notes: string) => void;
+  onAbsenceReasonChange?: (code: AbsenceReasonCode | "") => void;
+  onPromisedDateChange?: (date: string) => void;
   onSave: () => void;
 }
 
@@ -76,6 +90,52 @@ export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
         outcome={props.outcome}
         onOutcomeChange={props.onOutcomeChange}
       />
+
+      <Show when={outcomeAsksAbsenceReason(props.outcome)}>
+        <div class="field" style={{ "margin-top": "14px" }}>
+          <label for="outcome-absence-reason">
+            Alasan ibu tidak datang bulan ini
+          </label>
+          <select
+            id="outcome-absence-reason"
+            value={props.absenceReason ?? ""}
+            onChange={(e) =>
+              props.onAbsenceReasonChange?.(
+                e.currentTarget.value as AbsenceReasonCode | "",
+              )
+            }
+          >
+            <option value="">Pilih alasan… (boleh dilewati)</option>
+            <For each={ABSENCE_REASON_CODES}>
+              {(code) => (
+                <option value={code}>{ABSENCE_REASON_LABELS[code]}</option>
+              )}
+            </For>
+          </select>
+          <div class="small muted">
+            Dicatat agregat untuk bidan memperbaiki layanan — bukan menyalahkan
+            ibu.
+          </div>
+        </div>
+      </Show>
+
+      <Show when={outcomeAsksPromisedDate(props.outcome)}>
+        <div class="field" style={{ "margin-top": "10px" }}>
+          <label for="outcome-promised-date">
+            Tanggal janji (datang / kunjungan ulang)
+          </label>
+          <input
+            id="outcome-promised-date"
+            type="date"
+            value={props.promisedDate ?? ""}
+            min={new Date().toISOString().slice(0, 10)}
+            onInput={(e) => props.onPromisedDateChange?.(e.currentTarget.value)}
+          />
+          <div class="small muted">
+            Isi bila ibu sudah menyepakati tanggalnya.
+          </div>
+        </div>
+      </Show>
 
       <div class="field" style={{ "margin-top": "14px" }}>
         <textarea

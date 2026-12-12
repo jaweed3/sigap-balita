@@ -61,10 +61,10 @@ dismiss_onboarding() { # $1 jumlah langkah ArrowRight (bidan 6, kader 7)
   local i snap=""
   for i in $(seq 1 20); do
     snap="$(agent-browser snapshot -i 2>/dev/null)"
-    case "$snap" in *"aku Wati"*) break ;; esac
+    case "$snap" in *"aku Melati"*) break ;; esac
     sleep 0.3
   done
-  case "$snap" in *"aku Wati"*)
+  case "$snap" in *"aku Melati"*)
     for _ in $(seq 1 "$1"); do ab press ArrowRight; done ;;
   esac
 }
@@ -88,9 +88,9 @@ shot "01-login-failed.png"
 
 echo "== J-02 bidan approve + dispatch =="
 click_text "Bidan"
-expect_text "login bidan (chip demo)" "aku Wati"
+expect_text "login bidan (chip demo)" "aku Melati"
 dismiss_onboarding 6
-expect_text "dashboard bidan" "Perlu Kunjungan"
+expect_text "dashboard bidan" "Data Anak Perlu Kunjungan"
 click_text "Setujui"
 expect_text "tombol dispatch muncul" "Kirim 1 tugas ke kader"
 click_text "Kirim 1 tugas ke kader"

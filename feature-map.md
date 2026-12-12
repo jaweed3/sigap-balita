@@ -46,7 +46,7 @@ agent-browser open http://localhost:4173
 agent-browser snapshot -i                 # teks interaktif + ref
 agent-browser find text "Coba Dulu" click # klik berdasar teks eksposur a11y
 agent-browser fill @e40 bidan             # atau: find label "Username" fill ...
-agent-browser wait --text "Perlu Kunjungan"
+agent-browser wait --text "Data Anak Perlu Kunjungan"
 agent-browser screenshot /tmp/bukti.png   # bukti visual tiap tahap penting
 agent-browser close                       # selalu di akhir
 ```
@@ -81,13 +81,13 @@ bawah ini terhadap server disposable dengan screenshot ke
 
 ### 2.2 Bidan — dashboard ko-pilot
 
-Halaman: **Perlu Kunjungan · Data Ibu & Balita · Vaksinasi · Rujukan ·
+Halaman: **Data Anak Perlu Kunjungan · Data Ibu & Balita · Vaksinasi · Rujukan ·
 Evaluasi & WA · Impor Data · Pindaian Agen · Pengaturan** (`src/client/views/bidan/`),
 plus section khusus **Panduan** (`src/client/views/panduan/`, `#/panduan`).
 
 | Fitur | Endpoint kunci | Invariant |
 | --- | --- | --- |
-| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (1 file register lebar Format 2 **atau** 3 CSV tidy) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); impor ulang periode sama tidak menggandakan data; halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
+| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (1 file register lebar Format 2 **atau** 3 CSV tidy) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); snapshot penuh boleh diimpor ulang sebagai **upsert-with-diff** — identik `UNCHANGED`, berubah `UPDATED` (koreksi profil/BB/status imunisasi), duplikat di file yang sama tetap ditolak; field opsional kosong tidak menghapus nilai lama (mis. nomor WA); halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
 | Validasi Impor (`#/import-validation/<id>`) | `GET /api/imports/:id/rows`, `POST /api/imports/:id/confirm` | Verdict per baris (Diterima/Ditolak + alasan) tersimpan di `import_rows` untuk SEMUA baris; threshold tolak utuh: total ditolak >10%, atau satu file >20%, atau 0 anak diterima → konfirmasi 409 dan tidak ada satu pun baris masuk data; baris ditolak tidak pernah masuk tabel anak/timbang/imunisasi |
 | Pindaian agen (ringkasan paling atas) | `POST /api/agent/run` | `agent/run` 409 bila impor terbaru belum dikonfirmasi bidan; hasil scan selalu `PENDING_MIDWIFE_APPROVAL`; nama tool teknis hanya tampil di balik “Detail teknis” |
 | Antrean kunjungan | `POST /api/tasks/:id/approve` (APPROVE/POSTPONE+reason) | Tidak ada dispatch tanpa persetujuan bidan per anak |
@@ -95,11 +95,12 @@ plus section khusus **Panduan** (`src/client/views/panduan/`, `#/panduan`).
 | Monitoring ibu/balita | `GET /api/children` | Penilaian dihitung server; BGM = penanda sumber, verifikasi bidan |
 | Vaksinasi | `GET /api/vaccinations`, `POST …/immunizations/:id/status` | Update status hanya bidan |
 | Rujukan 4 langkah | decide → send → resolve (`/api/referrals…`) | Transisi di luar urutan: 409; tujuan selalu puskesmas binaan |
-| Evaluasi & WA | `GET /api/evaluation`, followup, whatsapp status/connect/disconnect | Pesan keluar hanya teks yang sudah diperiksa bidan; mode simulasi dilaporkan apa adanya |
+| Evaluasi & WA | `GET /api/evaluation`, followup, whatsapp status/connect/disconnect | Pesan keluar hanya teks yang sudah diperiksa bidan; mode simulasi dilaporkan apa adanya. Evaluasi juga mengembalikan `absence_reasons` (agregat alasan absen), `aged_tasks` (tugas aktif lewat `promised_date` atau terbuka ≥7 hari, maks. 20), dan `realization` (outcome `COMPLETED` siklus sebelumnya diverifikasi dari impor siklus berjalan: penimbangan periode berjalan / imunisasi GIVEN setelah outcome) |
 | Ekspor hasil kunjungan | `GET /api/cycles/:id/export.csv` | Alias anak saja (tanpa NIK/nomor telepon); isi deterministik per siklus (idempoten); siklus kosong = header saja; hanya BIDAN |
 | Register WA | invite, draft, decide, tambah anak | Bot tidak membuat record; bidan yang menyimpan; perubahan WA menunggu keputusan |
 | Pindaian agen (jejak langkah) | `GET /api/summary` (agentRun, toolCalls, agent_brief) | Tool LLM read-only; nama anak/NIK tidak dikirim ke model |
 | Pengaturan | `GET /api/settings`, `PUT /api/settings/scan-config`, `PUT /api/settings/message-template`, `PUT /api/kader-assignments/:id`, koneksi WA, demo reset | Ambang/bobot divalidasi server (400 di luar rentang) dan berlaku pada run agen berikutnya; template wajib `{mother}`+`{kader}`; penugasan RT dipakai penugasan tugas run berikutnya; reset demo destruktif — hanya untuk data sintetis |
+| Pengingat pra-hari-H | `POST /api/pre-reminders` (bidan: tanggal + offset 0/1/2) + scheduler harian `sendDuePreReminders` | Aturan jadwal terstruktur (`posyandu_schedule_rule`: tanggal tetap 1–28 atau minggu ke-n hari tertentu) di scan-config; template `PRE_REMINDER_PARENT` disetujui bidan. Idempoten per anak+tanggal+offset; anak tanpa nomor WA dilewati & dihitung; hanya balita aktif usia <60 bulan pada tanggal itu |
 
 ### 2.3 Kader — kunjungan lapangan
 
@@ -110,7 +111,7 @@ Halaman: **Hari Ini · Wilayah Saya · Riwayat · Pengaturan** (`src/client/view
 | Hari Ini (ringkasan + daftar) | `GET /api/kader/summary`, `GET /api/tasks/mine` | Ter-scope `assigned_kader_id` + posyandu; hanya siklus terakhir (latest) |
 | Brief tugas | `GET /api/kader/tasks/:id/brief` | Tugas orang lain: 403; riwayat BB/imunisasi = data sumber, bukan penilaian baru |
 | Mulai kunjungan | `POST /api/tasks/:id/start` | Hanya dari ASSIGNED/RESCHEDULED; lain: 409 |
-| Catat hasil | `POST /api/tasks/:id/outcome` | DANGER_SIGN→ESCALATED (+rujukan), HOUSE_EMPTY/CHILD_SICK/REFUSED→RESCHEDULED, lain→COMPLETED; `notes` wajib untuk DANGER_SIGN/REFUSED/MOVED/CHILD_SICK; `client_mutation_id` stabil saat retry (anti-dobel) |
+| Catat hasil | `POST /api/tasks/:id/outcome` | DANGER_SIGN→ESCALATED (+rujukan), HOUSE_EMPTY/CHILD_SICK/REFUSED→RESCHEDULED, lain→COMPLETED; `notes` wajib untuk DANGER_SIGN/REFUSED/MOVED/CHILD_SICK; `client_mutation_id` stabil saat retry (anti-dobel). Opsional: `absence_reason` (WORK/DISTANCE_NO_ESCORT/CHILD_SICK_OR_SLEEP/FORGOT_SCHEDULE/THOUGHT_COMPLETE/SERVICE_EXPERIENCE/OTHER — hanya outcome ditemui/jadwal-ulang) dan `promised_date` (tanggal nyata hari ini s.d. +90 hari; server menolak 400 di luar itu), ikut antrean offline |
 | Kunjungan ulang | start pada RESCHEDULED | Outcome kedua tercatat sebagai upaya baru; yang pertama tetap di riwayat tugas |
 | WA ke ibu (template) | `POST /api/kader/tasks/:id/parent-message` | Teks selalu dari server/template; tidak ada teks bebas dari kader; `delivered` vs `queued` jujur |
 | Offline queue | localStorage (client) | Mutasi gagal jaringan antre & terkirim ulang tepat sekali (mutation id); penolakan server tidak diantrekan |

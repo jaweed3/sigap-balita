@@ -7,6 +7,8 @@ interface MessageTemplateFormProps {
   act: ActFn;
   busy: boolean;
   onSaved: (next: BidanSettings) => void;
+  code?: string;
+  title?: string;
 }
 
 // Template baku sudah berawalan "Bu {mother}" — contoh cukup nama depannya.
@@ -16,7 +18,9 @@ const SAMPLE_KADER = "Kader Sari";
 function renderPreview(template: string): string {
   return template
     .replaceAll("{mother}", SAMPLE_MOTHER)
-    .replaceAll("{kader}", SAMPLE_KADER);
+    .replaceAll("{kader}", SAMPLE_KADER)
+    .replaceAll("{child}", "Adit")
+    .replaceAll("{date}", "Sabtu, 14 Desember 2026");
 }
 
 /** Editor template pengingat ibu yang disetujui bidan (dipakai dispatch & pengingat kader). */
@@ -34,19 +38,20 @@ export default function MessageTemplateForm(props: MessageTemplateFormProps) {
       return;
     }
     void props.act(async () => {
-      const next = await bidanApi.updateMessageTemplate(t.trim());
+      const next = await bidanApi.updateMessageTemplate(t.trim(), props.code);
       props.onSaved(next);
       return next;
     }, "Template pengingat disimpan — pesan berikutnya memakai teks baru.");
   }
 
+  const inputId = `reminder-template-${props.code ?? "REMINDER_PARENT"}`;
   return (
     <div class="panel">
-      <h2>Template pengingat orang tua</h2>
+      <h2>{props.title ?? "Template pengingat orang tua"}</h2>
       <div class="field">
-        <label for="reminder-template">Isi pesan</label>
+        <label for={inputId}>Isi pesan</label>
         <textarea
-          id="reminder-template"
+          id={inputId}
           rows={5}
           value={text()}
           onInput={(e) => setText(e.currentTarget.value)}

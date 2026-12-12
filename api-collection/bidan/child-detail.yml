@@ -1,0 +1,29 @@
+info:
+  name: Detail balita (modal)
+  type: http
+  seq: 41
+  tags:
+    - bidan
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/children/{{childId}}/detail"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Role: BIDAN
+
+  Satu balita lengkap: profil, riwayat penimbangan terassess, imunisasi, tugas & rujukan aktif, register WA tertunda.
+  childId asing bagi posyandu pemakai dijawab 404.

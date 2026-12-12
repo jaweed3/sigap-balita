@@ -26,6 +26,7 @@ interface VisitDetailModalProps {
   onClose: () => void;
   onStartPostpone: (taskId: string) => void;
   onReasonChange: (reason: string) => void;
+  onApproveRequest: (task: any) => void;
 }
 
 /** Popup detail kunjungan ibu: alasan flag, penundaan, dan persetujuan bidan. */
@@ -61,6 +62,10 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
             </div>
             <h2 style={{ margin: 0 }}>{childDisplayName(t())}</h2>
             <div class="small muted">Usia {ageLabel(t().date_of_birth)}</div>
+            <div class="small muted">
+              Ditugaskan ke:{" "}
+              <b>{t().kader_label ?? "Kader wilayah belum ditetapkan"}</b>
+            </div>
           </div>
           <span class={`chip chip-${taskStatusTone(t().status)}`}>
             {taskStatusLabel(t().status)}
@@ -169,17 +174,7 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
             <button
               class="btn btn-sm"
               disabled={busy()}
-              onClick={() => {
-                act(
-                  () =>
-                    unwrap(
-                      api.api
-                        .tasks({ id: t().id })
-                        .approve.post({ action: "APPROVE" }) as any,
-                    ),
-                  `${childDisplayName(t())} disetujui.`,
-                );
-              }}
+              onClick={() => props.onApproveRequest(t())}
             >
               Setujui Kunjungan
             </button>
@@ -188,17 +183,7 @@ export default function VisitDetailModal(props: VisitDetailModalProps) {
             <button
               class="btn btn-sm"
               disabled={busy()}
-              onClick={() => {
-                act(
-                  () =>
-                    unwrap(
-                      api.api
-                        .tasks({ id: t().id })
-                        .approve.post({ action: "APPROVE" }) as any,
-                    ),
-                  `${childDisplayName(t())} diaktifkan kembali.`,
-                );
-              }}
+              onClick={() => props.onApproveRequest(t())}
             >
               Setujui Kembali
             </button>

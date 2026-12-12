@@ -3,6 +3,7 @@ import {
   getAgentRun,
   latestCycle,
   listCycles,
+  listRealizationChecks,
   listReferralsForCycle,
   listTaskOutcomes,
   listTasksForCycle,
@@ -14,8 +15,12 @@ import {
   listMeasurements,
 } from "../../repositories/children";
 import { findPosyandu } from "../../repositories/posyandus";
-import { listMessages } from "../../repositories/messages";
+import {
+  countWaAttentionMessages,
+  listMessages,
+} from "../../repositories/messages";
 import { immunizationCounts } from "../../domain/growth";
+import { parseScanConfig } from "../../domain/bidanSettings";
 import { describeToolCall, flagBreakdown } from "../../domain/agentTrace";
 import {
   kaderRtLoad,
@@ -25,11 +30,21 @@ import {
 import {
   findUserById,
   listKaderAssignments,
+  listKaderAssignmentsWithLabel,
   type UserRow,
 } from "../../repositories/users";
 import { enrichReferral, parse, toAuditTrail } from "./shared";
 
-/** Total imunisasi satu workspace (untuk badge menu Vaksinasi). */
+/**
+ * Total imunisasi satu workspace (untuk badge menu Vaksinasi).
+ *
+ * Catatan Fase 2C (belum dikerjakan — benchmark dulu): fungsi ini memuat
+ * SEMUA baris imunisasi posyandu untuk menghitung 4 angka. Benchmark
+ * read-path (scripts/bench-api.ts) pada DB seed 48 balita menunjukkan
+ * median <10ms, jadi belum concerning. Bila skala membesar, ganti dengan
+ * satu query `COUNT(*) ... GROUP BY dose_status` + `COUNT(DISTINCT
+ * child_id)` untuk yang MISSED — hasil identik, tanpa memuat baris.
+ */
 function immunizationTotals(posyanduId: string) {
   const all = listImmunizations(posyanduId);
   const byChild = new Map<string, number>();
@@ -40,6 +55,24 @@ function immunizationTotals(posyanduId: string) {
   return { ...immunizationCounts(all), children_with_missed: byChild.size };
 }
 
+/** Opsi kader untuk dropdown penugasan: satu baris per kader + wilayah RT-nya. */
+function kaderOptions(posyanduId: string) {
+  const byId = new Map<
+    string,
+    { id: string; label: string; rt_rw: string[] }
+  >();
+  for (const a of listKaderAssignmentsWithLabel(posyanduId)) {
+    const row = byId.get(a.kader_user_id) ?? {
+      id: a.kader_user_id,
+      label: a.kader_label ?? "Kader",
+      rt_rw: [],
+    };
+    row.rt_rw.push(a.rt_rw);
+    byId.set(a.kader_user_id, row);
+  }
+  return [...byId.values()];
+}
+
 export function getSummary(user: UserRow) {
   const cycle = latestCycle(user.posyandu_id);
   if (!cycle)
@@ -48,16 +81,14 @@ export function getSummary(user: UserRow) {
       cycle: null,
       summary: null,
       tasks: [],
+      kaders: [],
       referrals: [],
       referral_counts: null,
       immunization_totals: null,
       flag_breakdown: [],
-      audit_trail: [],
-      agentRun: null,
-      toolCalls: [],
+      wa_attention_count: 0,
       agent_brief: null,
     };
-  const agentRun = cycle.agent_run_id ? getAgentRun(cycle.agent_run_id) : null;
   const posyandu = findPosyandu(user.posyandu_id);
   const referrals = listReferralsForCycle(cycle.id).map((r) =>
     enrichReferral(r, posyandu?.puskesmas_name ?? null),
@@ -97,6 +128,10 @@ export function getSummary(user: UserRow) {
           summary: parse(prevCycle.summary),
         }
       : null,
+    // Catatan Fase 2C (belum dikerjakan — benchmark dulu): rtCoverageDrop
+    // memuat semua balita + penimbangan posyandu. Pada skala seed (48
+    // balita) median /summary <10ms; bila membesar, hitung penurunan
+    // cakupan per RT dengan agregasi SQL per (rt_rw, period_label).
     rt_drop: rtCoverageDrop(
       listChildren(user.posyandu_id),
       listMeasurements(user.posyandu_id),
@@ -117,11 +152,13 @@ export function getSummary(user: UserRow) {
           name: posyandu.name,
           village: posyandu.village,
           puskesmas_name: posyandu.puskesmas_name,
+          scan_config: parseScanConfig(posyandu.scan_config),
         }
       : null,
     cycle: { ...cycle, summary: parse(cycle.summary) },
     summary: parse(cycle.summary),
     tasks,
+    kaders: kaderOptions(user.posyandu_id),
     referrals,
     referral_counts: {
       all: referrals.length,
@@ -133,42 +170,72 @@ export function getSummary(user: UserRow) {
       rejected: referrals.filter((r) => r.status === "REJECTED").length,
     },
     immunization_totals: immunizationTotals(user.posyandu_id),
-    // Ringkasan "kenapa anak masuk daftar" + jejak audit untuk halaman Jejak Agen.
+    // Ringkasan "kenapa anak masuk daftar" untuk halaman Jejak Agen.
     flag_breakdown: flagBreakdown(tasks),
-    audit_trail: toAuditTrail(user.posyandu_id),
-    agentRun: agentRun
-      ? {
-          ...agentRun,
-          input_summary: parse(agentRun.input_summary),
-          output_summary: parse(agentRun.output_summary),
-        }
-      : null,
-    // Tiap langkah tool call diterjemahkan server menjadi judul/fakta bahasa polos.
-    toolCalls: agentRun
-      ? listToolCalls(agentRun.id).map((tc) => {
-          const out = parse(tc.output_summary) ?? {};
-          return {
-            ...tc,
-            output_summary: out,
-            step: describeToolCall(tc.tool_name, out, {
-              taskCount: tasks.length,
-              referralPending: referrals.filter(
-                (r) => r.status === "PENDING_MIDWIFE_APPROVAL",
-              ).length,
-            }),
-          };
-        })
-      : [],
-    messages: listMessages(user.posyandu_id),
+    // Badge sidebar Evaluasi & WA: cukup angkanya — daftar pesan, jejak
+    // audit, dan langkah agen dimuat halaman masing-masing lewat
+    // /messages, /audit-trail, /agent-trace (dulu semua menumpang di
+    // /summary sehingga setiap mutasi memuat ulang ketiganya).
+    wa_attention_count: countWaAttentionMessages(user.posyandu_id),
     agent_brief,
   };
 }
 
+/** Jejak agen siklus terakhir (run + langkah tool) untuk halaman Jejak Agen. */
+export function getAgentTrace(user: UserRow) {
+  const cycle = latestCycle(user.posyandu_id);
+  if (!cycle?.agent_run_id) return { agentRun: null, toolCalls: [] };
+  const agentRun = getAgentRun(cycle.agent_run_id);
+  if (!agentRun) return { agentRun: null, toolCalls: [] };
+  const tasks = listTasksForCycle(cycle.id);
+  const referralPending = listReferralsForCycle(cycle.id).filter(
+    (r) => r.status === "PENDING_MIDWIFE_APPROVAL",
+  ).length;
+  return {
+    agentRun: {
+      ...agentRun,
+      input_summary: parse(agentRun.input_summary),
+      output_summary: parse(agentRun.output_summary),
+    },
+    // Tiap langkah tool call diterjemahkan server menjadi judul/fakta bahasa polos.
+    toolCalls: listToolCalls(agentRun.id).map((tc) => {
+      const out = parse(tc.output_summary) ?? {};
+      return {
+        ...tc,
+        output_summary: out,
+        step: describeToolCall(tc.tool_name, out, {
+          taskCount: tasks.length,
+          referralPending,
+        }),
+      };
+    }),
+  };
+}
+
+/** Jejak audit terakhir untuk panel Pengaturan (sebelumnya menumpang /summary). */
+export function getAuditTrail(user: UserRow) {
+  return { audit_trail: toAuditTrail(user.posyandu_id) };
+}
+
+/** Log WA dashboard bidan (sebelumnya menumpang /summary; SQL sudah LIMIT 200). */
+export function getWaMessages(user: UserRow) {
+  return { messages: listMessages(user.posyandu_id) };
+}
+
 export function getEvaluation(user: UserRow) {
   const cycle = latestCycle(user.posyandu_id);
-  if (!cycle) return { counts: [], outcomes: [], task_outcomes: [] };
+  if (!cycle)
+    return {
+      counts: [],
+      outcomes: [],
+      absence_reasons: [],
+      aged_tasks: [],
+      task_outcomes: [],
+      realization: { previous_period: null, current_period: null, checks: [] },
+    };
   return {
     ...evaluationCounts(cycle.id),
     task_outcomes: listTaskOutcomes(cycle.id),
+    realization: listRealizationChecks(user.posyandu_id),
   };
 }

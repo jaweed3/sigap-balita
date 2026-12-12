@@ -9,6 +9,7 @@ import {
   getKaderTaskBrief,
   withParsedFlags,
 } from "../services/summary/kaderSummary";
+import { cachedJson, userScope } from "../infrastructure/httpCache";
 import type { OutcomeCode } from "../../shared/types";
 export type { OutcomeCode };
 
@@ -34,7 +35,7 @@ async function handleAsync(fn: () => Promise<unknown>): Promise<unknown> {
 export const kaderRoutes = new Elysia({ prefix: "/api" })
   .get(
     "/tasks/mine",
-    ({ headers, query }) => {
+    ({ headers, query, request }) => {
       const user = requireUser(headers, "KADER");
       if (user instanceof Response) return user;
       const scope =
@@ -51,7 +52,9 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
         status:
           query?.status && query.status !== "ALL" ? query.status : undefined,
       });
-      return { tasks: withParsedFlags(tasks) };
+      return cachedJson(request, userScope(user), {
+        tasks: withParsedFlags(tasks),
+      });
     },
     {
       query: t.Object({
@@ -63,36 +66,44 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
       }),
     },
   )
-  .get("/kader/summary", ({ headers }) => {
+  .get("/kader/summary", ({ headers, request }) => {
     const user = requireUser(headers, "KADER");
     if (user instanceof Response) return user;
-    return getKaderSummary(user);
+    return cachedJson(request, userScope(user), getKaderSummary(user));
   })
-  .get("/kader/tasks/:id/brief", ({ params, headers }) => {
+  .get("/kader/tasks/:id/brief", ({ params, headers, request }) => {
     const user = requireUser(headers, "KADER");
     if (user instanceof Response) return user;
-    return handle(() => getKaderTaskBrief(user, params.id));
+    const result = handle(() => getKaderTaskBrief(user, params.id));
+    if (result instanceof Response) return result;
+    return cachedJson(request, userScope(user), result);
   })
-  .get("/kader/tasks/:id/messages", ({ params, headers }) => {
+  .get("/kader/tasks/:id/messages", ({ params, headers, request }) => {
     const user = requireUser(headers, "KADER");
     if (user instanceof Response) return user;
-    return handle(() => {
+    const result = handle(() => {
       const brief = getKaderTaskBrief(user, params.id);
       return { messages: brief.messages };
     });
+    if (result instanceof Response) return result;
+    return cachedJson(request, userScope(user), result);
   })
   .get(
     "/kader/children",
-    ({ headers, query }) => {
+    ({ headers, query, request }) => {
       const user = requireUser(headers, "KADER");
       if (user instanceof Response) return user;
-      return getKaderChildren(user, {
-        page: query?.page,
-        perPage: query?.perPage,
-        q: query?.q,
-        rt: query?.rt,
-        status: query?.status as "all" | "attention" | "ok" | undefined,
-      });
+      return cachedJson(
+        request,
+        userScope(user),
+        getKaderChildren(user, {
+          page: query?.page,
+          perPage: query?.perPage,
+          q: query?.q,
+          rt: query?.rt,
+          status: query?.status as "all" | "attention" | "ok" | undefined,
+        }),
+      );
     },
     {
       query: t.Object({
@@ -145,6 +156,10 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
           body.outcome_code,
           body.notes,
           body.client_mutation_id,
+          {
+            absenceReason: body.absence_reason ?? null,
+            promisedDate: body.promised_date ?? null,
+          },
         );
         return { ok: true, ...r };
       } catch (e) {
@@ -165,6 +180,18 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
           t.Literal("RESCHEDULE_PARENT_CHOICE"),
         ]),
         notes: t.Optional(t.String()),
+        absence_reason: t.Optional(
+          t.Union([
+            t.Literal("WORK"),
+            t.Literal("DISTANCE_NO_ESCORT"),
+            t.Literal("CHILD_SICK_OR_SLEEP"),
+            t.Literal("FORGOT_SCHEDULE"),
+            t.Literal("THOUGHT_COMPLETE"),
+            t.Literal("SERVICE_EXPERIENCE"),
+            t.Literal("OTHER"),
+          ]),
+        ),
+        promised_date: t.Optional(t.String()),
         client_mutation_id: t.String(),
       }),
     },

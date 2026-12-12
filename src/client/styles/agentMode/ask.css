@@ -1,0 +1,229 @@
+/* ── Baris "Tanya Melati" saat tak ada hasil (bidan) + utas jawaban ── */
+.agent-ask-fallback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-ask-fallback:hover {
+  background: var(--emerald-soft);
+}
+
+.agent-ask-thread {
+  width: min(760px, 100%);
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.agent-ask-turn {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px 20px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(19, 68, 53, 0.08);
+}
+
+.agent-ask-q {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.agent-ask-turn h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  color: var(--ink);
+}
+
+.agent-ask-line {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* Judul jawaban satu anak: klik untuk membuka popup biodatanya. */
+.agent-ask-title-btn {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.agent-ask-title-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.agent-ask-error {
+  margin: 0;
+  color: var(--rose);
+  font-weight: 600;
+}
+
+/* ── State pencarian (frame "search page" FigCraft) ── */
+@keyframes agent-ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.agent-ask-turn {
+  animation: agent-ask-in 0.35s ease both;
+}
+
+.agent-ask-line {
+  animation: agent-ask-in 0.3s ease both;
+}
+
+/* Loading: maskot menunggu di tengah, tanpa kartu. */
+.agent-ask-turn--loading {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  padding-top: 10px;
+}
+
+.agent-ask-loading-img {
+  width: 200px;
+  max-width: 56vw;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.agent-ask-loading-text {
+  margin: 16px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+}
+
+/* Tidak ada data: maskot sedih di tengah. */
+.agent-ask-turn--empty {
+  text-align: center;
+}
+
+.agent-ask-empty-img {
+  width: 190px;
+  max-width: 54vw;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+/* Kartu hasil per anak (frame "got a result."): baris abu lebar penuh. */
+.agent-ask-result-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.agent-result-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background: #dbdbdb;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.agent-result-row:hover {
+  background: #c9c9c9;
+}
+
+.agent-result-row:active {
+  transform: scale(0.99);
+}
+
+.agent-result-row:focus-visible {
+  outline: 3px solid var(--emerald-bright);
+  outline-offset: 2px;
+}
+
+.agent-result-row-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #8a8a8a;
+  display: grid;
+  place-items: center;
+}
+
+.agent-result-row-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Pager hasil: tombol "Next Page →" abu seperti frame. */
+.agent-ask-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.agent-ask-pager-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.agent-ask-next {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 999px;
+  background: #dbdbdb;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.agent-ask-next:hover {
+  background: #c9c9c9;
+}
+
+.agent-ask-next:active {
+  transform: scale(0.97);
+}
+
+.agent-ask-next:focus-visible {
+  outline: 3px solid var(--emerald-bright);
+  outline-offset: 2px;
+}

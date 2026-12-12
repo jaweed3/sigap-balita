@@ -1,4 +1,8 @@
-import { kaderStatusGroup } from "../../../shared/kaderSummary";
+import {
+  kaderStatusGroup,
+  taskTiming,
+  type KaderTaskLike,
+} from "../../../shared/kaderSummary";
 
 /** Selector murni daftar tugas kader — diuji unit, UI hanya me-render hasilnya. */
 export type KaderStatusFilter =
@@ -8,19 +12,30 @@ export type KaderStatusFilter =
   | "in_progress"
   | "rescheduled"
   | "escalated"
-  | "done";
+  | "done"
+  | "overdue";
 
 export interface KaderTaskFilter {
   q?: string;
   rt?: string;
   status?: KaderStatusFilter;
+  /** Referensi tanggal untuk filter overdue (default: hari ini). */
+  todayIso?: string;
 }
 
 export function kaderStatusMatches(
-  status: string,
+  taskOrStatus: string | KaderTaskLike,
   filter: KaderStatusFilter,
+  todayIso?: string,
 ): boolean {
+  const status =
+    typeof taskOrStatus === "string" ? taskOrStatus : taskOrStatus.status;
   if (filter === "all") return true;
+  if (filter === "overdue")
+    return (
+      typeof taskOrStatus === "object" &&
+      taskTiming(taskOrStatus, todayIso).isOverdue
+    );
   if (filter === "assigned") return status === "ASSIGNED";
   if (filter === "in_progress") return status === "IN_PROGRESS";
   return kaderStatusGroup(status) === filter;
@@ -30,7 +45,7 @@ export function filterKaderTasks(tasks: any[], f: KaderTaskFilter = {}): any[] {
   const q = (f.q ?? "").trim().toLowerCase();
   const status = f.status ?? "all";
   return tasks.filter((t) => {
-    if (!kaderStatusMatches(t.status, status)) return false;
+    if (!kaderStatusMatches(t, status, f.todayIso)) return false;
     if (f.rt && f.rt !== "ALL" && t.rt_rw !== f.rt) return false;
     if (!q) return true;
     return `${t.child_name ?? ""} ${t.mother_name ?? ""} ${t.rt_rw ?? ""} ${t.dasawisma ?? ""}`

@@ -89,3 +89,15 @@ export function playError(): void {
 export function playSlide(): void {
   tone(540, 680, 0, 0.07, "sine", 0.045);
 }
+
+/** Masuk Mode Agen: sapuan naik mengikuti circular reveal dari tombol FAB. */
+export function playWhoosh(): void {
+  tone(240, 920, 0, 0.42, "sine", 0.1);
+  tone(480, 1440, 0.06, 0.34, "triangle", 0.045);
+}
+
+/** Keluar Mode Agen: sapuan turun, kebalikan masuk. */
+export function playWhooshDown(): void {
+  tone(920, 240, 0, 0.32, "sine", 0.09);
+  tone(1440, 480, 0.04, 0.26, "triangle", 0.04);
+}

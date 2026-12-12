@@ -19,6 +19,7 @@ import {
   type ScanWeights,
 } from "../domain/bidanSettings";
 import { normalizeRtRw } from "../domain/parentRegister";
+import type { PosyanduScheduleRule } from "../../shared/posyanduSchedule";
 import { DomainError } from "./workflowService";
 
 /** DTO Pengaturan bidan (Tahap 0) — kunci snake_case mengikuti storage scan_config. */
@@ -27,14 +28,18 @@ export interface BidanSettings {
     absent_months_trigger: number;
     weekly_visit_capacity_per_kader: number;
     posyandu_schedule: string | null;
+    posyandu_schedule_rule: PosyanduScheduleRule | null;
     weights: ScanWeights;
   };
-  message_templates: { REMINDER_PARENT: string };
+  message_templates: { REMINDER_PARENT: string; PRE_REMINDER_PARENT: string };
   kader_assignments: KaderAssignmentRow[];
 }
 
 const DEFAULT_REMINDER_TEMPLATE =
   "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Anak Ibu belum tercatat ditimbang bulan ini. Balas 1 untuk kunjungan, 2 untuk posyandu.";
+
+export const DEFAULT_PRE_REMINDER_TEMPLATE =
+  "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Mengingatkan, posyandu untuk {child} pada {date}. Jangan lupa bawa Buku KIA ya, Bu. Sampai jumpa!";
 
 function parseTemplates(
   raw: string | null | undefined,
@@ -64,10 +69,13 @@ export function getBidanSettings(actor: UserRow): BidanSettings {
       absent_months_trigger: resolved.absentMonthsTrigger,
       weekly_visit_capacity_per_kader: resolved.weeklyVisitCapacityPerKader,
       posyandu_schedule: resolved.posyanduSchedule,
+      posyandu_schedule_rule: resolved.posyanduScheduleRule,
       weights: resolved.weights,
     },
     message_templates: {
       REMINDER_PARENT: templates.REMINDER_PARENT ?? DEFAULT_REMINDER_TEMPLATE,
+      PRE_REMINDER_PARENT:
+        templates.PRE_REMINDER_PARENT ?? DEFAULT_PRE_REMINDER_TEMPLATE,
     },
     kader_assignments: listKaderAssignmentsWithLabel(actor.posyandu_id),
   };
@@ -117,7 +125,7 @@ export function updateMessageTemplate(
   input: { code?: string; text: string },
 ): BidanSettings {
   const code = input.code ?? "REMINDER_PARENT";
-  if (code !== "REMINDER_PARENT") {
+  if (code !== "REMINDER_PARENT" && code !== "PRE_REMINDER_PARENT") {
     throw new DomainError(400, `Template tidak dikenal: ${code}`);
   }
   const checked = validateReminderTemplate(input.text);

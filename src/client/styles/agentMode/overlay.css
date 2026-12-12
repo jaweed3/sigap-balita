@@ -1,0 +1,115 @@
+/* ── Mode Agen: FAB pojok kanan bawah + circular reveal dari posisi tombol.
+   Tampilan dashboard agen mengikuti frame "profile" FigCraft
+   (desain-flow-posyandu): putih, maskot wonder, sapaan Goudy,
+   pill input abu + tombol send abu terpisah. ── */
+
+/* Tombol lingkaran pemicu mode agen (selalu di atas dashboard normal). */
+.agent-fab {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 95;
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #f3efe4;
+  background: linear-gradient(
+    135deg,
+    var(--emerald-bright),
+    var(--emerald-deep)
+  );
+  box-shadow:
+    0 12px 28px rgba(19, 68, 53, 0.38),
+    0 2px 6px rgba(19, 68, 53, 0.3);
+  transition:
+    transform 0.18s ease,
+    opacity 0.25s ease,
+    box-shadow 0.18s ease;
+}
+
+.agent-fab:hover {
+  transform: scale(1.06);
+  box-shadow:
+    0 16px 34px rgba(19, 68, 53, 0.44),
+    0 2px 6px rgba(19, 68, 53, 0.3);
+}
+
+.agent-fab:active {
+  transform: scale(0.96);
+}
+
+.agent-fab:focus-visible {
+  outline: 3px solid var(--emerald-bright);
+  outline-offset: 3px;
+}
+
+/* Saat mode agen terbuka, tombol bersembunyi (sudah terwakili overlay). */
+.agent-fab.is-hidden {
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+
+/* Overlay layar penuh. clip-path di-set inline dari JS (pusat tombol FAB);
+   transisi di sini yang menganimasikan circle dari 0px ke radius penuh. */
+.agent-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  overflow-y: auto;
+  /* Berbeda dari dashboard utama (krem bersih): sage kehijauan lembut.
+     Kartu/utas tetap putih di atasnya. */
+  background:
+    radial-gradient(
+      1000px 560px at 88% -8%,
+      rgba(38, 120, 95, 0.2),
+      transparent 60%
+    ),
+    radial-gradient(
+      760px 520px at -12% 108%,
+      rgba(38, 120, 95, 0.14),
+      transparent 55%
+    ),
+    linear-gradient(165deg, #e7efe0 0%, #f4f1e6 52%, #e3edda 100%);
+  color: var(--ink);
+  transition: clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path;
+}
+
+/* Jalan pulang: lingkaran kecil hantu di kanan atas (di luar desain frame). */
+.agent-mode-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.agent-mode-close:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.agent-mode-close:active {
+  transform: scale(0.94);
+}
+
+.agent-mode-close:focus-visible {
+  outline: 3px solid var(--emerald-bright);
+  outline-offset: 2px;
+}

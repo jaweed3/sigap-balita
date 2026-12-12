@@ -72,6 +72,13 @@ describe("wideRegisterToTidy", () => {
     ).toThrow(/bb_2026_01/);
   });
 
+  test("header template mengikuti tahun berjalan untuk route unduhan dinamis", () => {
+    const h = registerTemplateHeader(2027);
+    expect(h).toContain("bb_2027_01");
+    expect(h).toContain("bb_2027_12");
+    expect(h).not.toContain("bb_2026_01");
+  });
+
   test("header template memuat identitas + 12 bulan + pasangan antigen katalog", () => {
     const h = registerTemplateHeader(2026);
     expect(h[0]).toBe("child_alias");

@@ -25,5 +25,6 @@ settings:
 docs: |-
   Role: BIDAN atau KADER (route tidak membatasi role)
 
-  Snapshot siklus terakhir: posyandu, cycle, tasks semua status, referrals, messages, agent_brief, audit trail.
+  Snapshot siklus terakhir: posyandu, cycle, tasks semua status, referrals, agent_brief, wa_attention_count (badge WA).
+  Jejak agen, audit trail, dan log pesan dimuat terpisah: /api/agent-trace, /api/audit-trail, /api/messages.
   Catatan: endpoint ini USER-level — untuk tampilan kader gunakan GET /api/kader/summary yang ter-scope.

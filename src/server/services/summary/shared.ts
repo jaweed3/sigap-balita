@@ -73,6 +73,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SCAN_COMPLETED: "Pindaian layanan terlewat selesai",
   SCAN_CONFIG_UPDATED: "Aturan pindaian diubah bidan",
   TASK_APPROVED: "Tugas kunjungan disetujui",
+  TASK_DISPATCHED: "Tugas kunjungan dikirim ke kader",
   TASK_POSTPONED: "Tugas kunjungan ditunda",
 };
 

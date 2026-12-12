@@ -100,6 +100,23 @@ export function listMessages(posyanduId: string): any[] {
     .all(posyanduId) as any[];
 }
 
+/**
+ * Jumlah pesan perlu perhatian bidan untuk badge sidebar — definisi yang
+ * sama dengan `needsAttention` client (waLog.ts): balasan bahaya dari ibu
+ * atau pesan yang belum terkirim. Dihitung SQL agar dashboard tidak perlu
+ * memuat daftar pesan hanya untuk satu angka. (Dulu badge dihitung dari
+ * daftar LIMIT 200; sekarang atas seluruh pesan — lebih akurat.)
+ */
+export function countWaAttentionMessages(posyanduId: string): number {
+  const row = db
+    .query(
+      `SELECT COUNT(*) AS c FROM messages
+       WHERE posyandu_id = ? AND (reply_code = 'DANGER' OR status = 'QUEUED_NOT_SENT')`,
+    )
+    .get(posyanduId) as { c: number };
+  return row.c;
+}
+
 /** Template pernah terkirim ke penerima ini? (untuk balasan terima-kasih sekali saja) */
 export function hasSentTemplateTo(
   posyanduId: string,

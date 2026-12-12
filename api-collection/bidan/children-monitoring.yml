@@ -39,5 +39,5 @@ settings:
 docs: |-
   Role: BIDAN
 
-  Balita terfilter + terassess per penimbangan, alasan perhatian, hitungan imunisasi, paginasi.
+  Balita terfilter + alasan perhatian, hitungan imunisasi, paginasi. DTO list ramping (hanya penimbangan terakhir) — riwayat penuh & profil ada di GET /api/children/{childId}/detail.
   Query: page/perPage/q/rt/status (all|attention|ok).

@@ -107,6 +107,8 @@ export function useKaderData() {
       await kaderApi.recordOutcome(p.taskId, {
         outcome_code: p.outcome_code,
         notes: p.notes || undefined,
+        absence_reason: p.absence_reason || undefined,
+        promised_date: p.promised_date || undefined,
         client_mutation_id: p.client_mutation_id,
       });
     } else if (item.kind === "start") {

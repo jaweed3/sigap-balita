@@ -161,3 +161,121 @@
   gap: 8px;
   align-items: center;
 }
+
+/* ── Kartu profil pengguna (frame "profile" FigCraft): identitas + rincian ── */
+.user-profile-grid {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  max-width: 980px;
+}
+.user-profile-id {
+  text-align: center;
+  padding: 28px 20px;
+}
+.user-profile-avatar {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--emerald-deep);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 0 auto 14px;
+}
+.user-profile-name {
+  margin: 0 0 4px;
+  font-size: 23px;
+}
+.user-profile-role {
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+.user-profile-rows {
+  display: grid;
+  gap: 20px;
+}
+.user-profile-row {
+  display: grid;
+  gap: 3px;
+}
+.user-profile-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.user-profile-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.user-profile-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+@media (max-width: 900px) {
+  .user-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Kepala seksi Pengaturan bidan — satu urusan per seksi */
+.settings-section-head {
+  margin: 26px 0 10px;
+  scroll-margin-top: 64px;
+}
+.settings-section-head h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+}
+.settings-section-head p {
+  margin: 0;
+}
+
+/* Tab kategori ikon Pengaturan bidan — sticky, bisa digeser horizontal di HP */
+.settings-catbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 2px;
+  background: var(--bg);
+  scrollbar-width: thin;
+}
+.settings-catbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.settings-catbtn:hover {
+  border-color: var(--emerald);
+  color: var(--emerald-deep);
+}
+.settings-catbtn.active {
+  background: var(--emerald-deep);
+  border-color: var(--emerald-deep);
+  color: #ffffff;
+}
+.settings-catbtn svg {
+  flex: none;
+}

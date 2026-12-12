@@ -18,6 +18,30 @@ import { paginate } from "../../domain/pagination";
 import type { UserRow } from "../../repositories/users";
 import { enrichReferral, parse } from "./shared";
 
+/**
+ * DTO satu baris daftar: hanya yang benar-benar dirender baris (nama,
+ * usia, RT, penimbangan terakhir, chip perhatian, penanda register WA).
+ * Riwayat & profil lengkap ada di `getChildDetail`.
+ */
+function toChildListItem(c: any) {
+  return {
+    id: c.id,
+    child_alias: c.child_alias,
+    child_name: c.child_name,
+    date_of_birth: c.date_of_birth,
+    sex: c.sex,
+    mother_name: c.mother_name,
+    rt_rw: c.rt_rw,
+    dasawisma: c.dasawisma,
+    has_kia_book: c.has_kia_book,
+    latest_measurement: c.latest_measurement,
+    immunization_counts: c.immunization_counts,
+    needs_attention: c.needs_attention,
+    attention_reasons: c.attention_reasons,
+    has_pending_register: c.pending_register_json != null,
+  };
+}
+
 export interface ChildrenQuery {
   page?: number;
   perPage?: number;
@@ -31,6 +55,21 @@ export interface ChildrenQuery {
  * dipaginasi di server. Client hanya mengirim query (cari/RT/status/halaman)
  * dan me-render DTO yang sudah memuat penilaian per penimbangan,
  * alasan perhatian, dan hitungan imunisasi.
+ *
+ * Batas list vs detail: respons list hanya berisi field tampilan baris
+ * (`toChildListItem`) — BUKAN riwayat penimbangan/imunisasi penuh dan
+ * bukan field profil sensitif (telepon, riwayat kesehatan, JSON register
+ * WA tertunda). Semua itu hanya dikirim `getChildDetail` saat modal
+ * detail dibuka. Dulu list membawa semua itu (±13 KB/anak).
+ *
+ * Catatan Fase 2C (belum dikerjakan — benchmark dulu): fungsi ini memuat
+ * seluruh balita+penimbangan+imunisasi posyandu, menilai semuanya, baru
+ * memaginasi. Benchmark scripts/bench-api.ts pada 48 balita: median
+ * ±6–10ms — belum concerning. Bila skala membesar (ratusan+ balita),
+ * rencana pushdown: `attentionReasons` dan penilaian daftar hanya butuh
+ * 2 penimbangan terakhir per anak, jadi hitung ringkasan dari agregat
+ * SQL (latest-2 + jumlah per dose_status + EXISTS tugas/rujukan),
+ * filter/paginasi id-nya, lalu ambil DTO halaman aktif saja.
  */
 export function getChildrenMonitoring(
   user: UserRow,
@@ -114,7 +153,7 @@ export function getChildrenMonitoring(
     Math.min(50, Math.max(1, query.perPage ?? 10)),
   );
   return {
-    children: page.items,
+    children: page.items.map(toChildListItem),
     pagination: {
       page: page.page,
       perPage: page.perPage,

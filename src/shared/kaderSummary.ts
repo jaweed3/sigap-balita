@@ -1,4 +1,115 @@
-import type { OutcomeCode } from "./types";
+import type { AbsenceReasonCode, OutcomeCode } from "./types";
+
+export const ABSENCE_REASON_CODES_FOR_CHECK = [
+  "WORK",
+  "DISTANCE_NO_ESCORT",
+  "CHILD_SICK_OR_SLEEP",
+  "FORGOT_SCHEDULE",
+  "THOUGHT_COMPLETE",
+  "SERVICE_EXPERIENCE",
+  "OTHER",
+] as const satisfies readonly AbsenceReasonCode[];
+
+/** Outcome yang menanyakan alasan ibu tidak datang saat hari buka. */
+export function outcomeAsksAbsenceReason(code: OutcomeCode): boolean {
+  return (
+    code === "VISITED_BRING_CHILD" ||
+    code === "VISITED_IMMUNIZATION_SCHEDULE" ||
+    code === "RESCHEDULE_PARENT_CHOICE"
+  );
+}
+
+/** Outcome yang menanyakan tanggal janji (datang ke posyandu/pustu, imunisasi kejar, atau kunjungan ulang). */
+export function outcomeAsksPromisedDate(code: OutcomeCode): boolean {
+  return (
+    code === "VISITED_BRING_CHILD" ||
+    code === "VISITED_IMMUNIZATION_SCHEDULE" ||
+    code === "RESCHEDULE_PARENT_CHOICE" ||
+    code === "CHILD_SICK" ||
+    code === "HOUSE_EMPTY"
+  );
+}
+
+function parseDateOnly(value?: string | null): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((value ?? "").trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const utc = Date.UTC(y, mo - 1, d);
+  const dt = new Date(utc);
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== mo - 1 ||
+    dt.getUTCDate() !== d
+  )
+    return null;
+  return utc;
+}
+
+/** Selisih hari tanggal (b-a) dari string YYYY-MM-DD; null bila salah format. */
+export function diffDateDays(
+  a?: string | null,
+  b?: string | null,
+): number | null {
+  const ta = parseDateOnly(a);
+  const tb = parseDateOnly(b);
+  if (ta == null || tb == null) return null;
+  return Math.round((ta - tb) / 86_400_000);
+}
+
+/** Tanggal janji wajar: tanggal nyata, tidak di masa lalu, maksimal 90 hari ke depan. */
+export function isValidPromisedDate(
+  value?: string | null,
+  todayIso?: string,
+): boolean {
+  if (!value) return false;
+  const today = todayIso ?? new Date().toISOString().slice(0, 10);
+  const diff = diffDateDays(value, today);
+  return diff != null && diff >= 0 && diff <= 90;
+}
+
+export interface TaskTimingInfo {
+  /** Hari sejak tugas dikirim (assigned_at/created_at) sampai todayIso. */
+  daysOpen: number | null;
+  promisedDate: string | null;
+  /** Janji (bila ada) sudah lewat hari ini. */
+  promisePassed: boolean;
+  /** Tugas aktif yang sudah lewat janji ATAU terbuka >= OVERDUE_OPEN_DAYS hari. */
+  isOverdue: boolean;
+  overdueDays: number;
+}
+
+export const OVERDUE_OPEN_DAYS = 7;
+const OPEN_STATUSES = new Set(["ASSIGNED", "IN_PROGRESS", "RESCHEDULED"]);
+
+/** Penilaian umur tugas untuk badge kader & daftar overdue bidan. */
+export function taskTiming(
+  task: {
+    status?: string | null;
+    assigned_at?: string | null;
+    created_at?: string | null;
+    promised_date?: string | null;
+  },
+  todayIso?: string,
+): TaskTimingInfo {
+  const today = todayIso ?? new Date().toISOString().slice(0, 10);
+  const ref = (task.assigned_at ?? task.created_at ?? "").slice(0, 10);
+  const daysOpen = diffDateDays(today, ref || null);
+  const promisedDate = task.promised_date?.slice(0, 10) || null;
+  const promiseDiff = promisedDate ? diffDateDays(today, promisedDate) : null;
+  const promisePassed = promiseDiff != null && promiseDiff > 0;
+  const open = OPEN_STATUSES.has(String(task.status ?? ""));
+  const isOverdue =
+    open &&
+    (promisePassed || (daysOpen != null && daysOpen >= OVERDUE_OPEN_DAYS));
+  const overdueDays = promisePassed
+    ? (promiseDiff ?? 0)
+    : daysOpen != null && daysOpen >= OVERDUE_OPEN_DAYS
+      ? daysOpen
+      : 0;
+  return { daysOpen, promisedDate, promisePassed, isOverdue, overdueDays };
+}
 
 /**
  * Logika murni ringkasan & transisi kader — dipakai server (DTO summary)
@@ -13,6 +124,10 @@ export interface KaderTaskLike {
   priority_score?: number | null;
   child_name?: string | null;
   mother_name?: string | null;
+  assigned_at?: string | null;
+  created_at?: string | null;
+  /** Tanggal janji dari outcome terakhir (datang/kunjungan ulang), bila ada. */
+  promised_date?: string | null;
 }
 
 export type KaderStatusGroup =
@@ -51,6 +166,8 @@ export interface KaderSummaryCounts {
   rescheduled: number;
   escalated: number;
   done: number;
+  /** Tugas aktif yang lewat tanggal janji, atau terbuka >=7 hari sejak dikirim. */
+  overdue: number;
 }
 
 export interface KaderRtCount {
@@ -60,6 +177,7 @@ export interface KaderRtCount {
   rescheduled: number;
   escalated: number;
   done: number;
+  overdue: number;
 }
 
 export interface KaderTaskSummary {
@@ -78,6 +196,7 @@ export interface KaderTaskSummary {
 export function summarizeKaderTasks(
   tasks: KaderTaskLike[],
   assignmentRts: string[] = [],
+  todayIso?: string,
 ): KaderTaskSummary {
   const counts: KaderSummaryCounts = {
     total: tasks.length,
@@ -86,6 +205,7 @@ export function summarizeKaderTasks(
     rescheduled: 0,
     escalated: 0,
     done: 0,
+    overdue: 0,
   };
   const byRt = new Map<string, KaderRtCount>();
   const ensureRt = (rt: string) => {
@@ -98,6 +218,7 @@ export function summarizeKaderTasks(
         rescheduled: 0,
         escalated: 0,
         done: 0,
+        overdue: 0,
       };
       byRt.set(rt, row);
     }
@@ -124,6 +245,10 @@ export function summarizeKaderTasks(
     } else if (group === "done") {
       counts.done += 1;
       row.done += 1;
+    }
+    if (taskTiming(t, todayIso).isOverdue) {
+      counts.overdue += 1;
+      row.overdue += 1;
     }
   }
 

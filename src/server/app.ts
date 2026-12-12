@@ -2,12 +2,17 @@ import { Elysia } from "elysia";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { nowIso } from "./infrastructure/db";
+import { compressMapResponse } from "./infrastructure/compression";
+import { registerTemplateHeader } from "./domain/registerWide";
 import { authRoutes } from "./http/auth.routes";
 import { bidanRoutes } from "./http/bidan.routes";
 import { kaderRoutes } from "./http/kader.routes";
 
 export function createApp() {
   const app = new Elysia()
+    // Kompresi dipasang pertama & inline: berlaku untuk semua route
+    // berikutnya termasuk sub-plugin (auth/bidan/kader).
+    .mapResponse(compressMapResponse)
     .get("/health", () => ({ ok: true, ts: nowIso() }))
     .use(authRoutes)
     .use(bidanRoutes)
@@ -25,6 +30,10 @@ export function createApp() {
       ".png": "image/png",
       ".jpg": "image/jpeg",
       ".webp": "image/webp",
+      ".mp3": "audio/mpeg",
+      ".m4a": "audio/mp4",
+      ".ogg": "audio/ogg",
+      ".wav": "audio/wav",
       ".csv": "text/csv; charset=utf-8",
       ".ico": "image/x-icon",
     };
@@ -38,6 +47,19 @@ export function createApp() {
             "content-type":
               mime[extname(filePath)] ?? "application/octet-stream",
             "cache-control": "public, max-age=31536000, immutable",
+          },
+        });
+      })
+      // Template register digenerate untuk tahun berjalan supaya kolom
+      // bb_YYYY_MM selalu cocok dengan siklus yang sedang berjalan.
+      .get("/template-register.csv", () => {
+        const headers = registerTemplateHeader(new Date().getFullYear());
+        return new Response(`${headers.join(",")}\n`, {
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition":
+              'attachment; filename="template-register.csv"',
+            "cache-control": "no-cache",
           },
         });
       })
