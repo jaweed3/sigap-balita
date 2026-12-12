@@ -8,4 +8,6 @@
 @import "./agentMode/palette.css";
 @import "./agentMode/child.css";
 @import "./agentMode/ask.css";
+@import "./agentMode/steps.css";
+@import "./agentMode/steps-cards.css";
 @import "./agentMode/kader.css";

@@ -1,6 +1,5 @@
 import { createSignal, Show } from "solid-js";
 import type { Accessor } from "solid-js";
-import mascotLoading from "../../assets/mascot-loading.png";
 import mascotSad from "../../assets/mascot-sad.webp";
 import BabyAvatar from "../BabyAvatar";
 import { childDisplayName, motherLabel } from "../../lib/format";
@@ -10,6 +9,8 @@ export interface AskAnswer {
   title: string;
   lines: string[];
   children: any[];
+  /** Sumber data yang dipakai handler (jejak langkah tool di graph). */
+  sources?: string[];
 }
 export interface AskTurn {
   id: number;
@@ -162,18 +163,11 @@ export function AskTurnView(props: {
           </Show>
         }
       >
-        <div class="agent-ask-loading">
-          <img
-            class="agent-ask-loading-img mascot-bob"
-            src={mascotLoading}
-            alt="Maskot Melati menunggu"
-            width="200"
-            height="200"
-          />
-          <p class="agent-ask-loading-text">
-            Sabar ya, Melati lagi nyari informasi lengkapnya…
-          </p>
-        </div>
+        {/* Maskot + teks tunggu kini dipegang StepGraph di atas utas;
+            kartu ini cukup menandai giliran sedang berjalan. */}
+        <p class="agent-ask-loading-text">
+          Melati lagi bekerja — lihat langkahnya di atas ya…
+        </p>
       </Show>
     </article>
   );

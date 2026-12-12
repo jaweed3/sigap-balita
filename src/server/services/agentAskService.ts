@@ -24,6 +24,21 @@ import { answerBidanKaderWorkload } from "./agentAsk/kaderWorkload";
 
 export type { AskAnswer } from "./agentAsk/types";
 
+/** Sumber data per intent: domain data yang benar-benar dibaca handler
+ *  (label jujur untuk jejak langkah "tool" di UI, bukan nama fungsi). */
+const SOURCES_BY_INTENT: Record<string, string[]> = {
+  skdn: ["SKDN · register + timbangan"],
+  "visit-list": ["pindaian kunjungan"],
+  immunization: ["imunisasi balita"],
+  child: ["riwayat balita"],
+  coverage: ["rekap register per RT"],
+  "kader-workload": ["tugas kader siklus ini"],
+};
+
+function withSources(answer: AskAnswer, intent: string): AskAnswer {
+  return { ...answer, sources: SOURCES_BY_INTENT[intent] ?? [] };
+}
+
 /**
  * "Tanya ke Melati" — jawaban deterministik dari data posyandu yang
  * sudah ada (tanpa LLM, tanpa efek samping: tidak membuat siklus/run
@@ -41,28 +56,28 @@ export function askMelati(user: UserRow, questionRaw: string): AskAnswer {
 
   switch (ctx.intent) {
     case "help":
-      return answerBidanHelp(ctx);
+      return withSources(answerBidanHelp(ctx), ctx.intent);
 
     case "skdn":
-      return answerSkdn(ctx);
+      return withSources(answerSkdn(ctx), ctx.intent);
 
     case "visit-list":
-      return answerBidanVisitList(ctx);
+      return withSources(answerBidanVisitList(ctx), ctx.intent);
 
     case "immunization":
-      return answerBidanImmunization(ctx);
+      return withSources(answerBidanImmunization(ctx), ctx.intent);
 
     case "kader-workload":
-      return answerBidanKaderWorkload(ctx);
+      return withSources(answerBidanKaderWorkload(ctx), ctx.intent);
 
     case "coverage":
-      return answerCoverage(ctx);
+      return withSources(answerCoverage(ctx), ctx.intent);
 
     case "child":
-      return answerBidanChild(ctx);
+      return withSources(answerBidanChild(ctx), ctx.intent);
 
     default:
-      return answerBidanFallback(ctx);
+      return withSources(answerBidanFallback(ctx), ctx.intent);
   }
 }
 
@@ -79,13 +94,13 @@ function askMelatiKader(user: UserRow, question: string): AskAnswer {
       return answerKaderHelp(ctx);
 
     case "visit-list":
-      return answerKaderVisitList(ctx);
+      return withSources(answerKaderVisitList(ctx), ctx.intent);
 
     case "immunization":
-      return answerKaderImmunization(ctx);
+      return withSources(answerKaderImmunization(ctx), ctx.intent);
 
     case "child":
-      return answerKaderChild(ctx);
+      return withSources(answerKaderChild(ctx), ctx.intent);
 
     case "skdn":
     case "kader-workload":

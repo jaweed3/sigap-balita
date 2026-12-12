@@ -1,13 +1,33 @@
 import { createSignal } from "solid-js";
 import { api, unwrap } from "../../api";
-import { playError, playSuccess } from "../../lib/sfx";
+import { playError, playStep, playSuccess } from "../../lib/sfx";
 import type { AskTurn } from "./askTurn";
+import type { AgentPhase } from "./stepGraph";
 import { prefersReducedMotion } from "./helpers";
 
-/** Giliran "Tanya ke Melati" (pertanyaan bebas → POST /api/agent/ask). */
+const delay = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Giliran "Tanya ke Melati" + fase graph langkah (StepGraph):
+ * 1 mencari (request berjalan) → 2 tool (sumber data dipanggil) →
+ * 3 menyusun (respons diterima, jawaban dirangkai tampil) → 4 hasil.
+ * Efek suara per transisi fase lewat sfx (playStep). Durasi minimum
+ * per fase dihormati agar tiap langkah sempat terlihat; dimatikan
+ * pada prefers-reduced-motion.
+ */
 export function createAskSession(opts: { onAskStart: () => void }) {
   const [turns, setTurns] = createSignal<AskTurn[]>([]);
+  const [phase, setPhase] = createSignal<AgentPhase>(0);
+  const [sources, setSources] = createSignal<string[]>([]);
+  const [resultTitle, setResultTitle] = createSignal<string | null>(null);
   let turnSeq = 0;
+  let step2Timer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearStep2 = () => {
+    if (step2Timer) clearTimeout(step2Timer);
+    step2Timer = null;
+  };
 
   async function askMelati(raw: string) {
     const q = raw.trim();
@@ -16,20 +36,59 @@ export function createAskSession(opts: { onAskStart: () => void }) {
     // pengajuan baru menggantikan kartu sebelumnya — hasil gagal lama
     // ter-flush, tidak menumpuk di bawah hasil yang benar.
     const id = ++turnSeq;
+    clearStep2();
     setTurns([{ id, question: q, loading: true }]);
+    setSources([]);
+    setResultTitle(null);
+    setPhase(1);
+    playStep(1);
     opts.onAskStart();
+    const reduced = prefersReducedMotion();
+    const startedAt = Date.now();
+    step2Timer = setTimeout(
+      () => {
+        if (turnSeq !== id) return;
+        setPhase(2);
+        playStep(2);
+      },
+      reduced ? 0 : 550,
+    );
     try {
       const res = await unwrap(
         (api.api as any).agent.ask.post({ question: q }) as any,
       );
-      // Bunyi hasil pencarian: ketemu = chime naik, tidak ketemu = turun lembut.
+      clearStep2();
+      if (turnSeq !== id) return;
+      // Respons bisa tiba sebelum timer fase 2 — naikkan ke fase 2 dulu
+      // supaya langkah tool tetap tampil, bukan langsung lompat ke 3.
+      if (phase() === 1) {
+        setPhase(2);
+        playStep(2);
+      }
+      // Hormati durasi minimum fase 1+2 agar graph terbaca sebagai langkah.
+      if (!reduced) {
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < 1150) await delay(1150 - elapsed);
+      }
+      if (turnSeq !== id) return;
+      setSources(res?.sources ?? []);
+      setResultTitle(res?.title ?? null);
+      setPhase(3);
+      playStep(3);
+      if (!reduced) await delay(750);
+      if (turnSeq !== id) return;
+      // Bunyi hasil: ketemu = chime naik, tidak ketemu = turun lembut.
       if (res?.intent === "fallback") playError();
       else playSuccess();
       setTurns((t) =>
         t.map((x) => (x.id === id ? { ...x, loading: false, answer: res } : x)),
       );
+      setPhase(4);
     } catch {
+      clearStep2();
+      if (turnSeq !== id) return;
       playError();
+      setPhase(4);
       setTurns((t) =>
         t.map((x) =>
           x.id === id
@@ -44,6 +103,7 @@ export function createAskSession(opts: { onAskStart: () => void }) {
       );
     }
     requestAnimationFrame(() => {
+      if (turnSeq !== id) return;
       document.querySelector(`[data-ask-turn="${id}"]`)?.scrollIntoView({
         block: "nearest",
         behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -52,8 +112,13 @@ export function createAskSession(opts: { onAskStart: () => void }) {
   }
 
   function reset() {
+    turnSeq++;
+    clearStep2();
     setTurns([]);
+    setPhase(0);
+    setSources([]);
+    setResultTitle(null);
   }
 
-  return { turns, askMelati, reset };
+  return { turns, phase, sources, resultTitle, askMelati, reset };
 }

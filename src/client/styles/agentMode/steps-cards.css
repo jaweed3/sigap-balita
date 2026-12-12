@@ -1,0 +1,240 @@
+/* ── Kartu langkah graph Melati (lanjutan steps.css): kartu sejajar,
+   chip sumber data, funnel menyusun, skeleton, dan kartu hasil. ── */
+
+/* Kartu langkah sejajar di bawah node masing-masing. */
+.agent-steps-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.agent-steps-card {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 16px;
+  min-height: 150px;
+  transition:
+    border-color 0.35s ease,
+    background 0.35s ease,
+    box-shadow 0.35s ease,
+    opacity 0.35s ease;
+}
+
+.agent-steps-card.is-todo {
+  background: var(--surface-alt);
+  opacity: 0.72;
+}
+
+.agent-steps-card.is-done {
+  border-color: var(--green-border);
+}
+
+.agent-steps-card.is-active {
+  border: 2px solid var(--amber-border);
+  background: #fffdf5;
+  box-shadow: 0 12px 28px rgba(180, 83, 9, 0.12);
+  animation: agent-steps-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes agent-steps-card-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.agent-steps-phrase {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.agent-steps-card.is-todo .agent-steps-phrase {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.agent-steps-detail {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.agent-steps-card.is-todo .agent-steps-detail {
+  color: var(--muted);
+}
+
+/* Skeleton memindai register (langkah 1). */
+.agent-steps-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.agent-steps-skel span {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    100deg,
+    var(--surface-alt) 40%,
+    var(--line) 50%,
+    var(--surface-alt) 60%
+  );
+  background-size: 200% 100%;
+  animation: agent-steps-shimmer 1.3s linear infinite;
+}
+
+@keyframes agent-steps-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+/* Chip sumber data (langkah 2). */
+.agent-steps-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-steps-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+  animation: agent-steps-chip-in 0.4s ease both;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+
+.agent-steps-chip.is-done {
+  background: var(--green-soft);
+  color: var(--emerald);
+}
+
+@keyframes agent-steps-chip-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Funnel menyusun (langkah 3): batang tumbuh berurutan saat aktif. */
+.agent-steps-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.agent-steps-bar {
+  height: 11px;
+  border-radius: 6px;
+  background: var(--line-strong);
+  width: 24%;
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agent-steps-bar.is-wide.is-on {
+  width: 100%;
+  background: var(--amber-border);
+  transition-delay: 0s;
+}
+
+.agent-steps-bar.is-mid.is-on {
+  width: 64%;
+  background: var(--green-border);
+  transition-delay: 0.15s;
+}
+
+.agent-steps-bar.is-one.is-on {
+  width: 36%;
+  background: var(--emerald);
+  transition-delay: 0.3s;
+}
+
+/* Kartu hasil (langkah 4). */
+.agent-steps-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  animation: agent-steps-card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.agent-steps-result strong {
+  font-size: 15px;
+  color: var(--emerald-deep);
+  line-height: 1.35;
+}
+
+.agent-steps-result span {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .agent-steps-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .agent-steps-node-dot {
+    width: 42px;
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .agent-steps-rail,
+  .agent-steps-progress {
+    top: 21px;
+  }
+
+  .agent-steps-mascot {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-steps,
+  .agent-steps-card.is-active,
+  .agent-steps-chip,
+  .agent-steps-result {
+    animation: none;
+  }
+
+  .agent-steps-node.is-active .agent-steps-node-dot,
+  .agent-steps-skel span {
+    animation: none;
+  }
+
+  .agent-steps-progress,
+  .agent-steps-bar,
+  .agent-steps-node-dot {
+    transition: none;
+  }
+}

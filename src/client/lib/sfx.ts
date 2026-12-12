@@ -96,6 +96,21 @@ export function playWhoosh(): void {
   tone(480, 1440, 0.06, 0.34, "triangle", 0.045);
 }
 
+/**
+ * Langkah graph Mode Agen (1 mencari · 2 tool · 3 menyusun): blip naik
+ * pendek per tahap supaya progres terdengar tanpa file audio. Tahap 4
+ * (hasil) memakai playSuccess/playError yang sudah ada.
+ */
+export function playStep(phase: 1 | 2 | 3): void {
+  if (phase === 1) tone(520, 560, 0, 0.07, "sine", 0.045);
+  else if (phase === 2) {
+    tone(660, 660, 0, 0.06, "triangle", 0.06);
+    tone(880, 880, 0.055, 0.09, "triangle", 0.055);
+  } else {
+    tone(740, 990, 0, 0.11, "sine", 0.06);
+  }
+}
+
 /** Keluar Mode Agen: sapuan turun, kebalikan masuk. */
 export function playWhooshDown(): void {
   tone(920, 240, 0, 0.32, "sine", 0.09);

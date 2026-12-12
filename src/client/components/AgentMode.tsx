@@ -6,6 +6,7 @@ import { AgentComposer } from "./agentMode/composer";
 import { SearchDropdown } from "./agentMode/searchDropdown";
 import { ChildPopup } from "./agentMode/childPopup";
 import { AskThread } from "./agentMode/askTurn";
+import { StepGraph } from "./agentMode/stepGraph";
 import { createReveal } from "./agentMode/useReveal";
 import { createAgentSearch } from "./agentMode/useAgentSearch";
 import { createAskSession } from "./agentMode/useAskSession";
@@ -23,6 +24,8 @@ import { createKaderOutcome } from "./agentMode/useKaderOutcome";
  * (ikon sesuai aksi). Panah ↑/↓ + Enter atau mouse untuk memilih.
  * Balita terpilih membuka popup biodata + aksi tersering anak itu;
  * aksi terpilih langsung membuka service terkait di dashboard normal.
+ * Pertanyaan bebas dijawab /agent/ask dengan graph langkah Melati
+ * (StepGraph: mencari → tool → menyusun → hasil) + efek suara sfx.
  */
 
 export default function AgentMode(props: { userName: string; role: Role }) {
@@ -191,6 +194,14 @@ export default function AgentMode(props: { userName: string; role: Role }) {
                   />
                 );
               }}
+            </Show>
+
+            <Show when={ask.phase() > 0}>
+              <StepGraph
+                phase={ask.phase}
+                sources={ask.sources}
+                resultTitle={ask.resultTitle}
+              />
             </Show>
 
             <AskThread turns={ask.turns} onPickChild={search.pickChild} />
