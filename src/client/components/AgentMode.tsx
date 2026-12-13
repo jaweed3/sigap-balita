@@ -39,6 +39,7 @@ export default function AgentMode(props: { userName: string; role: Role }) {
   const search = createAgentSearch({
     role: () => props.role,
     goToHash: reveal.goToHash,
+    onSearchPick: () => ask.reset(),
   });
   const ask = createAskSession({
     onAskStart: () => search.clearForAsk(),

@@ -14,6 +14,9 @@ import { prefersReducedMotion } from "./helpers";
 interface AgentSearchOptions {
   role: Accessor<Role>;
   goToHash: (hash: string) => void;
+  /** Dipanggil saat item pencarian dipilih — sesi tanya lama dibersihkan
+   *  agar jejak jawaban sebelumnya tidak tertinggal di bawah popup. */
+  onSearchPick?: () => void;
 }
 
 /** Mesin pencarian mode agen: balita + aksi, navigasi dropdown, popup terpilih. */
@@ -145,6 +148,7 @@ export function createAgentSearch(opts: AgentSearchOptions) {
   }
 
   function selectItem(item: SearchItem) {
+    opts.onSearchPick?.();
     if (item.kind === "child") {
       playSlide();
       setSelectedChild(item.child);
