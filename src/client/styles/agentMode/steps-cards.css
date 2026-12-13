@@ -208,8 +208,7 @@
     font-size: 16px;
   }
 
-  .agent-steps-rail,
-  .agent-steps-progress {
+  .agent-steps-railwrap {
     top: 21px;
   }
 

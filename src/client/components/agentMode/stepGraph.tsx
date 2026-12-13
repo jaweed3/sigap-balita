@@ -76,12 +76,13 @@ export function StepGraph(props: {
       </div>
 
       <ol class="agent-steps-track">
-        <span class="agent-steps-rail" aria-hidden="true" />
-        <span
-          class="agent-steps-progress"
-          style={{ width: `${progressPct()}%` }}
-          aria-hidden="true"
-        />
+        <span class="agent-steps-railwrap" aria-hidden="true">
+          <span class="agent-steps-rail" />
+          <span
+            class="agent-steps-progress"
+            style={{ width: `${progressPct()}%` }}
+          />
+        </span>
         {[1, 2, 3, 4].map((no) => (
           <li class={`agent-steps-node is-${state(no)}`}>
             <span class="agent-steps-node-dot">

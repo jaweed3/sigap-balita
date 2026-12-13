@@ -51,17 +51,26 @@
   list-style: none;
 }
 
-.agent-steps-rail,
-.agent-steps-progress {
+/* Rel hanya membentang antar-pusat node (12.5%–87.5%); progres adalah
+   lebar di dalam rel itu — jangan pernah keluar melewati node terakhir. */
+.agent-steps-railwrap {
   position: absolute;
   top: 27px;
   left: 12.5%;
+  right: 12.5%;
   height: 5px;
+}
+
+.agent-steps-rail,
+.agent-steps-progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
   border-radius: 3px;
 }
 
 .agent-steps-rail {
-  right: 12.5%;
+  width: 100%;
   background: var(--line-strong);
 }
 
