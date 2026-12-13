@@ -41,12 +41,14 @@ interface ChildPopupProps {
 }
 
 export function ChildPopup(props: ChildPopupProps) {
-  const child = props.child;
+  // Accessor: props.child berubah saat balita terpilih berganti
+  // (klik anak lain di daftar) — jangan ditangkap sekali di mount.
+  const child = () => props.child;
   return (
     <section
       class="agent-child-popup"
       role="dialog"
-      aria-label={`Biodata ${childDisplayName(child)}`}
+      aria-label={`Biodata ${childDisplayName(child())}`}
     >
       <button
         type="button"
@@ -61,19 +63,21 @@ export function ChildPopup(props: ChildPopupProps) {
       </button>
 
       <header class="agent-child-head">
-        <BabyAvatar child={child} size={58} />
+        <BabyAvatar child={child()} size={58} />
         <div>
-          <h3>{childDisplayName(child)}</h3>
+          <h3>{childDisplayName(child())}</h3>
           <p>
-            {motherLabel(child)}
-            {child?.date_of_birth ? ` · ${ageLabel(child.date_of_birth)}` : ""}
-            {child?.rt_rw ? ` · ${child.rt_rw}` : ""}
+            {motherLabel(child())}
+            {child()?.date_of_birth
+              ? ` · ${ageLabel(child().date_of_birth)}`
+              : ""}
+            {child()?.rt_rw ? ` · ${child().rt_rw}` : ""}
           </p>
         </div>
       </header>
 
       <dl class="agent-child-biodata">
-        {biodataRows(child).map((r) => (
+        {biodataRows(child()).map((r) => (
           <>
             <dt>{r.label}</dt>
             <dd>{r.value}</dd>
@@ -85,7 +89,7 @@ export function ChildPopup(props: ChildPopupProps) {
         when={props.role === "BIDAN"}
         fallback={
           <Show
-            when={child.active_task}
+            when={child()?.active_task}
             fallback={
               <p class="agent-kader-none">
                 Belum ada tugas kunjungan untuk balita ini.
@@ -93,8 +97,8 @@ export function ChildPopup(props: ChildPopupProps) {
             }
           >
             {(t) => {
-              const task = t();
-              const st = () => props.amTaskStatus() ?? task.status;
+              const task = () => t();
+              const st = () => props.amTaskStatus() ?? task()?.status;
               return (
                 <div class="agent-kader-actions">
                   <p class="agent-kader-status">
@@ -108,8 +112,8 @@ export function ChildPopup(props: ChildPopupProps) {
                       disabled={props.amBusy()}
                       onClick={() =>
                         void props.onStartVisit(
-                          task.id,
-                          childDisplayName(child),
+                          task()?.id,
+                          childDisplayName(child()),
                         )
                       }
                     >
@@ -142,7 +146,7 @@ export function ChildPopup(props: ChildPopupProps) {
                       onNotesChange={props.onNotesChange}
                       onAbsenceReasonChange={props.onAbsenceReasonChange}
                       onPromisedDateChange={props.onPromisedDateChange}
-                      onSave={() => props.onSaveOutcome(task.id, child)}
+                      onSave={() => props.onSaveOutcome(task()?.id, child())}
                     />
                   </Show>
                   <Show when={props.amFeedback()}>
@@ -161,7 +165,7 @@ export function ChildPopup(props: ChildPopupProps) {
         }
       >
         <div class="agent-child-actions">
-          {childActions(child).map((a) => {
+          {childActions(child()).map((a) => {
             const Icon = a.icon;
             return (
               <button
@@ -172,7 +176,7 @@ export function ChildPopup(props: ChildPopupProps) {
                     try {
                       sessionStorage.setItem(
                         "sigap_open_child",
-                        JSON.stringify(child),
+                        JSON.stringify(child()),
                       );
                     } catch {
                       // Handoff gagal — tetap pindah ke daftar.

@@ -164,9 +164,13 @@ export default function AgentMode(props: { userName: string; role: Role }) {
               </Show>
             </div>
 
-            <Show when={search.popupChild()}>
+            {/* keyed: Show non-keyed me-cache render pertama — popup akan
+                membeku di anak pertama. Dengan keyed, children menerima
+                NILAI langsung (bukan accessor) dan dibangun ulang tiap
+                popupChild berganti anak. */}
+            <Show when={search.popupChild()} keyed>
               {(c) => {
-                const child = c();
+                const child = c;
                 return (
                   <ChildPopup
                     child={child}
