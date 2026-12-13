@@ -5,7 +5,7 @@
 
 .agent-steps {
   width: min(1020px, 96%);
-  margin-top: 22px;
+  margin-top: 14px;
   animation: agent-steps-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -28,8 +28,8 @@
 }
 
 .agent-steps-mascot {
-  width: 84px;
-  height: 84px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   mix-blend-mode: multiply;
   user-select: none;
@@ -38,15 +38,22 @@
 .agent-steps-headline {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(19px, 2.4vw, 25px);
+  font-size: clamp(17px, 2vw, 21px);
   color: var(--ink);
+}
+
+/* Selesai: kepala graph menyusut hilang — frasa hasil sudah terwakili
+   kartu langkah 4 + kartu jawaban di bawahnya. Menghemat ruang vertikal
+   supaya seluruh tampilan muat satu layar desktop (tanpa scroll). */
+.agent-steps.is-done-all .agent-steps-head {
+  display: none;
 }
 
 /* Stepper: rel + progres terisi mengikuti fase. */
 .agent-steps-track {
   position: relative;
   display: flex;
-  margin: 18px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -55,7 +62,7 @@
    lebar di dalam rel itu — jangan pernah keluar melewati node terakhir. */
 .agent-steps-railwrap {
   position: absolute;
-  top: 27px;
+  top: 23px;
   left: 12.5%;
   right: 12.5%;
   height: 5px;
@@ -86,16 +93,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .agent-steps-node-dot {
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   background: var(--surface);
   border: 2px solid var(--line-strong);

@@ -22,7 +22,9 @@
 }
 
 .agent-mode-main.is-compact {
-  padding-top: 74px;
+  /* Dipadatkan agar graph langkah + kartu jawaban muat satu layar
+     desktop pendek (~768px) tanpa scroll. */
+  padding-top: 30px;
 }
 
 /* Hero (maskot + sapaan): runtuh ke atas saat pertanyaan diajukan. */

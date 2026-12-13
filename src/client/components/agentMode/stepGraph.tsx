@@ -48,7 +48,11 @@ export function StepGraph(props: {
   };
 
   return (
-    <section class="agent-steps" aria-label="Langkah Melati">
+    <section
+      class="agent-steps"
+      classList={{ "is-done-all": props.phase() === 4 }}
+      aria-label="Langkah Melati"
+    >
       <div class="agent-steps-head">
         <Show
           when={props.phase() === 4}
