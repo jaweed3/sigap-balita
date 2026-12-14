@@ -7,3 +7,4 @@ Wants=network-online.target
 Type=oneshot
 ExecStart=%h/sigapbalita/scripts/autodeploy.sh
 TimeoutStartSec=900
+TimeoutStopSec=30s
