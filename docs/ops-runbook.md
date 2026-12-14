@@ -81,7 +81,12 @@ Setup sekali (PC produksi):
    -p 127.0.0.1:3001:3001 -v sigap-monitor-data:/app/data
    louislam/uptime-kuma:1` (atau `podman-compose -f ops/monitoring/compose.yaml up -d`).
 2. Publikasikan lewat tunnel yang sudah ada (tanpa Worker):
-   `cloudflared tunnel route dns wedjaw monitor.<domain-apex>` lalu tambahkan
+   `cloudflared tunnel route dns wedjaw monitor.<domain-apex>` — di PC Putih
+   perintah ini saat ini gagal karena `~/.cloudflared/cert.pem` tidak ada;
+   alternatifnya buat record DNS manual di dashboard Cloudflare: CNAME
+   `monitor` → `<tunnel-id>.cfargotunnel.com` (proxy on), atau jalankan
+   `cloudflared tunnel login` sekali di PC lalu ulangi perintah route dns.
+   Lanjut tambahkan
    ingress `monitor.<domain-apex> -> http://localhost:3001` **sebelum**
    catch-all `http_status:404` di `~/.cloudflared/config.yml`, restart unit
    `cloudflared` (`systemctl --user restart cloudflared`).
@@ -120,11 +125,13 @@ container/proses.
   Cek setting sleep Windows dari PowerShell admin di PC:
   `powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE` — target AC:
   `0x0` (never) bila PC ini memang host produksi.
-- SSH Windows default shell-nya `wsl.exe` yang menolak `-c`, sehingga
-  perintah non-interaktif dari luar gagal dan scp ikut gagal. Perbaikan
-  permanen (PowerShell admin di PC): setel `DefaultShell` di
-  `HKLM\SOFTWARE\OpenSSH` ke `powershell.exe`, lalu restart layanan sshd.
-  Sampai itu dilakukan, akses agent dari luar memakai sesi interaktif.
+- SSH Windows semula default shell-nya `wsl.exe` yang menolak `-c`, sehingga
+  perintah non-interaktif dari luar gagal dan scp ikut gagal. Sudah
+  diperbaiki per 15 Des 2026: `DefaultShell` di `HKLM\SOFTWARE\OpenSSH`
+  disetel ke `powershell.exe` (via `Set-ItemProperty` dari sesi WSL), dan
+  SSH non-interaktif kini bekerja, mis.
+  `ssh pc-putih 'wsl.exe curl -fsS http://127.0.0.1:3000/health'`.
+  Restart layanan sshd masih opsional.
 - Kebersihan image: `deploy.sh up` mem-prune hanya image dangling. Image
   dasar (`docker.io/oven/bun:1-slim`) dan tag `:rollback`/`:<commit>`
   tidak tersentuh. Cek tumpukan dengan `podman system df`.
