@@ -97,8 +97,10 @@ baru — tugas reviewer adalah menolaknya di PR, bukan di audit berikutnya.
 ```bash
 bun run lint       # Biome: 0 error wajib; warning = utang terukur (§5), bukan untuk ditambah
 bun run typecheck  # tsc strict + noUnusedLocals/Parameters, tests/ ikut diperiksa
+bun run check:casing # guard tabrakan nama file beda kapitalisasi (.ts/.tsx sebidang)
+bun run build:web  # build frontend sungguhan — typecheck saja tidak menangkap gagal bundling
 bun test           # unit test domain/selector/service murni
-bun run check      # ketiganya sekaligus — jalankan sebelum minta review
+bun run check      # semuanya sekaligus (lint+format+typecheck+casing+build+test) — jalankan sebelum minta review
 bun run format       # Prettier seluruh repo (src/tests/scripts/api-collection/config)
 ```
 
@@ -122,19 +124,25 @@ jadi drift format gagal di gerbang.
 - Import terurut mengikuti file sekelilingnya (Biome assist dapat menyerap ini
   bertahap saat file disentuh).
 
-## 5. Baseline terukur (saat dokumen ini dibuat)
+## 5. Baseline terukur (diukur ulang 14 Des 2026)
+
+Angka lama di tabel ini sudah tidak cocok dengan HEAD saat audit
+14 Des 2026 (total warning tercatat 356, aktual saat itu 596 dan kini
+607 sesudah pekerjaan paralel) — tabel di bawah adalah hasil
+pengukuran ulang pada tanggal tersebut, bukan target baru.
+Baseline baru = angka ini; ratchet di §6 tetap berlaku dari titik ini.
 
 | Metrik | Jumlah | Target |
 | --- | --- | --- |
 | Biome **error** | **0** | Tetap 0 — gerbang merge |
-| Biome warning total | 356 | Turun bertahap; tidak boleh naik dari perubahan baru |
-| — `noExplicitAny` | 249 | Utang terbesar: turunkan per file yang disentuh (DTO bertipe), target < 100 sebelum `warn`→`error` |
-| — `noConsole` | 15 | Sisa di luar override adapter — bersihkan per sentuhan |
-| — a11y | ±65 | SVG ikon tanpa `title`/`aria-label`, klik tanpa keyboard — perbaiki set ikon dalam satu PR khusus |
-| — `useTemplate`, `noCommaOperator`, `noNonNullAssertion`, dll | ±27 | Safe-fix `bun run lint:fix` per file tersentuh |
-| `any` (grep kasar `src/`) | 215 | Indikator kasar pendamping |
-| LOC `src/` | ±13.051 | — |
-| File > 300 baris | 8 | Pecah saat disentuh berikutnya (lihat anti-pattern #4) |
+| Biome warning total | 607 (+16 info) | Turun bertahap; tidak boleh naik dari perubahan baru |
+| — `noExplicitAny` | 435 | Utang terbesar: turunkan per file yang disentuh (DTO bertipe), target < 100 sebelum `warn`→`error` |
+| — `noConsole` | 9 | Sisa di luar override adapter — bersihkan per sentuhan |
+| — a11y | 94 | SVG ikon tanpa `title`/`aria-label`, klik tanpa keyboard — perbaiki set ikon dalam satu PR khusus |
+| — `useTemplate` (10), `noCommaOperator` (7), `noNonNullAssertion` (50), dll | 67 untuk ketiganya | Safe-fix `bun run lint:fix` per file tersentuh |
+| `any` (grep kasar `src/`) | 416 baris | Indikator kasar pendamping |
+| LOC `src/` (ts/tsx/css) | 46.397 (server 18.233 + client 27.177 + shared 987) | — |
+| File > 300 baris | 7 (`scripts/check-file-lines.py`: 497 file diperiksa; useKaderData/App.tsx/useKaderActions/KaderView/dashboard.css/kader.css/agent.css dari pekerjaan paralel) | Pecah saat disentuh berikutnya (lihat anti-pattern #4) |
 | `tsconfig` | strict + `noUnused*` + `tests/` | Sudah aktif; jangan dilonggarkan |
 
 Rule yang **error** sejak awal: `noUndeclaredVariables`, `noDoubleEquals`, `noVar`

@@ -8,7 +8,7 @@ sebagai `reply_code` terjemahan (badan pesan tidak ditampilkan); kader kirim WA 
 centang SAJI state lokal; imunisasi & balita baru tetap lewat bidan. Satu deviasi dari rencana awal:
 `visit_outcomes.task_id` yang tadinya `UNIQUE` (MVP 1 outcome) dilonggarkan — kunjungan ulang
 `RESCHEDULED` perlu outcome kedua. Ada migrasi rebuild tabel di `db.ts` untuk DB existing dan cermin
-di `db/schema.sql`.
+di `db/schema/`.
 
 Tujuan: menaikkan role kader ke tingkat kematangan yang setara bidan, tanpa melanggar
 gerbang yang sudah ada — bidan tetap menyetujui antrean sebelum dispatch, kader tidak
@@ -85,7 +85,7 @@ persetujuan bidan atas template-nya.
 
 ## 2. Batasan yang tidak boleh dilanggar
 
-Dipertahankan dari arsitektur yang sudah ada (lihat README & `db/schema.sql`):
+Dipertahankan dari arsitektur yang sudah ada (lihat README & `db/schema/`):
 
 - Kader **tidak** menyetujui tugasnya sendiri, tidak dispatch, tidak memutuskan
   rujukan, tidak mengubah status imunisasi, tidak menjalankan agen, tidak
@@ -344,4 +344,4 @@ web (komunikasi tugas tetap lewat owner tugas + WA template).
 Tidak ada perubahan skema database yang dibutuhkan Fase 0–2 (semua tabel yang
 dipakai sudah ada: `kader_assignments`, `visit_tasks`, `visit_outcomes`,
 `measurements`, `immunizations`, `messages`, `wa_inbound`, `referrals`). Skema
-PostgreSQL di `db/schema.sql` harus tetap dicerminkan bila kelak ada kolom baru.
+PostgreSQL di `db/schema/` harus tetap dicerminkan bila kelak ada kolom baru.

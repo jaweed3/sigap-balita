@@ -1,4 +1,4 @@
--- Skema SQLite untuk demo lokal (Bun). Target produksi: db/schema.sql (PostgreSQL).
+-- Skema SQLite untuk demo lokal (Bun). Target produksi: db/schema/ (PostgreSQL).
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS posyandus (

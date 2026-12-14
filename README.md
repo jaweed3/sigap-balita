@@ -35,14 +35,14 @@ bun run dev         # terminal 1: Elysia di :3000
 bun run dev:web     # terminal 2: Vite di :5173
 ```
 
-Akun demo (setara untuk semua peran): `bidan` · `kader1` · `kader2`, kata sandi **`demo1234`**.
+Akun demo (setara untuk semua peran): `bidan` · `kader1` · `kader2`, kata sandi **`demo1234`** — khusus mode non-production. Di production (`NODE_ENV=production`), kata sandi awal akun demo diambil dari env `DEMO_PASSWORD`; bila tidak diset, server mengenerate kata sandi acak dan menuliskannya sekali di log seed — segera ganti lewat Pengaturan → Ganti kata sandi sesudah login pertama. Login yang gagal 5 kali dalam 10 menit dikunci sementara (HTTP 429 + header `Retry-After`).
 
 Verifikasi:
 
 ```bash
 bun test            # unit test aturan pindaian (domain)
 bunx tsc --noEmit   # typecheck penuh client + server
-bun run check       # lint (Biome) + typecheck + test — aturan & anti-pattern: aturan-kode.md
+bun run check       # lint (Biome) + format + typecheck + casing guard + build web + test — aturan & anti-pattern: aturan-kode.md
 ```
 
 ## Arsitektur
@@ -77,7 +77,7 @@ Keputusan kunci:
 - **Tool-calling sesuai use case (bukan chatbot bebas).** Model memilih urutan tool domain read-only sendiri dalam loop tercatat (`src/server/domain/agentTools.ts`): `get_register_overview` → `compute_skdn` + `scan_missing_services` → `get_child_history` (telusuri anak prioritas) → `draft_household_brief` (brief kunjungan SAJI) → `get_coverage_by_rt` / `get_kader_workload` → ringkasan narasi untuk bidan. Guardrail di server: periode run dikunci (argumen periode model di-clamp), flags/SKDN yang disimpan selalu output tool kanonis penuh (bukan saringan/karangan model), model hanya menerima kode register `child_alias` — nama anak/NIK/nomor ibu tidak dikirim dan narasinya disanitasi dari kode alias — tool tak dikenal/anak tak ditemukan dikembalikan sebagai error untuk dicoba lagi, dan berhenti sebelum tool inti memicu pengingat. Tanpa `LLM_API_KEY`, orkestrator deterministik menjalankan tool inti yang sama.
 - **Guardrail di server, bukan di prompt.** Dispatch menolak antrean yang belum disetujui bidan; setiap tool call divalidasi dan diaudit (`agent_runs`, `tool_calls`, `audit_logs` append-only).
 - **Adapter untuk integrasi masa depan.** Sumber data sekarang CSV/XLSX (nanti API ASIK/SatuSehat); notifikasi sekarang simulasi WhatsApp (nanti WhatsApp Business API). Mengganti keduanya tidak menyentuh domain services.
-- **Database demo SQLite embedded** agar clone-and-run tanpa layanan eksternal; skema PostgreSQL di `db/schema.sql` adalah target produksi dengan struktur tabel yang sama.
+- **Database demo SQLite embedded** agar clone-and-run tanpa layanan eksternal; skema PostgreSQL di `db/schema/` (8 file SQL per domain) adalah target produksi dengan struktur tabel yang sama.
 - **Read path ringan tanpa ganti protokol:** Eden tetap dipakai; GET read dikompresi (brotli/gzip, `src/server/infrastructure/compression.ts`) dan conditional-GET via ETag (`httpCache.ts`, selalu `private, max-age=0`). DTO list dipisah dari detail (`/api/children` ramping vs `/api/children/:id/detail` penuh), dan `/api/summary` hanya membawa inti dashboard — jejak agen, audit, log WA dimuat halaman masing-masing (`/api/agent-trace`, `/api/audit-trail`, `/api/messages`). Angka sebelum/sesudah dan pemicu Fase 2C (pushdown agregat SQL bila skala membesar) tercatat sebagai komentar di service terkait; ukur ulang kapan pun dengan `bun scripts/bench-api.ts`.
 
 ## Komunikasi WhatsApp — ibu tidak perlu web/aplikasi
@@ -128,6 +128,7 @@ Deploy yang sudah berjalan: PC Putih (WSL2 Ubuntu, `~/sigapbalita`), Podman root
 - **State hanya di volume `/data`** (`app.db` SQLite + `baileys-auth/` bila WA sungguhan). Update aplikasi = build ulang + ganti container; volume tidak disentuh. Backup: berhenti/pause container lalu salin file SQLite dari volume (atau `sqlite3 app.db .backup`), karena SQLite = **satu proses penulis** — jangan menjalankan lebih dari satu replica di volume yang sama.
 - **TLS wajib di produksi**: `NODE_ENV=production` membuat cookie sesi berflag `Secure`, jadi aplikasi harus diakses lewat HTTPS (terminasi TLS di reverse proxy, atau jaringan terpercaya/VPN). Di `http://` biasa browser menolak cookie setelah login. Di mesin lokal tanpa proxy, akses memakai `http://127.0.0.1:3000` masih bisa untuk uji API (curl), tapi login UI penuh butuh HTTPS atau `NODE_ENV` non-production.
 - **Default aman**: image menyetel `WHATSAPP_PROVIDER=simulated` (pesan hanya tercatat di outbox). Untuk WA sungguhan, setel `WHATSAPP_PROVIDER=baileys`, sediakan volume untuk `BAILEYS_AUTH_DIR`, dan pairing QR sekali dari halaman Evaluasi & WA.
+- **Kredensial pertama di production**: seed awal memakai env `DEMO_PASSWORD` bila diset; bila tidak, kata sandi acak digenerate dan ditulis sekali ke log container (`podman logs`) — login pertama pakai nilai itu lalu segera ganti lewat Pengaturan → Ganti kata sandi (sesi lain otomatis diputus). Jangan deploy production dengan `DEMO_PASSWORD=demo1234` untuk data nyata. Login gagal 5×/10 menit per username dikunci sementara (429).
 - Verifikasi cepat sesudah deploy: `curl http://127.0.0.1:3000/health` harus `{"ok":true}`; healthcheck container mencapai `healthy` dalam ~1 menit pertama. Ukuran image terukur saat dokumen ini ditulis: ±324 MB (didominasi runtime Bun + dependensi produksi termasuk Baileys) — optimasi lanjutan (mis. memangkas aset maskot `dist/`, memisahkan dependensi Baileys) adalah pekerjaan terpisah bila target footprint diperketat.
 
 ### Subdomain `sigap.wedjaw.my.id` via Cloudflare Tunnel
@@ -158,7 +159,8 @@ Wrangler/Worker dengan sengaja TIDAK dipakai untuk jalur ini karena kode server 
 | --------------- | ------------- | --------------------------------------------------------- |
 | `PORT`          | `3000`        | Port server                                               |
 | `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite demo                                   |
-| `LLM_API_KEY`   | —             | Kunci provider LLM OpenAI-compatible; kosong = agen deterministik (fallback) |
+| `LLM_API_KEY`   | —             | Kunci provider LLM OpenAI-compatible; kosong/tidak diset = agen deterministik (fallback). `OPENAI_API_KEY` dari environment sengaja **tidak** dibaca, supaya env global mesin tidak diam-diam mengaktifkan panggilan LLM berbayar |
+| `DEMO_PASSWORD` | `demo1234` (non-production saja) | Kata sandi awal akun demo hasil seed. Di production bila tidak diset, digenerate acak dan dicatat sekali di log seed — ganti segera lewat Pengaturan → Ganti kata sandi |
 | `LLM_BASE_URL`  | `https://api.openai.com/v1` | Base URL gateway LLM (proxy/router OpenAI-compatible boleh) |
 | `LLM_MODEL`     | `gpt-4o-mini` | Model yang mendukung tool calling                             |
 | `NODE_ENV`      | —             | `production` untuk cookie `Secure` + serving build statis |
