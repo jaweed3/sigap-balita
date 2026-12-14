@@ -4,7 +4,6 @@ import OnboardingFlow from "../components/OnboardingFlow";
 import LoadingOverlay from "../components/LoadingOverlay";
 import FeedbackPopup from "../components/FeedbackPopup";
 import WorkReminder from "../components/WorkReminder";
-import { fmtDateTimeId } from "../lib/format";
 import { useOnboarding } from "../lib/useOnboarding";
 import type {
   AbsenceReasonCode,
@@ -18,10 +17,11 @@ import KaderHistoryPage from "./kader/KaderHistoryPage";
 import KaderSettingsPage from "./kader/KaderSettingsPage";
 import { useKaderData } from "./kader/useKaderData";
 import type { KaderStatusFilter } from "./kader/selectors";
-import { PAGE_TITLES, type KaderPage } from "./kaderView/pageTitles";
+import type { KaderPage } from "./kaderView/pageTitles";
 import { buildKaderNavItems } from "./kaderView/buildKaderNavItems";
 import { useKaderActions } from "./kaderView/useKaderActions";
 import KaderTodayPage from "./kaderView/KaderTodayPage";
+import KaderHeader from "./kaderView/KaderHeader";
 /** Dashboard kader: container tipis (data useKaderData, aksi useKaderActions, halaman kader/ & kaderView/). */
 export default function KaderView(props: {
   user: PublicUser;
@@ -182,61 +182,23 @@ export default function KaderView(props: {
         />
 
         <main class="main-area">
-          <div class="page-header">
-            <h1>
-              {PAGE_TITLES[page()]}
-              {page() === "hari" && summary()?.cycle ? (
-                <span class="muted"> · {summary().cycle.period_label}</span>
-              ) : null}
-            </h1>
-            <div class="header-actions">
-              <Show when={dataSource() === "cache"}>
-                <span class="offline-chip" role="status">
-                  Luring · data{" "}
-                  {lastSync() ? fmtDateTimeId(lastSync()) : "tersimpan"}
-                </span>
-              </Show>
-              <span class="muted num" style={{ "font-weight": 600 }}>
-                {counts().counts.done} / {counts().counts.total} selesai
-              </span>
-            </div>
-          </div>
-
-          <Show when={dataSource() === "cache"}>
-            <div class="alert kader-offline-banner is-cache" role="status">
-              <span>
-                <strong>Mode luring.</strong>{" "}
-                {offlineStale()
-                  ? "Data tersimpan sudah lama — sambungkan internet untuk memperbarui."
-                  : `Data terakhir ${fmtDateTimeId(lastSync())}. Hasil kunjungan tetap bisa disimpan dan dikirim saat online.`}
-              </span>
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                disabled={busy()}
-                onClick={retryToday}
-              >
-                Coba sambungkan
-              </button>
-            </div>
-          </Show>
-
-          <Show when={queueCount() > 0}>
-            <div class="alert kader-offline-banner">
-              <span>
-                {queueCount()} data kunjungan belum terkirim (offline). Data
-                tersimpan aman di perangkat ini.
-              </span>
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                disabled={busy()}
-                onClick={syncNow}
-              >
-                Sinkronkan sekarang
-              </button>
-            </div>
-          </Show>
+          <KaderHeader
+            page={page()}
+            cycleLabel={
+              page() === "hari"
+                ? (summary()?.cycle?.period_label ?? null)
+                : null
+            }
+            dataSource={dataSource()}
+            lastSync={lastSync()}
+            offlineStale={offlineStale()}
+            queueCount={queueCount()}
+            busy={busy()}
+            doneCount={counts().counts.done}
+            totalCount={counts().counts.total}
+            onRetryToday={retryToday}
+            onSyncNow={syncNow}
+          />
 
           <Show when={page() === "wilayah"}>
             <KaderWilayahPage

@@ -1,12 +1,11 @@
 import { onCleanup, onMount, type Accessor, type Setter } from "solid-js";
-import { kaderApi } from "../../api";
 import type { Feedback } from "../../components/FeedbackPopup";
-import { childDisplayName } from "../../lib/format";
 import type { TaskPatch } from "../../lib/offline/snapshot";
 import type { AbsenceReasonCode, OutcomeCode } from "../../../shared/types";
-import { taskStatusForOutcome } from "../../../shared/kaderSummary";
 import { isActionableStatus } from "../kader/outcomes";
 import type { KaderPage } from "./pageTitles";
+import { useKaderVisitActions } from "./useKaderVisitActions";
+import { useKaderMessageActions } from "./useKaderMessageActions";
 
 export interface KaderActionsDeps {
   selected: Accessor<any>;
@@ -47,7 +46,11 @@ export interface KaderActionsDeps {
   run: (...args: any[]) => Promise<boolean>;
 }
 
-/** Aksi halaman kader atas tugas terpilih (mulai kunjungan, catat hasil, WA ibu, sinkron antrean). */
+/**
+ * Aksi halaman kader atas tugas terpilih (mulai kunjungan, catat hasil,
+ * WA ibu, sinkron antrean). Isi dipecah: useKaderVisitActions (start +
+ * outcome), useKaderMessageActions (nomor WA + kirim pesan).
+ */
 export function useKaderActions(deps: KaderActionsDeps) {
   const {
     selected,
@@ -153,142 +156,35 @@ export function useKaderActions(deps: KaderActionsDeps) {
     return list;
   }
 
-  async function startVisit() {
-    const t = selected();
-    if (!t) return;
-    const result = await runQueued(
-      async () => {
-        await kaderApi.startTask(t.id);
-      },
-      "Kunjungan dimulai. Selamat berkunjung!",
-      {
-        key: `start:${t.id}`,
-        kind: "start",
-        label: `Mulai kunjungan ${childDisplayName(t)}`,
-        payload: { taskId: t.id },
-        queuedAt: new Date().toISOString(),
-      },
-      "Mulai kunjungan tersimpan offline — akan dimulai di server saat online.",
-    );
-    if (result !== "error") {
-      if (result === "queued")
-        applyLocalTaskPatch(t.id, {
-          status: "IN_PROGRESS",
-          started_at: new Date().toISOString(),
-        });
-      setShowOutcomeForm(true);
-      if (result === "ok") refreshKeepingSelection();
-    }
-  }
-
-  async function saveOutcome() {
-    const t = selected();
-    if (!t) return;
-    if (outcome() === "DANGER_SIGN" && !dangerConfirmed()) {
-      setDangerConfirmed(true);
-      return;
-    }
-    const payload = {
-      taskId: t.id,
-      outcome_code: outcome(),
-      notes: notes().trim() || undefined,
-      absence_reason: absenceReason() || undefined,
-      promised_date: promisedDate() || undefined,
-      client_mutation_id: mutationId(),
-    };
-    const result = await runQueued(
-      async () => {
-        await kaderApi.recordOutcome(t.id, payload);
-      },
-      outcome() === "DANGER_SIGN"
-        ? `Tanda bahaya pada ${childDisplayName(t)} dieskalasikan ke bidan.`
-        : `Kunjungan ${childDisplayName(t)} tersimpan.`,
-      {
-        key: payload.client_mutation_id,
-        kind: "outcome",
-        label: `Hasil kunjungan ${childDisplayName(t)}`,
-        payload,
-        queuedAt: new Date().toISOString(),
-      },
-    );
-    if (result === "error") return;
-    if (result === "queued")
-      applyLocalTaskPatch(t.id, {
-        status: taskStatusForOutcome(outcome()),
-        completed_at: new Date().toISOString(),
-        outcome_code: outcome(),
-      });
-    setShowOutcomeForm(false);
-    setMobilePane("list");
-    resetDraft();
-    const list = result === "ok" ? await reloadToday() : tasks();
-    const next = list.find(
-      (x) => x.id !== t.id && isActionableStatus(x.status),
-    );
-    if (next) {
-      setSelectedId(next.id);
-      loadBrief(next.id);
-    } else {
-      setSelectedId(null);
-    }
-  }
-
-  async function saveMotherPhone(phone: string) {
-    const t = selected();
-    if (!t) return;
-    const result = await runQueued(
-      async () => {
-        await kaderApi.updateMotherPhone(t.child_id, phone);
-      },
-      `Nomor WA ibu ${childDisplayName(t)} tersimpan.`,
-      {
-        key: `phone:${t.child_id}:${phone}`,
-        kind: "phone",
-        label: `Nomor WA ibu ${childDisplayName(t)}`,
-        payload: { childId: t.child_id, phone },
-        queuedAt: new Date().toISOString(),
-      },
-    );
-    if (result === "ok") refreshKeepingSelection();
-  }
-
-  async function sendParentMessage(kind: "reminder" | "followup") {
-    const t = selected();
-    if (!t) return;
-    if (offline()) {
-      setFeedback({
-        kind: "error",
-        message:
-          "Kirim WhatsApp butuh koneksi internet. Hasil kunjungan tetap bisa disimpan luring.",
-        key: Date.now(),
-      });
-      return;
-    }
-    const sentInfo: {
-      value: { delivered?: boolean; queued?: boolean } | null;
-    } = { value: null };
-    const ok = await run(
-      async () => {
-        sentInfo.value = await kaderApi.parentMessage(t.id, kind);
-      },
-      kind === "reminder"
-        ? "Pengingat WA diproses."
-        : "Tindak lanjut WA (template) diproses.",
-    );
-    if (ok) {
-      if (sentInfo.value?.queued && !sentInfo.value?.delivered) {
-        setFeedback({
-          kind: "success",
-          message:
-            kind === "reminder"
-              ? "Pengingat tercatat di outbox simulasi — belum terkirim via WhatsApp."
-              : "Tindak lanjut tercatat di outbox simulasi — belum terkirim via WhatsApp.",
-          key: Date.now(),
-        });
-      }
-      loadBrief(t.id);
-    }
-  }
+  const visit = useKaderVisitActions({
+    selected,
+    tasks,
+    setSelectedId,
+    setShowOutcomeForm,
+    setMobilePane,
+    outcome,
+    notes,
+    absenceReason,
+    promisedDate,
+    dangerConfirmed,
+    setDangerConfirmed,
+    mutationId,
+    applyLocalTaskPatch,
+    loadBrief,
+    reloadToday,
+    runQueued,
+    refreshKeepingSelection,
+    resetDraft,
+  });
+  const messages = useKaderMessageActions({
+    selected,
+    offline,
+    setFeedback,
+    loadBrief,
+    refreshKeepingSelection,
+    run,
+    runQueued,
+  });
 
   async function syncNow() {
     const before = queueCount();
@@ -309,10 +205,10 @@ export function useKaderActions(deps: KaderActionsDeps) {
     goPage,
     openTask,
     refreshKeepingSelection,
-    startVisit,
-    saveOutcome,
-    saveMotherPhone,
-    sendParentMessage,
+    startVisit: visit.startVisit,
+    saveOutcome: visit.saveOutcome,
+    saveMotherPhone: messages.saveMotherPhone,
+    sendParentMessage: messages.sendParentMessage,
     syncNow,
   };
 }

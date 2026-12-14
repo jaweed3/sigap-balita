@@ -5,8 +5,11 @@
 @import "./styles/base.css";
 @import "./styles/shell.css";
 @import "./styles/dashboard.css";
+@import "./styles/dashboard-tasks.css";
+@import "./styles/dashboard-profile.css";
 @import "./styles/controls.css";
 @import "./styles/kader.css";
+@import "./styles/kader-today.css";
 @import "./styles/agent.css";
 @import "./styles/avatar.css";
 @import "./styles/onboarding.css";
