@@ -1,18 +1,25 @@
 # Deployment SigapBalita dengan Podman (podman-compose).
+# File ini CERMIN dari scripts/deploy.sh (jalur kanonik): argumen run,
+# limit, dan env di sini harus selalu sama dengan run_container() di
+# deploy.sh. Detail operasional: docs/ops-runbook.md
+#
 #   podman-compose up -d --build
 #   podman-compose logs -f
 #   podman-compose down          (data TIDAK hilang: volume sigap-data tetap ada)
 #
 # CATATAN SEBELUM PRODUKSI:
-# - Database SQLite tinggal di volume sigap-data (/data/app.db). Backup = salin
-#   file itu saat aplikasi berhenti (atau pakai sqlite3 .backup online).
+# - Database SQLite tinggal di volume sigap-data (/data/app.db). Backup:
+#   ./scripts/deploy.sh backup (atau berhenti lalu salin file volume).
 # - SQLite = satu proses penulis: JANGAN scale ke lebih dari 1 replica.
+#   Naikkan saja limit mem/cpu di bawah ini bila butuh ruang.
 # - NODE_ENV=production membuat cookie sesi berflag Secure: halaman wajib
 #   diakses via HTTPS (TLS termination di reverse proxy / jaringan terpercaya),
 #   kalau tidak browser menolak mengirim cookie setelah login.
-# - Default WHATSAPP_PROVIDER=simulated: pesan hanya tercatat di outbox.
-#   Untuk WA sungguhan setel baileys + sediakan BAILEYS_AUTH_DIR di volume,
-#   lalu pairing QR sekali dari halaman Evaluasi & WA.
+# - Kredensial & provider dibaca dari .env (env_file, opsional): bila .env
+#   berisi WHATSAPP_PROVIDER=baileys, WA sungguhan menyala dan pairing QR
+#   dipicu dari halaman Evaluasi & WA. Tanpa .env / tanpa kunci itu, default
+#   aman image berlaku: WHATSAPP_PROVIDER=simulated (hanya outbox di DB).
+# - Jangan commit .env — file itu berisi secret. Di repo hanya .env.example.
 services:
   sigapbalita:
     build: .
@@ -23,21 +30,30 @@ services:
     restart: always
     ports:
       - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       NODE_ENV: production
       PORT: "3000"
       DATABASE_PATH: /data/app.db
       BAILEYS_AUTH_DIR: /data/baileys-auth
-      WHATSAPP_PROVIDER: simulated
-      # LLM_API_KEY: ""        # kosong = orkestrator deterministik
-      # DEMO_PASSWORD: "..."   # kata sandi awal akun seed production; bila tidak
-      #                          # diset, digenerate acak + dicatat di log seed
+      # WHATSAPP_PROVIDER sengaja tidak di-hardcode di sini: nilai .env
+      # berlaku bila ada, selain itu default image (simulated) yang jalan.
     volumes:
       # :U (podman) = chown volume ke user container (bun) saat pertama dipakai.
       - sigap-data:/data:U
     read_only: true
     tmpfs:
       - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Limit dihitung longgar dari profil nyata produksi (RAM ~25 MB,
+    # CPU <1%): pagar pengaman, bukan target. Naikkan bila metrik menuntut.
+    mem_limit: 1g
+    cpus: "2.0"
     healthcheck:
       test: ["CMD", "bun", "-e", "const r = await fetch('http://localhost:3000/health'); process.exit(r.ok ? 0 : 1)"]
       interval: 30s

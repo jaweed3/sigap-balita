@@ -1,4 +1,4 @@
-.PHONY: up down destroy status logs
+.PHONY: up down destroy restart rollback backup status logs
 
 up:
 	./scripts/deploy.sh up
@@ -8,6 +8,15 @@ down:
 
 destroy:
 	./scripts/deploy.sh destroy
+
+restart:
+	./scripts/deploy.sh restart
+
+rollback:
+	./scripts/deploy.sh rollback
+
+backup:
+	./scripts/deploy.sh backup
 
 status:
 	./scripts/deploy.sh status

@@ -1,0 +1,23 @@
+# Monitoring eksternal SigapBalita — Uptime Kuma (satu container ops,
+# terpisah dari container aplikasi; aplikasi tetap satu container).
+# Detail & checklist setup: docs/ops-runbook.md (bagian Monitoring).
+#
+# Prinsip port: hanya bind ke loopback host (127.0.0.1). Akses publik
+# lewat Cloudflare Tunnel (hostname monitor.<domain>) — jangan buka
+# 3001 ke 0.0.0.0. Di PC Putih dijalankan dengan podman run setara:
+#   podman run -d --name sigap-monitor --restart always \
+#     -p 127.0.0.1:3001:3001 -v sigap-monitor-data:/app/data \
+#     louislam/uptime-kuma:1
+# atau bila podman-compose ada: podman-compose -f ops/monitoring/compose.yaml up -d
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: sigap-monitor
+    restart: always
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - sigap-monitor-data:/app/data
+
+volumes:
+  sigap-monitor-data:
