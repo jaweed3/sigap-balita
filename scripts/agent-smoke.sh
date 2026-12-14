@@ -75,30 +75,53 @@ to_login() { # landing -> dialog early access -> form login
 to_demo_picker() { # form login production -> pemilih peran demo
   click_text "Demo"
 }
-logout() { click_text "Keluar"; }
+demo_pick() { # $1 = awal nama tombol kartu peran (nama aksesibel = label + keterangan)
+  local ref
+  ref="$(agent-browser snapshot -i 2>/dev/null | sed -n "s/.*button \"$1[^\"]*\" \[ref=\(e[0-9]*\)\].*/\1/p" | head -1)"
+  [ -n "$ref" ] && ab click "@$ref"
+}
+logout() { # tombol Keluar di rail sidebar hanya aria-label — klik by ref snapshot
+  local ref="" i
+  # Toast sukses sesudah dispatch/outcome menutupi layar beberapa detik —
+  # klik Keluar akan tertelan overlay sampai toast hilang sendiri.
+  for i in $(seq 1 24); do
+    agent-browser snapshot 2>/dev/null | grep -qE "tugas terkirim ke|tersimpan\." || break
+    sleep 0.5
+  done
+  ref="$(snap_ref button "Keluar")"
+  if [ -n "$ref" ]; then ab click "@$ref"; else click_text "Keluar"; fi
+}
 
 echo "== J-01 login salah ditolak =="
 ab open "$BASE"
 to_login
 SNAP="$(agent-browser snapshot -i)"
-USER_REF="$(echo "$SNAP" | sed -n 's/.*@\(e[0-9]*\) \[textbox "Email"\].*/\1/p' | head -1)"
-PASS_REF="$(echo "$SNAP" | sed -n 's/.*@\(e[0-9]*\) \[textbox "Kata sandi"\].*/\1/p' | head -1)"
+snap_ref() { # $1 = role snapshot (textbox|button), $2 = nama aksesibel persis; polling s.d. ~10 dtk
+  local ref="" i
+  for i in $(seq 1 20); do
+    ref="$(agent-browser snapshot -i 2>/dev/null | sed -n "s/.*$1 \"$2\" \[ref=\(e[0-9]*\)\].*/\1/p" | head -1)"
+    [ -n "$ref" ] && { echo "$ref"; return; }
+    sleep 0.5
+  done
+}
+USER_REF="$(snap_ref textbox "Email")"
+PASS_REF="$(snap_ref textbox "Kata sandi")"
 ab fill "@$USER_REF" bidan
 ab fill "@$PASS_REF" salah123
-click_text "Masuk"
-expect_text "J-01 sandi salah ditolak" "kata sandi salah"
+M_REF="$(snap_ref button "Masuk")"; [ -n "$M_REF" ] && ab click "@$M_REF"
+expect_snapshot "J-01 sandi salah ditolak" 'kata sandi salah'
 shot "01-login-failed.png"
 
 echo "== J-02 bidan approve + dispatch =="
 to_demo_picker
-click_text "Bidan"
+demo_pick "Bidan Penanggung"
 expect_text "login bidan (Demo)" "aku Melati"
 dismiss_onboarding 6
 expect_text "dashboard bidan" "Data Anak Perlu Kunjungan"
 click_text "Setujui"
-expect_text "tombol dispatch muncul" "Kirim 1 tugas ke kader"
-click_text "Kirim 1 tugas ke kader"
-expect_text "dispatch terkonfirmasi" "dikirim ke kader"
+expect_text "modal setujui & kirim muncul" "Setujui & kirim ke kader?"
+click_text "Setujui & Kirim"
+expect_snapshot "dispatch terkonfirmasi" 'button "Terkirim (1)"'
 shot "02-bidan-dispatched.png"
 logout
 expect_text "logout kembali ke landing" "Coba Dulu"
@@ -106,7 +129,7 @@ expect_text "logout kembali ke landing" "Coba Dulu"
 echo "== J-03 kader1 menerima tugas =="
 to_login
 to_demo_picker
-click_text "Kader Sari"
+demo_pick "Kader Sari"
 dismiss_onboarding 7
 expect_snapshot "kader1 melihat 1 tugas" 'button "1 perlu dikunjungi"'
 shot "03-kader1-tugas.png"
@@ -115,7 +138,7 @@ logout
 echo "== J-04 isolasi kader2 =="
 to_login
 to_demo_picker
-click_text "Kader Rina"
+demo_pick "Kader Rina"
 dismiss_onboarding 7
 expect_snapshot "kader2 tidak menerima tugas kader1" 'Belum ada tugas yang dikirim bidan'
 shot "04-kader2-empty.png"
@@ -124,7 +147,7 @@ logout
 echo "== J-03b kader1 mengerjakan tugas =="
 to_login
 to_demo_picker
-click_text "Kader Sari"
+demo_pick "Kader Sari"
 dismiss_onboarding 7
 expect_snapshot "kader1 kembali melihat tugas" 'button "1 perlu dikunjungi"'
 click_text "Mulai Kunjungan"
