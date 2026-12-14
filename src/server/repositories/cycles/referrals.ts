@@ -1,17 +1,43 @@
 import { db } from "../../infrastructure/db";
 
-export function getReferralByTaskId(taskId: string, posyanduId: string): any {
-  return (
-    db
-      .query(
-        `
-    SELECT * FROM referrals WHERE source_task_id = ? AND posyandu_id = ? ORDER BY created_at DESC LIMIT 1`,
-      )
-      .get(taskId, posyanduId) ?? null
-  );
+export interface ReferralRow {
+  id: string;
+  posyandu_id: string;
+  cycle_id: string | null;
+  child_id: string;
+  source_task_id: string | null;
+  reason: string;
+  status: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  sent_at: string | null;
+  resolution_notes: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export function listReferralsForCycle(cycleId: string): any[] {
+export interface ReferralListRow extends ReferralRow {
+  child_alias: string;
+  child_name: string;
+  sex: string;
+  mother_name: string | null;
+  rt_rw: string;
+  date_of_birth: string;
+}
+
+export function getReferralByTaskId(
+  taskId: string,
+  posyanduId: string,
+): ReferralRow | null {
+  return (db
+    .query(
+      `
+    SELECT * FROM referrals WHERE source_task_id = ? AND posyandu_id = ? ORDER BY created_at DESC LIMIT 1`,
+    )
+    .get(taskId, posyanduId) ?? null) as ReferralRow | null;
+}
+
+export function listReferralsForCycle(cycleId: string): ReferralListRow[] {
   return db
     .query(
       `
@@ -20,13 +46,16 @@ export function listReferralsForCycle(cycleId: string): any[] {
     JOIN children c ON c.id = r.child_id
     WHERE r.cycle_id = ? ORDER BY r.created_at DESC`,
     )
-    .all(cycleId) as any[];
+    .all(cycleId) as ReferralListRow[];
 }
 
-export function getReferral(id: string, posyanduId: string): any {
+export function getReferral(
+  id: string,
+  posyanduId: string,
+): ReferralRow | undefined {
   return db
     .query(`SELECT * FROM referrals WHERE id = ? AND posyandu_id = ?`)
-    .get(id, posyanduId);
+    .get(id, posyanduId) as ReferralRow | undefined;
 }
 
 /** Transisi status rujukan generik (langkah 2–4 alur rujukan). */
@@ -42,7 +71,7 @@ export function updateReferralStatus(
   } = {},
 ): void {
   const sets = ["status = ?", "updated_at = ?"];
-  const values: unknown[] = [status, new Date().toISOString()];
+  const values: Array<string | null> = [status, new Date().toISOString()];
   for (const [col, val] of Object.entries(fields)) {
     if (val !== undefined) {
       sets.push(`${col} = ?`);
@@ -51,7 +80,7 @@ export function updateReferralStatus(
   }
   db.query(
     `UPDATE referrals SET ${sets.join(", ")} WHERE id = ? AND posyandu_id = ?`,
-  ).run(...(values as any[]), id, posyanduId);
+  ).run(...values, id, posyanduId);
 }
 
 export function insertReferral(r: {
@@ -79,16 +108,4 @@ export function insertReferral(r: {
     r.created_at,
     r.updated_at,
   );
-}
-
-export function decideReferral(
-  id: string,
-  posyanduId: string,
-  status: string,
-  decidedBy: string,
-  at: string,
-): void {
-  db.query(
-    `UPDATE referrals SET status = ?, decided_by = ?, decided_at = ?, updated_at = ? WHERE id = ? AND posyandu_id = ?`,
-  ).run(status, decidedBy, at, at, id, posyanduId);
 }

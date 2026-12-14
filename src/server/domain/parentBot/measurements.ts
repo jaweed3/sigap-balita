@@ -1,6 +1,6 @@
 import type { MotherBotContext } from "./context";
-import { bu, childDisplayName } from "./context";
-import { ageMonthsAt, parseIsoDate } from "./dates";
+import { bu, motherChildName } from "./context";
+import { ageMonthsFractional, parseIsoDate } from "./dates";
 import { immunizationSummaryText } from "./immunizations";
 
 // Batas kewajaran balita untuk data yang BOLEH dibacakan bot ke ibu. Record
@@ -47,7 +47,7 @@ export function latestWeightIsPresentable(ctx: MotherBotContext): boolean {
     if (ctx.dateOfBirth != null) {
       const dob = parseIsoDate(ctx.dateOfBirth);
       if (!dob || dob.utc > measured.utc) return false;
-      const age = ageMonthsAt(dob, measured);
+      const age = ageMonthsFractional(dob, measured);
       if (age < 0 || age > MAX_BALITA_AGE_MONTHS) return false;
     }
   }
@@ -66,7 +66,7 @@ function previousWeightIsPresentable(ctx: MotherBotContext): boolean {
   if (ctx.dateOfBirth != null) {
     const dob = parseIsoDate(ctx.dateOfBirth);
     if (!dob || dob.utc > previous.utc) return false;
-    const age = ageMonthsAt(dob, previous);
+    const age = ageMonthsFractional(dob, previous);
     if (age < 0 || age > MAX_BALITA_AGE_MONTHS) return false;
   }
   // Selisih antarpenimbangan >10 kg (= hampir pasti salah input, mis. 120 kg)
@@ -79,10 +79,10 @@ export const IMPLAUSIBLE_MEASUREMENT_TEXT =
 
 export function measurementDetailText(ctx: MotherBotContext): string {
   if (ctx.latestWeightKg == null) {
-    return `Belum ada catatan timbang untuk ${childDisplayName(ctx)}.`;
+    return `Belum ada catatan timbang untuk ${motherChildName(ctx)}.`;
   }
   if (!latestWeightIsPresentable(ctx)) {
-    return `Catatan timbang terakhir ${childDisplayName(ctx)} ${IMPLAUSIBLE_MEASUREMENT_TEXT}.`;
+    return `Catatan timbang terakhir ${motherChildName(ctx)} ${IMPLAUSIBLE_MEASUREMENT_TEXT}.`;
   }
   const parts = [
     `${ctx.latestWeightKg} kg${ctx.latestMeasuredDate ? ` pada ${ctx.latestMeasuredDate}` : ""}`,
@@ -120,7 +120,7 @@ export function thisMonthText(ctx: MotherBotContext): string | null {
  */
 export function statusText(ctx: MotherBotContext): string {
   const lines = [
-    `${bu(ctx)}, saya tidak bisa menilai ${childDisplayName(ctx)} normal atau tidak lewat chat. Berikut catatan terakhir ${childDisplayName(ctx)} di posyandu:`,
+    `${bu(ctx)}, saya tidak bisa menilai ${motherChildName(ctx)} normal atau tidak lewat chat. Berikut catatan terakhir ${motherChildName(ctx)} di posyandu:`,
     `• Penimbangan: ${measurementDetailText(ctx)}`,
   ];
   const month = thisMonthText(ctx);
@@ -128,7 +128,7 @@ export function statusText(ctx: MotherBotContext): string {
   lines.push(`• Imunisasi: ${immunizationSummaryText(ctx)}.`);
   if (ctx.scheduleLabel) lines.push(`• Jadwal posyandu: ${ctx.scheduleLabel}.`);
   lines.push(
-    `Untuk memastikan pertumbuhan ${childDisplayName(ctx)} sesuai usia, silakan datang ke posyandu/pustu dan bawa Buku KIA${ctx.bidanName ? ` — Bidan ${ctx.bidanName} akan membantu memeriksa kembali` : ""}.`,
+    `Untuk memastikan pertumbuhan ${motherChildName(ctx)} sesuai usia, silakan datang ke posyandu/pustu dan bawa Buku KIA${ctx.bidanName ? ` — Bidan ${ctx.bidanName} akan membantu memeriksa kembali` : ""}.`,
   );
   return lines.join("\n");
 }

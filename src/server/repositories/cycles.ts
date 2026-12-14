@@ -33,7 +33,6 @@ export {
   listTaskOutcomes,
 } from "./cycles/outcomes";
 export {
-  decideReferral,
   getReferral,
   getReferralByTaskId,
   insertReferral,

@@ -1,6 +1,6 @@
 import type { ParentReplyIntent } from "../parentReply";
 import type { MotherBotContext } from "./context";
-import { HELP_MENU, bu, childDisplayName } from "./context";
+import { HELP_MENU, bu, motherChildName } from "./context";
 import { immunizationText } from "./immunizations";
 import {
   IMPLAUSIBLE_MEASUREMENT_TEXT,
@@ -19,22 +19,22 @@ export function buildMotherReply(
     case "VISIT_OK":
       return {
         templateCode: "PARENT_REPLY_VISIT_OK",
-        text: `Terima kasih ${name}, kunjungan kader untuk ${childDisplayName(ctx)} sudah dikonfirmasi${ctx.kaderName ? ` oleh ${ctx.kaderName}` : ""}. Kader akan datang sesuai jadwal kunjungan. Balas pesan ini bila perlu jadwal ulang.`,
+        text: `Terima kasih ${name}, kunjungan kader untuk ${motherChildName(ctx)} sudah dikonfirmasi${ctx.kaderName ? ` oleh ${ctx.kaderName}` : ""}. Kader akan datang sesuai jadwal kunjungan. Balas pesan ini bila perlu jadwal ulang.`,
       };
     case "POSYANDU_OK":
       return {
         templateCode: "PARENT_REPLY_POSYANDU_OK",
-        text: `Baik ${name}, sampai jumpa di posyandu untuk ${childDisplayName(ctx)}. Jangan lupa membawa Buku KIA ya.`,
+        text: `Baik ${name}, sampai jumpa di posyandu untuk ${motherChildName(ctx)}. Jangan lupa membawa Buku KIA ya.`,
       };
     case "RESCHEDULE":
       return {
         templateCode: "PARENT_REPLY_RESCHEDULE",
-        text: `Baik ${name}, kunjungan untuk ${childDisplayName(ctx)} kami jadwalkan ulang. Kader akan menghubungi Ibu untuk menentukan waktu yang pas. Terima kasih sudah memberi tahu.`,
+        text: `Baik ${name}, kunjungan untuk ${motherChildName(ctx)} kami jadwalkan ulang. Kader akan menghubungi Ibu untuk menentukan waktu yang pas. Terima kasih sudah memberi tahu.`,
       };
     case "DANGER_SIGN":
       return {
         templateCode: "PARENT_REPLY_DANGER",
-        text: `${name}, segera bawa ${childDisplayName(ctx)} ke puskesmas atau IGD terdekat, atau hubungi Bidan ${ctx.bidanName ?? "kami"} sekarang juga. Kami sudah meneruskan pesan Ibu ke Bidan untuk ditindaklanjuti.`,
+        text: `${name}, segera bawa ${motherChildName(ctx)} ke puskesmas atau IGD terdekat, atau hubungi Bidan ${ctx.bidanName ?? "kami"} sekarang juga. Kami sudah meneruskan pesan Ibu ke Bidan untuk ditindaklanjuti.`,
       };
     case "CHECK_IMMUNIZATION":
       return {
@@ -45,19 +45,19 @@ export function buildMotherReply(
       if (ctx.latestWeightKg == null) {
         return {
           templateCode: "PARENT_REPLY_WEIGHT",
-          text: `Belum ada catatan timbang untuk ${childDisplayName(ctx)}. Silakan datang ke posyandu pada jadwal berikutnya untuk ditimbang ya.`,
+          text: `Belum ada catatan timbang untuk ${motherChildName(ctx)}. Silakan datang ke posyandu pada jadwal berikutnya untuk ditimbang ya.`,
         };
       }
       if (!latestWeightIsPresentable(ctx)) {
         return {
           templateCode: "PARENT_REPLY_WEIGHT",
-          text: `Catatan timbang terakhir ${childDisplayName(ctx)} ${IMPLAUSIBLE_MEASUREMENT_TEXT}. Silakan verifikasi ke bidan di posyandu/pustu ya.`,
+          text: `Catatan timbang terakhir ${motherChildName(ctx)} ${IMPLAUSIBLE_MEASUREMENT_TEXT}. Silakan verifikasi ke bidan di posyandu/pustu ya.`,
         };
       }
       const month = thisMonthText(ctx);
       return {
         templateCode: "PARENT_REPLY_WEIGHT",
-        text: `Penimbangan terakhir ${childDisplayName(ctx)}: ${measurementDetailText(ctx)}.${month ? ` ${month}` : ""} Tetap semangat, jangan lewatkan posyandu bulan depan ya.`,
+        text: `Penimbangan terakhir ${motherChildName(ctx)}: ${measurementDetailText(ctx)}.${month ? ` ${month}` : ""} Tetap semangat, jangan lewatkan posyandu bulan depan ya.`,
       };
     }
     case "CHECK_STATUS":

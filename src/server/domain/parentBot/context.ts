@@ -52,6 +52,6 @@ export function bu(ctx: MotherBotContext): string {
 }
 
 /** Nama yang dilihat ibu: nama anaknya sendiri, bukan alias internal (BAL-001). */
-export function childDisplayName(ctx: MotherBotContext): string {
+export function motherChildName(ctx: MotherBotContext): string {
   return ctx.childName?.trim() || ctx.childAlias;
 }

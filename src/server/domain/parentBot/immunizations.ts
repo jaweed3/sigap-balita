@@ -1,5 +1,5 @@
 import type { MotherBotContext, MotherBotImmunization } from "./context";
-import { childDisplayName } from "./context";
+import { motherChildName } from "./context";
 import { parseIsoDate } from "./dates";
 
 export function validImmunizations(
@@ -17,7 +17,7 @@ export function validImmunizations(
 export function immunizationText(ctx: MotherBotContext): string {
   const list = validImmunizations(ctx);
   if (list.length === 0 && (ctx.immunizations?.length ?? 0) > 0) {
-    return `Imunisasi ${childDisplayName(ctx)}: catatan yang terbaca tidak wajar dan tidak kami tampilkan. Silakan verifikasi ke bidan di posyandu/pustu ya.`;
+    return `Imunisasi ${motherChildName(ctx)}: catatan yang terbaca tidak wajar dan tidak kami tampilkan. Silakan verifikasi ke bidan di posyandu/pustu ya.`;
   }
   const given = list.filter((i) => i.dose_status === "GIVEN").length;
   const due = list
@@ -27,7 +27,7 @@ export function immunizationText(ctx: MotherBotContext): string {
     );
   const missed = list.filter((i) => i.dose_status === "MISSED");
   const lines: string[] = [
-    `Imunisasi ${childDisplayName(ctx)}: ${given} sudah diberikan.`,
+    `Imunisasi ${motherChildName(ctx)}: ${given} sudah diberikan.`,
   ];
   if (due.length > 0) {
     lines.push("Berikutnya:");

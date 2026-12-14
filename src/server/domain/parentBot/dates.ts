@@ -23,6 +23,9 @@ export function parseIsoDate(value?: string | null): IsoDateParts | null {
   return { y, m, d, utc };
 }
 
-export function ageMonthsAt(dob: IsoDateParts, at: IsoDateParts): number {
+export function ageMonthsFractional(
+  dob: IsoDateParts,
+  at: IsoDateParts,
+): number {
   return (at.y - dob.y) * 12 + (at.m - dob.m) + (at.d - dob.d) / 30.4375;
 }
