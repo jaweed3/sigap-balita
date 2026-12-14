@@ -139,12 +139,22 @@ backup_now() {
 
   if podman container exists "$CONTAINER" 2>/dev/null; then
     if [ "$(podman inspect -f '{{.State.Running}}' "$CONTAINER")" = "true" ]; then
+      # Online, urut dicoba: API backup bun:sqlite bila ada, lalu
+      # VACUUM INTO (selalu ada di SQLite), terakhir salin file
+      # (konsisten selama aplikasi idle — jalur ini hanya darurat).
+      online_ok=""
       if podman exec "$CONTAINER" bun -e 'const {Database} = await import("bun:sqlite"); const db = new Database("/data/app.db"); if (typeof db.backup !== "function") process.exit(3); await db.backup("/tmp/sigap-backup.db");' >/dev/null 2>&1; then
+        online_ok="sqlite backup API"
+      elif podman exec "$CONTAINER" rm -f /tmp/sigap-backup.db >/dev/null 2>&1 &&
+        podman exec "$CONTAINER" bun -e 'const {Database} = await import("bun:sqlite"); const db = new Database("/data/app.db"); db.exec("VACUUM INTO \"/tmp/sigap-backup.db\"");' >/dev/null 2>&1; then
+        online_ok="VACUUM INTO"
+      fi
+      if [ -n "$online_ok" ]; then
         podman cp "$CONTAINER:/tmp/sigap-backup.db" "$dest/app.db"
         podman exec "$CONTAINER" rm -f /tmp/sigap-backup.db >/dev/null 2>&1 || true
-        echo "backup online (sqlite backup API) -> $dest/app.db"
+        echo "backup online ($online_ok) -> $dest/app.db"
       else
-        echo "backup API tidak tersedia — salin file (konsisten bila aplikasi idle)" >&2
+        echo "backup online tidak tersedia — salin file (konsisten bila aplikasi idle)" >&2
         copy_db_from "$CONTAINER"
       fi
     else
