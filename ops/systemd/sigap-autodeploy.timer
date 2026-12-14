@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll origin/main tiap 5 menit untuk auto-deploy SigapBalita
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Unit=sigap-autodeploy.service
+
+[Install]
+WantedBy=timers.target

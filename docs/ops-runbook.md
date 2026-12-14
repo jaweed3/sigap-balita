@@ -25,6 +25,33 @@ ubah keduanya bersamaan bila mengubah cara container dijalankan.
 | `./scripts/deploy.sh destroy` | Container + volume dihapus (**data hilang**; wajib `CONFIRM=destroy` non-interaktif) |
 | `make` | Alias Makefile untuk semua perintah di atas |
 
+### Auto-deploy PC Putih (pull-based)
+
+Di PC produksi terpasang **auto-deploy**: systemd user timer
+`sigap-autodeploy.timer` menjalankan `scripts/autodeploy.sh` tiap 5 menit.
+Script hanya deploy bila (a) `origin/main` punya SHA baru, (b) working tree
+PC bersih (tidak menimpa kerja manual operator), dan (c) run workflow
+`check` GitHub Actions untuk SHA itu sudah `success`. Deploy memakai
+`deploy.sh up` yang sama (rollback tag dibuat sebelum ganti); bila gagal
+di tengah, script menjalankan `rollback` otomatis. Log: `~/sigapbalita-autodeploy.log`.
+CI (GitHub Actions `check.yml`) berjalan pada setiap push/PR termasuk
+container-smoke — tidak ada jalur deploy yang melewati CI.
+
+Pasang/ulangi di host baru:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp ops/systemd/sigap-autodeploy.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now sigap-autodeploy.timer
+systemctl --user list-timers sigap-autodeploy.timer   # verifikasi terjadwal
+```
+
+Uji tanpa deploy: `DRY_RUN=1 ./scripts/autodeploy.sh`. Matikan sementara:
+`systemctl --user disable --now sigap-autodeploy.timer` (deploy manual
+`deploy.sh up` selalu bisa). Unit memakai `%h`, jadi path home tidak
+di-hardcode; script mengasumsikan repo di `~/sigapbalita`.
+
 Tidak pernah disentuh deploy adalah isi volume `/data`: update aplikasi =
 build ulang + ganti container.
 

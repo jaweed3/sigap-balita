@@ -7,3 +7,4 @@ data/baileys-auth/
 .env.*
 !.env.example
 .DS_Store
+.monitor-admin.txt

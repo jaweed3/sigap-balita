@@ -1,0 +1,9 @@
+[Unit]
+Description=SigapBalita auto-deploy (pull origin/main bila CI check hijau)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/sigapbalita/scripts/autodeploy.sh
+TimeoutStartSec=900
