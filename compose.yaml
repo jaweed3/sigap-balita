@@ -29,7 +29,9 @@ services:
     # container ber-policy always saat boot (lihat scripts/deploy.sh).
     restart: always
     ports:
-      - "3000:3000"
+      # Bind loopback saja: satu-satunya pintu publik adalah Cloudflare
+      # Tunnel ke localhost:3000 — akses LAN langsung ditutup.
+      - "127.0.0.1:3000:3000"
     env_file:
       - path: .env
         required: false

@@ -73,7 +73,8 @@ run_container() {
     # hanya menjalankan "podman start --all --filter restart-policy=always"
     # saat boot, jadi unless-stopped tidak akan auto-start setelah WSL mati.
     --restart always
-    -p "${PORT}:3000"
+    # Bind loopback saja: pintu publik adalah tunnel ke localhost:3000.
+    -p "127.0.0.1:${PORT}:3000"
     -v "${VOLUME}:/data:U"
     --read-only
     --tmpfs /tmp

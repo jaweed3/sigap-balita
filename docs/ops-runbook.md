@@ -43,7 +43,8 @@ outbox DB, tanpa HTTP keluar).
 Env lain yang di-override script (bukan dari `.env`): `NODE_ENV=production`,
 `PORT=3000` (internal), `DATABASE_PATH=/data/app.db`,
 `BAILEYS_AUTH_DIR=/data/baileys-auth`, limit `--memory=1g --cpus=2`
-(override: `MEMORY=`, `CPUS=`), bind host `PORT` (default 3000).
+(override: `MEMORY=`, `CPUS=`), bind host `PORT` (default 3000, selalu
+127.0.0.1 — satu-satunya pintu publik Cloudflare Tunnel ke localhost).
 
 ## Backup & restore
 
