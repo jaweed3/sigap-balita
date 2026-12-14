@@ -25,7 +25,7 @@ export function ageLabel(dob: string | Date): string {
   return y > 0 ? `${y} th ${m} bl` : `${m} bl`;
 }
 
-export const TASK_STATUS_LABEL: Record<string, string> = {
+const TASK_STATUS_LABEL: Record<string, string> = {
   PENDING_MIDWIFE_APPROVAL: "Menunggu Persetujuan",
   APPROVED: "Siap Dikirim",
   DRAFT: "Ditunda",
@@ -37,7 +37,7 @@ export const TASK_STATUS_LABEL: Record<string, string> = {
   CLOSED: "Ditutup",
 };
 
-export const TASK_STATUS_TONE: Record<string, string> = {
+const TASK_STATUS_TONE: Record<string, string> = {
   PENDING_MIDWIFE_APPROVAL: "amber",
   APPROVED: "teal",
   DRAFT: "grey",
@@ -183,13 +183,6 @@ export function taskStatusTone(status: string): string {
 
 export function outcomeLabel(code: string): string {
   return OUTCOME_LABELS[code as OutcomeCode] ?? code;
-}
-
-export function priorityTier(score: number): { label: string; tone: string } {
-  if (score >= 45) return { label: `Prioritas Tinggi (${score})`, tone: "red" };
-  if (score >= 25)
-    return { label: `Prioritas Sedang (${score})`, tone: "amber" };
-  return { label: `Prioritas (${score})`, tone: "grey" };
 }
 
 /** Label pendek kode pindaian untuk chip alasan di daftar tugas (bidan & kader). */

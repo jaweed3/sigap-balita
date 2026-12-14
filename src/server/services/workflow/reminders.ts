@@ -45,7 +45,7 @@ export async function sendPreReminders(
   );
 }
 
-export async function sendPreRemindersFor(
+async function sendPreRemindersFor(
   notifier: Notifier,
   posyanduId: string,
   actorId: string | null,

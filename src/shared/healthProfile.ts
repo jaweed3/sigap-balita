@@ -3,10 +3,10 @@
  * Semua opsional: hanya diisi bila memang tercatat/diperiksa. Bukan syarat
  * pendaftaran dan tidak pernah ditebak dari teks lain.
  */
-export const BLOOD_TYPES = ["A", "B", "AB", "O"] as const;
-export type BloodType = (typeof BLOOD_TYPES)[number];
+const BLOOD_TYPES = ["A", "B", "AB", "O"] as const;
+type BloodType = (typeof BLOOD_TYPES)[number];
 
-export const MAX_HEALTH_TEXT = 200;
+const MAX_HEALTH_TEXT = 200;
 
 /** "ab"/" o " → "AB"/"O"; selain A/B/AB/O → null. */
 export function normalizeBloodType(raw: unknown): BloodType | null {

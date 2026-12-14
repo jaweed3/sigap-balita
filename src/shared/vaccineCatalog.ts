@@ -32,10 +32,10 @@ export const DEFAULT_ANTIGENS: readonly string[] = [
   "MR2",
 ];
 
-export const MAX_ANTIGENS = 40;
+const MAX_ANTIGENS = 40;
 
 /** Satu nama antigen masuk akal: 2–40 karakter huruf/digit/spasi/-/+/. */
-export function isPlausibleAntigen(name: unknown): name is string {
+function isPlausibleAntigen(name: unknown): name is string {
   if (typeof name !== "string") return false;
   const n = name.trim().replace(/\s+/g, " ");
   return (

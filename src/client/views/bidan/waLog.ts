@@ -42,7 +42,7 @@ export function isDangerReply(m: WaLogMessage): boolean {
 }
 
 /** Pesan tercatat di outbox Baileys tetapi belum terkirim ke WA mana pun. */
-export function isNotSent(m: WaLogMessage): boolean {
+function isNotSent(m: WaLogMessage): boolean {
   return m.status === "QUEUED_NOT_SENT";
 }
 
@@ -61,7 +61,7 @@ const EXPECTED_REPLY_TEMPLATES = new Set([
   "REGISTER_INVITE",
 ]);
 
-export function expectsReply(m: WaLogMessage): boolean {
+function expectsReply(m: WaLogMessage): boolean {
   return (
     m.recipient_type === "PARENT" &&
     EXPECTED_REPLY_TEMPLATES.has(m.template_code ?? "") &&
@@ -73,11 +73,11 @@ export function isUnreplied(m: WaLogMessage): boolean {
   return expectsReply(m) && !m.reply_code;
 }
 
-export function isReplied(m: WaLogMessage): boolean {
+function isReplied(m: WaLogMessage): boolean {
   return Boolean(m.reply_code);
 }
 
-export function matchesFilter(m: WaLogMessage, filter: WaLogFilter): boolean {
+function matchesFilter(m: WaLogMessage, filter: WaLogFilter): boolean {
   switch (filter) {
     case "attention":
       return needsAttention(m);
@@ -90,7 +90,7 @@ export function matchesFilter(m: WaLogMessage, filter: WaLogFilter): boolean {
   }
 }
 
-export interface WaLogCounts {
+interface WaLogCounts {
   all: number;
   attention: number;
   unreplied: number;
@@ -134,7 +134,7 @@ export function templateLabel(code: string | null | undefined): string {
   return "Pesan WhatsApp";
 }
 
-export interface WaDeliveryStatus {
+interface WaDeliveryStatus {
   label: string;
   tone: "teal" | "amber" | "grey";
 }
@@ -183,7 +183,7 @@ export function filterWaMessages(
   );
 }
 
-export interface WaDayGroup {
+interface WaDayGroup {
   key: string;
   label: string;
   items: WaLogMessage[];

@@ -23,7 +23,7 @@ export interface SttConfig {
 }
 
 /** Implementasi generik untuk provider OpenAI-compatible (OpenAI, Groq, gateway lain). */
-export class OpenAiCompatibleTranscriber implements Transcriber {
+class OpenAiCompatibleTranscriber implements Transcriber {
   constructor(
     private readonly config: SttConfig,
     private readonly fetchFn: typeof fetch = fetch,
@@ -106,7 +106,7 @@ export function sttConfigFromEnv(
 }
 
 /** Konfigurasi Groq dari env (kunci: STT_API_KEY, atau GROQ_API_KEY khusus). */
-export function groqConfigFromEnv(
+function groqConfigFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): SttConfig | null {
   const apiKey = env.STT_API_KEY ?? env.GROQ_API_KEY;
