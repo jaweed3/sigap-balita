@@ -37,10 +37,11 @@
   background: var(--amber-soft);
   color: var(--amber);
 }
+/* Dulu violet untuk node orkestrasi LLM — kini netral emerald seperti node lain. */
 .agent-node.violet {
-  border-color: #ddd0fb;
-  background: var(--violet-soft);
-  color: var(--violet);
+  border-color: var(--emerald-border);
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
 }
 .agent-tool-name {
   font-family: var(--font-mono);
@@ -51,27 +52,74 @@
   padding: 2px 7px;
 }
 
-/* Strip catatan agen — hanya dipakai halaman Pindaian Agen */
-.agent-strip {
+/* Baris status data + kepala panel hasil (halaman Pindaian Agen) */
+.agent-status-line {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.agent-status-link {
+  color: var(--emerald-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.agent-hero-head {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
   flex-wrap: wrap;
-  border: 1px solid var(--emerald-border);
-  background: var(--emerald-soft);
-  border-radius: 14px;
-  padding: 12px 14px;
   margin-bottom: 14px;
 }
-.agent-strip-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
+.agent-result-title {
+  margin: 0;
+}
+.agent-result-sub {
+  margin: 4px 0 0;
+}
+.agent-hero-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
   flex: none;
-  background: var(--emerald);
-  color: #fff;
+}
+.agent-flow-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.agent-narrative {
+  margin-top: 14px;
+}
+.agent-narrative p {
+  margin: 4px 0 0;
+}
+.agent-mode-line {
+  margin: 14px 0 0;
+}
+.trace-facts-line {
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+.brief-rt-row {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.skdn-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--emerald-deep);
+}
+.skdn-gloss {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
 }
 
 /* Chip alasan per tugas + meter prioritas */
@@ -116,12 +164,7 @@
 .brief-panel {
   margin-bottom: 18px;
 }
-.brief-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
+
 .brief-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -137,7 +180,7 @@
   color: var(--emerald-deep);
 }
 .brief-warn {
-  color: var(--amber);
+  color: var(--ink-soft);
   font-weight: 600;
   margin-top: 10px;
 }
@@ -152,17 +195,7 @@
   color: var(--muted);
   margin: 14px 0 8px;
 }
-.brief-chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.brief-suggestion {
-  color: var(--amber);
-  font-weight: 600;
-  margin-top: 6px;
-}
+
 .skdn-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -182,7 +215,7 @@
 /* Breakdown alasan: ikon + label + bar proporsional */
 .flag-break-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 7px 0;

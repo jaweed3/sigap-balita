@@ -111,6 +111,27 @@ export function fmtDateTimeId(v: unknown): string {
   }).format(d);
 }
 
+/** "2026-11" → "November 2026"; label yang tak dikenal dibiarkan apa adanya. */
+export function periodLabelHuman(label: string | null | undefined): string {
+  if (!label) return "";
+  const m = /^(\d{4})-(\d{2})$/.exec(label.trim());
+  if (!m) return label;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1));
+  return new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
+}
+
+/** Persen bahasa Indonesia: 93.8 → "93,8". */
+export function percentId(v: number | string | null | undefined): string {
+  if (v == null || v === "") return "—";
+  const n = typeof v === "number" ? v : Number(v);
+  if (Number.isNaN(n)) return String(v);
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(n);
+}
+
 /** Formatting delta berat dari assessment backend (murni tampilan). */
 export function fmtDelta(d: number): string {
   return `${d > 0 ? "+" : ""}${d.toFixed(2)} kg`;

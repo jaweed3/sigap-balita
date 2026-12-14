@@ -1,14 +1,17 @@
-import { For, Show } from "solid-js";
-import {
-  scheduleRuleLabel,
-  type PosyanduScheduleRule,
-} from "../../../../shared/posyanduSchedule";
+import { createEffect, For, onCleanup, Show } from "solid-js";
+import type { PosyanduScheduleRule } from "../../../../shared/posyanduSchedule";
 
 export interface KaderOverload {
   label: string;
   n: number;
 }
 
+/**
+ * Strip pengingat posyandu: SATU baris status + jalan pintas, bukan panel
+ * besar. Form kirim manual adalah urusan sekunder — tertutup secara
+ * default dan terbuka sebagai kotak ringkas di bawah strip, supaya
+ * antrean kunjungan (pekerjaan utama halaman ini) langsung terlihat.
+ */
 export default function PreReminderPanel(props: {
   scheduleRule: PosyanduScheduleRule | null;
   nextPosyanduLabel: string | null;
@@ -26,125 +29,139 @@ export default function PreReminderPanel(props: {
   overloads: KaderOverload[];
   capacity: number;
 }) {
+  createEffect(() => {
+    if (!props.showManual) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") props.onToggleManual();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+  });
+
   return (
-    <div class="panel" style={{ "margin-bottom": "14px" }}>
-      <div
-        style={{
-          display: "flex",
-          gap: "8px",
-          "flex-wrap": "wrap",
-          "align-items": "center",
-        }}
-      >
-        <div class="small" style={{ flex: "1 1 320px" }}>
+    <div class="reminder-wrap">
+      <div class="reminder-strip">
+        <span class="reminder-dot" aria-hidden="true" />
+        <p class="reminder-strip-text">
           <Show
             when={props.scheduleRule}
             fallback={
               <>
-                <b>Pengingat hari posyandu belum otomatis.</b> Aturan jadwal
-                posyandu ini belum diatur — atur di Pengaturan agar sistem
-                mengirim pengingat H-2/H-1/hari-H via WhatsApp, atau kirim
-                manual untuk tanggal tertentu.
+                <b>Pengingat posyandu belum otomatis</b> — atur jadwalnya sekali
+                agar ibu diingatkan H-2, H-1, dan hari-H.
               </>
             }
           >
-            {(rule) => (
-              <>
-                <b>Pengingat hari posyandu otomatis via WhatsApp</b> (H-2, H-1,
-                hari-H). Jadwal posyandu ini: {scheduleRuleLabel(rule())}
-                <Show when={props.nextPosyanduLabel}>
-                  {" "}
-                  — berikutnya {props.nextPosyanduLabel}.
-                </Show>
-              </>
-            )}
+            <>
+              <b>Pengingat otomatis aktif.</b>{" "}
+              <Show
+                when={props.nextPosyanduLabel}
+                fallback="H-2, H-1, dan hari-H via WhatsApp."
+              >
+                {(label) => (
+                  <>Berikutnya {label} — H-2, H-1, dan hari-H via WhatsApp.</>
+                )}
+              </Show>
+            </>
           </Show>
-        </div>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm"
-          onClick={() => props.onOpenSettings()}
-        >
-          Ubah di Pengaturan
-        </button>
+        </p>
+        <Show when={!props.scheduleRule}>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm reminder-btn-primary"
+            onClick={() => props.onOpenSettings()}
+          >
+            Atur di Pengaturan
+          </button>
+        </Show>
         <button
           type="button"
           class="btn btn-outline btn-sm"
           onClick={() => props.onToggleManual()}
+          aria-expanded={props.showManual}
         >
-          {props.showManual ? "Tutup kirim manual" : "Kirim manual"}
+          {props.showManual ? "Tutup kirim manual" : "Kirim manual sekali"}
         </button>
       </div>
+
       <Show when={props.showManual}>
-        <div class="small muted" style={{ margin: "10px 0" }}>
-          Kirim sekali untuk tanggal pilihan — hanya ke ibu balita yang nomor
-          WA-nya tercatat. Kegiatan beraturan lebih baik diatur di Pengaturan
-          agar terkirim otomatis.
-        </div>
         <div
-          style={{
-            display: "flex",
-            gap: "8px",
-            "flex-wrap": "wrap",
-            "align-items": "end",
+          class="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kirim pengingat manual sekali"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) props.onToggleManual();
           }}
         >
-          <div class="field" style={{ margin: 0 }}>
-            <label for="pre-reminder-date">Tanggal posyandu</label>
-            <input
-              id="pre-reminder-date"
-              type="date"
-              value={props.preDate}
-              min={props.todayIso}
-              onInput={(e) => props.onPreDateChange(e.currentTarget.value)}
-            />
+          <div class="modal-card">
+            <h2 style={{ margin: "0 0 4px" }}>Kirim pengingat manual sekali</h2>
+            <p class="small muted" style={{ margin: 0 }}>
+              Sekali kirim untuk tanggal pilihan — hanya ke ibu yang nomor
+              WA-nya tercatat. Kegiatan beraturan diatur sekali di Pengaturan
+              agar terkirim otomatis.
+            </p>
+            <div class="reminder-modal-form">
+              <div class="field reminder-field">
+                <label for="pre-reminder-date">Tanggal posyandu</label>
+                <input
+                  id="pre-reminder-date"
+                  type="date"
+                  lang="id-ID"
+                  value={props.preDate}
+                  min={props.todayIso}
+                  onInput={(e) => props.onPreDateChange(e.currentTarget.value)}
+                />
+              </div>
+              <div class="field reminder-field">
+                <label for="pre-reminder-offset">Kirim sebagai</label>
+                <select
+                  id="pre-reminder-offset"
+                  value={props.preOffset}
+                  onChange={(e) =>
+                    props.onPreOffsetChange(e.currentTarget.value)
+                  }
+                >
+                  <option value="2">H-2 (2 hari sebelum)</option>
+                  <option value="1">H-1 (sehari sebelum)</option>
+                  <option value="0">Hari-H</option>
+                </select>
+              </div>
+            </div>
+            <Show when={props.preResult}>
+              <div class="small" style={{ "margin-top": "10px" }}>
+                {props.preResult}
+              </div>
+            </Show>
+            <div class="reminder-modal-actions">
+              <button
+                type="button"
+                class="btn"
+                disabled={props.busy || !props.preDate}
+                onClick={props.onSendPreReminder}
+              >
+                Kirim pengingat ke ibu
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline"
+                onClick={() => props.onToggleManual()}
+              >
+                Batal
+              </button>
+            </div>
           </div>
-          <div class="field" style={{ margin: 0 }}>
-            <label for="pre-reminder-offset">Kirim sebagai</label>
-            <select
-              id="pre-reminder-offset"
-              value={props.preOffset}
-              onChange={(e) => props.onPreOffsetChange(e.currentTarget.value)}
-            >
-              <option value="2">H-2 (2 hari sebelum)</option>
-              <option value="1">H-1 (sehari sebelum)</option>
-              <option value="0">Hari-H</option>
-            </select>
-          </div>
-          <button
-            type="button"
-            class="btn btn-sm"
-            disabled={props.busy || !props.preDate}
-            onClick={props.onSendPreReminder}
-          >
-            Kirim pengingat ke ibu
-          </button>
         </div>
-        <Show when={props.preResult}>
-          <div class="small" style={{ "margin-top": "8px" }}>
-            {props.preResult}
-          </div>
-        </Show>
       </Show>
-      <Show when={props.overloads.length > 0}>
-        <div
-          style={{
-            display: "flex",
-            gap: "6px",
-            "flex-wrap": "wrap",
-            "margin-top": "10px",
-          }}
-        >
-          <For each={props.overloads}>
-            {(o) => (
-              <span class="chip chip-rose">
-                {o.label}: {o.n} tugas menunggu/disepakati (kapasitas{" "}
-                {props.capacity}/minggu)
-              </span>
-            )}
-          </For>
-        </div>
-      </Show>
+
+      <For each={props.overloads}>
+        {(o) => (
+          <p class="reminder-overload" role="status">
+            Beban {o.label}: {o.n} tugas belum selesai — melebihi kapasitas{" "}
+            {props.capacity}/minggu.
+          </p>
+        )}
+      </For>
     </div>
   );
 }

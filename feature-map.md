@@ -30,6 +30,8 @@ DATABASE_PATH=/tmp/sigap-test.db WHATSAPP_PROVIDER=simulated PORT=4173 bun src/s
 # WAJIB WHATSAPP_PROVIDER=simulated: .env lokal bisa menunjuk Baileys sungguhan.
 ```
 
+Mode luring hanya aktif pada build produksi (`bun run build` lalu `bun start`), bukan Vite dev — service worker sengaja tidak didaftarkan saat HMR. Uji J-14 dengan membuka satu brief, menghentikan server, lalu reload halaman. Detail perilaku, batas, dan cara uji: [`docs/mode-luring-lapangan.md`](docs/mode-luring-lapangan.md).
+
 Akun demo seed (data sintetis `sample-data/`): `bidan` · `kader1` (Kader Sari) ·
 `kader2` (Kader Rina), kata sandi **`demo1234`**. Di UI login ada chip
 "masuk cepat demo" — itu jalur tercepat untuk agent-browser.
@@ -87,9 +89,9 @@ plus section khusus **Panduan** (`src/client/views/panduan/`, `#/panduan`).
 
 | Fitur | Endpoint kunci | Invariant |
 | --- | --- | --- |
-| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (1 file register lebar Format 2 **atau** 3 CSV tidy) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); snapshot penuh boleh diimpor ulang sebagai **upsert-with-diff** — identik `UNCHANGED`, berubah `UPDATED` (koreksi profil/BB/status imunisasi), duplikat di file yang sama tetap ditolak; field opsional kosong tidak menghapus nilai lama (mis. nomor WA); halaman Pindaian Agen hanya menampilkan strip status impor terakhir + tautan ke sini |
+| Impor data (halaman sendiri, `#/import`) | `POST /api/imports` (1 file register lebar Format 2 **atau** 3 CSV tidy) → overlay validasi → halaman Validasi Impor | Semua baris divalidasi dulu; hanya baris lolos format yang dimasukkan ke data (lihat Validasi Impor); snapshot penuh boleh diimpor ulang sebagai **upsert-with-diff** — identik `UNCHANGED`, berubah `UPDATED` (koreksi profil/BB/status imunisasi), duplikat di file yang sama tetap ditolak; field opsional kosong tidak menghapus nilai lama (mis. nomor WA); halaman Pindaian Agen hanya menampilkan satu baris status impor terakhir (+ tautan ke sini bila memblokir pindaian) |
 | Validasi Impor (`#/import-validation/<id>`) | `GET /api/imports/:id/rows`, `POST /api/imports/:id/confirm` | Verdict per baris (Diterima/Ditolak + alasan) tersimpan di `import_rows` untuk SEMUA baris; threshold tolak utuh: total ditolak >10%, atau satu file >20%, atau 0 anak diterima → konfirmasi 409 dan tidak ada satu pun baris masuk data; baris ditolak tidak pernah masuk tabel anak/timbang/imunisasi |
-| Pindaian agen (ringkasan paling atas) | `POST /api/agent/run` | `agent/run` 409 bila impor terbaru belum dikonfirmasi bidan; hasil scan selalu `PENDING_MIDWIFE_APPROVAL`; nama tool teknis hanya tampil di balik “Detail teknis” |
+| Pindaian agen (ringkasan paling atas) | `POST /api/agent/run` | `agent/run` 409 bila impor terbaru belum dikonfirmasi bidan; hasil scan selalu `PENDING_MIDWIFE_APPROVAL`; nama tool teknis tidak ditampilkan di UI bidan (jejak langkah polos di popup cara kerja agen; raw trace tersimpan sebagai data audit server) |
 | Antrean kunjungan | `POST /api/tasks/:id/approve` (APPROVE/POSTPONE+reason) | Tidak ada dispatch tanpa persetujuan bidan per anak |
 | Dispatch | `POST /api/cycles/:id/dispatch` | Hanya APPROVED → ASSIGNED; WA ke kader+ibu; respons `delivered` vs `queued` jujur |
 | Monitoring ibu/balita | `GET /api/children` | Penilaian dihitung server; BGM = penanda sumber, verifikasi bidan |
@@ -118,6 +120,7 @@ Halaman: **Hari Ini · Wilayah Saya · Riwayat · Pengaturan** (`src/client/view
 | Wilayah Saya | `GET /api/kader/children` | Read-only; hanya RT penugasan (`kader_assignments`) |
 | Riwayat | `GET /api/tasks/mine?scope=history` | Semua siklus milik kader, termasuk yang sudah CLOSED |
 | Simpan nomor WA ibu | `POST /api/children/:childId/phone` | Route bersama bidan+kader; nomor dinormalisasi 62…, audit 4 digit terakhir |
+| Mode luring lapangan | `/sw.js` (aset), snapshot `sigap_kader_snapshot_v1:<user>` | Reload tanpa jaringan tetap menampilkan daftar tugas + brief terakhir dengan chip “Luring” dan waktu data; hasil kunjungan masuk antrean dan tersinkron tepat sekali; snapshot dihapus saat logout/ganti akun; respons API tidak di-cache service worker |
 
 ### 2.4 Ibu via WhatsApp (tanpa aplikasi)
 
@@ -159,6 +162,7 @@ ID ini dipakai smoke script dan laporan agent. "Level" = cara termurah membuktik
 | J-11 | Offline outcome | Matikan jaringan → simpan outcome → nyalakan lagi → sync | Outcome terkirim tepat sekali (tidak dobel) | Browser |
 | J-12 | Rujukan 4 langkah | Kandidat → keputusan bidan → kirim → selesai | Transisi di luar urutan 409; stepper kader read-only bergerak | API + Browser |
 | J-13 | Reset demo | Bidan POST demo/reset | Data seed kembali; sesi login tetap berlaku | API |
+| J-14 | Buka ulang tanpa jaringan | Login kader → buka Hari Ini + satu brief → hentikan server → reload halaman → buka tugas → simpan hasil | App shell + snapshot tampil dengan chip “Luring” dan waktu data; brief terbuka; hasil masuk antrean; setelah server hidup tersinkron tepat sekali | Browser (build produksi) |
 
 ## 4. Yang tidak boleh dilakukan agent saat testing
 

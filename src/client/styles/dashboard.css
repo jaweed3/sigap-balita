@@ -94,10 +94,78 @@
 .list-row:last-child {
   border-bottom: none;
 }
-/* Aksen tugas prioritas tertinggi (dari selector topPriorityIds) */
+/* Aksen tugas prioritas tertinggi (dari selector topPriorityIds):
+   aksen tipis di tepi kiri saja — tanpa latar pink yang menyilaukan. */
 .list-row.priority-top {
-  background: var(--rose-soft);
-  box-shadow: inset 4px 0 0 var(--rose);
+  box-shadow: inset 3px 0 0 var(--terracotta);
+}
+.row-priority-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--terracotta-deep);
+}
+.row-score {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ── Strip pengingat posyandu (PreReminderPanel): satu baris status,
+   form kirim manual tertutup secara default di kotak terpisah ── */
+.reminder-wrap {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.reminder-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--surface-alt);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.reminder-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--terracotta);
+  flex: none;
+}
+.reminder-strip-text {
+  margin: 0;
+  flex: 1 1 320px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.reminder-btn-primary {
+  border-color: var(--emerald-border);
+  color: var(--emerald-deep);
+}
+/* Form kirim manual tampil sebagai popup modal (modal-card global),
+   bukan kotak inline yang menggeser antrean. */
+.reminder-modal-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.reminder-field {
+  margin: 0;
+}
+.reminder-modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.reminder-overload {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rose);
 }
 .list-row-main {
   display: flex;

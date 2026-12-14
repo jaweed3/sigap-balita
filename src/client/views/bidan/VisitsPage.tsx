@@ -56,9 +56,9 @@ export default function VisitsPage(props: VisitsPageProps) {
   );
   const [preOffset, setPreOffset] = createSignal("2");
   const [preResult, setPreResult] = createSignal("");
-  // Kirim manual hanya tampil bila posyandu belum punya aturan jadwal
-  // (pengingat otomatis nonaktif) atau dibuka eksplisit bidan.
-  const [showManual, setShowManual] = createSignal(!initialRule);
+  // Kirim manual selalu tertutup secara default — dibuka eksplisit bidan
+  // lewat strip pengingat, supaya antrean langsung terlihat.
+  const [showManual, setShowManual] = createSignal(false);
 
   const nextPosyanduLabel = () => {
     const r = scheduleRule();

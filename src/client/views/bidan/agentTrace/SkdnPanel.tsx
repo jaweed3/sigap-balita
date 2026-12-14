@@ -1,52 +1,42 @@
 import { For, Show } from "solid-js";
 
-export default function SkdnPanel(props: {
-  periodLabel: string;
-  summary: any;
-}) {
+/**
+ * SKDN ringkas: grid S/K/D/N + satu kalimat gloss manusia dari hitungan
+ * nyata (bukan deretan rasio jargon). Periode hanya disebut sekali di
+ * baris status halaman — tidak diulang di judul panel ini.
+ */
+export default function SkdnPanel(props: { summary: any }) {
   return (
     <div class="panel">
-      <h2>
-        SKDN <span class="num">{props.periodLabel}</span>
-      </h2>
+      <h2>SKDN</h2>
       <Show when={props.summary} fallback={<div class="muted small">—</div>}>
         {(s) => (
-          <div class="skdn-grid">
-            <For
-              each={
-                [
-                  ["S", s().S],
-                  ["K", s().K],
-                  ["D", s().D],
-                  ["N", s().N],
-                ] as const
-              }
-            >
-              {([label, value]) => (
-                <div>
-                  <div
-                    class="num"
-                    style={{
-                      "font-size": "26px",
-                      "font-weight": 700,
-                      color: "var(--emerald-deep)",
-                    }}
-                  >
-                    {value}
+          <>
+            <div class="skdn-grid">
+              <For
+                each={
+                  [
+                    ["Sasaran", s().S],
+                    ["Buku KIA", s().K],
+                    ["Ditimbang", s().D],
+                    ["Naik", s().N],
+                  ] as const
+                }
+              >
+                {([label, value]) => (
+                  <div>
+                    <div class="num skdn-value">{value}</div>
+                    <div class="small muted">{label}</div>
                   </div>
-                  <div class="small muted">{label}</div>
-                </div>
-              )}
-            </For>
-          </div>
-        )}
-      </Show>
-      <Show when={props.summary}>
-        {(s) => (
-          <div class="small muted num" style={{ "margin-top": "12px" }}>
-            D/S {s().dPerS ?? "—"}% · D/K {s().dPerK ?? "—"}% · N/D{" "}
-            {s().nPerD ?? "—"}% — artinya di Panduan → SKDN
-          </div>
+                )}
+              </For>
+            </div>
+            <p class="small skdn-gloss">
+              {s().D} dari {s().S} anak terdaftar datang ditimbang bulan ini,
+              dan {s().N} di antaranya naik beratnya.{" "}
+              <a href="#/panduan">Artinya di Panduan → SKDN</a>
+            </p>
+          </>
         )}
       </Show>
     </div>

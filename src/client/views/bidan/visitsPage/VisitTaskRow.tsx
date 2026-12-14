@@ -1,17 +1,19 @@
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import BabyAvatar from "../../../components/BabyAvatar";
-import { FlagIcon } from "../../../components/Icons";
 import {
   ageLabel,
   childDisplayName,
-  FLAG_LABELS,
   motherLabel,
-  parseJson,
   taskStatusLabel,
   taskStatusTone,
 } from "../../../lib/format";
-import { prioColor } from "./prioColor";
 
+/**
+ * Satu baris antrean kunjungan. Alasan tampil sebagai kalimat biasa
+ * (context_line) — tanpa chip alasan, meter skor, atau pill prioritas
+ * yang mengulang informasi yang sama. Urgensi hanya aksen tipis +
+ * label kecil PRIORITAS untuk tugas teratas.
+ */
 export default function VisitTaskRow(props: {
   task: any;
   isTop: boolean;
@@ -33,6 +35,9 @@ export default function VisitTaskRow(props: {
           <div style={{ "min-width": "0" }}>
             <div class="row-title">
               <span>{childDisplayName(t())}</span>
+              <Show when={props.isTop}>
+                <span class="row-priority-tag">Prioritas</span>
+              </Show>
             </div>
             <div class="row-sub">
               {motherLabel(t())} · {ageLabel(t().date_of_birth)} · {t().rt_rw}
@@ -49,49 +54,16 @@ export default function VisitTaskRow(props: {
                 {t().context_line}
               </div>
             </Show>
-            <Show when={parseJson(t().reason_flags)?.length}>
-              <div class="reason-chips">
-                <For
-                  each={(parseJson(t().reason_flags) as any[])
-                    .filter((f: any) => f.code !== "AGE_UNDER_12MO")
-                    .slice(0, 3)}
-                >
-                  {(f: any) => (
-                    <span
-                      class={`reason-chip ${f.code === "SOURCE_MARKER_BGM" ? "rose" : ""}`}
-                    >
-                      <FlagIcon code={f.code} size={13} />
-                      {FLAG_LABELS[f.code] ?? f.code}
-                    </span>
-                  )}
-                </For>
-              </div>
-            </Show>
           </div>
         </button>
 
         <div class="row-actions">
-          <Show when={props.isTop}>
-            <span class="reason-chip rose">Prioritas tertinggi</span>
-          </Show>
           <Show when={t().priority_score}>
             <span
-              style={{
-                display: "inline-flex",
-                "align-items": "center",
-                gap: "6px",
-              }}
+              class="row-score num"
               title={`Skor prioritas agen: ${t().priority_score}`}
             >
-              <span class="prio-meter">
-                <span
-                  style={{
-                    width: `${Math.min(100, t().priority_score)}%`,
-                    background: prioColor(t().priority_score),
-                  }}
-                />
-              </span>
-              <span class="small muted num">{t().priority_score}</span>
+              Skor {t().priority_score}
             </span>
           </Show>
           <span class={`chip chip-${taskStatusTone(t().status)}`}>

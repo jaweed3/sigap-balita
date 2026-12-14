@@ -109,7 +109,7 @@ logout
 
 echo "== J-04 isolasi kader2 =="
 to_login
-click_text "Kader Budi"
+click_text "Kader Rina"
 dismiss_onboarding 7
 expect_snapshot "kader2 tidak menerima tugas kader1" 'Belum ada tugas yang dikirim bidan'
 shot "04-kader2-empty.png"

@@ -1,54 +1,33 @@
 import { For, Show } from "solid-js";
-import mascotCalm from "../../../assets/mascot-calm.webp"; // tenang — tidak ada alasan terdeteksi
-import { FlagIcon } from "../../../components/Icons";
 
+/** Breakdown alasan agregat: bar terurut menurun + count eksplisit, tanpa ikon per baris. */
 export default function FlagBreakdownPanel(props: { flagBreakdown: any[] }) {
+  const rows = () =>
+    [...(props.flagBreakdown ?? [])].sort(
+      (a, b) => (b.count ?? 0) - (a.count ?? 0),
+    );
+  const max = () => Math.max(1, ...rows().map((x: any) => x.count ?? 0));
+
   return (
     <div class="panel">
-      <h2>Kenapa anak masuk daftar kunjungan</h2>
+      <h2>Kenapa anak-anak ini masuk daftar</h2>
       <Show
-        when={(props.flagBreakdown ?? []).length > 0}
+        when={rows().length > 0}
         fallback={
-          <div
-            style={{
-              display: "flex",
-              "align-items": "center",
-              gap: "10px",
-              padding: "8px 0",
-            }}
-          >
-            <img
-              src={mascotCalm}
-              alt=""
-              class="mascot-img"
-              width="56"
-              height="56"
-            />
-            <span class="muted small">Tidak ada alasan terflag.</span>
-          </div>
+          <p class="muted small" style={{ margin: 0 }}>
+            Tidak ada anak yang masuk daftar bulan ini.
+          </p>
         }
       >
-        <For each={props.flagBreakdown ?? []}>
+        <For each={rows()}>
           {(f: any) => (
             <div class="flag-break-row">
-              <span
-                style={{
-                  color:
-                    f.code === "SOURCE_MARKER_BGM"
-                      ? "var(--rose)"
-                      : "var(--amber)",
-                  display: "grid",
-                  "place-items": "center",
-                }}
-              >
-                <FlagIcon code={f.code} size={17} />
-              </span>
               <div style={{ "min-width": "0" }}>
                 <span class="small">{f.label}</span>
                 <div class="flag-bar">
                   <span
                     style={{
-                      width: `${(f.count / Math.max(1, ...(props.flagBreakdown ?? []).map((x: any) => x.count))) * 100}%`,
+                      width: `${(f.count / max()) * 100}%`,
                     }}
                   />
                 </div>
