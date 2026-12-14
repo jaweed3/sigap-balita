@@ -85,11 +85,14 @@ export class OpenAiCompatibleTranscriber implements Transcriber {
   }
 }
 
-/** Konfigurasi generik dari env STT_* (fallback ke kredensial LLM). */
+/**
+ * Konfigurasi generik dari env STT_* (fallback ke LLM_API_KEY).
+ * OPENAI_API_KEY environment sengaja tidak dibaca (lihat config.ts agen LLM).
+ */
 export function sttConfigFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): SttConfig | null {
-  const apiKey = env.STT_API_KEY ?? env.LLM_API_KEY ?? env.OPENAI_API_KEY;
+  const apiKey = env.STT_API_KEY ?? env.LLM_API_KEY;
   if (!apiKey) return null;
   return {
     apiKey,

@@ -3,6 +3,7 @@ import UserProfileCards, {
   type ProfileRow,
 } from "../../components/UserProfileCards";
 import type { PublicUser } from "../../../shared/types";
+import ChangePasswordForm from "../../components/ChangePasswordForm";
 
 interface Props {
   user: PublicUser;
@@ -76,6 +77,7 @@ export default function KaderSettingsPage(props: Props) {
         — wilayah tugasmu diatur oleh bidan di Pengaturan. Akun demo tidak bisa
         dihapus.
       </p>
+      <ChangePasswordForm />
     </UserProfileCards>
   );
 }

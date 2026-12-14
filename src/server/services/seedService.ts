@@ -6,6 +6,8 @@ import { insertKaderAssignment, insertUser } from "../repositories/users";
 import { importBundle } from "./importService";
 import { createAgentOrchestrator } from "./llmAgentService";
 import { audit } from "../repositories/audit";
+import { logger } from "../infrastructure/logger";
+import { resolveSeedPassword } from "./demoPassword";
 
 export const SEED_POSYANDU_ID = "11111111-1111-4111-8111-111111111111";
 export const SEED_BIDAN_ID = "22222222-2222-4222-8222-222222222222";
@@ -78,8 +80,17 @@ export async function resetAndSeed() {
     updated_at: now,
   });
 
-  const bidanHash = await Bun.password.hash("demo1234");
-  const kaderHash = await Bun.password.hash("demo1234");
+  const seedPassword = resolveSeedPassword();
+  if (seedPassword.generated) {
+    // Satu-satunya momen kredensial produksi ini terlihat — operator wajib
+    // login lalu menggantinya (Pengaturan → Ganti kata sandi) dan tidak
+    // membiarkan baris log ini tersimpan sebagai "kata sandi akun".
+    logger.warn(
+      `[seed] NODE_ENV=production tanpa DEMO_PASSWORD: kata sandi awal akun demo (bidan/kader1/kader2) = ${seedPassword.password} — segera ganti lewat Pengaturan → Ganti kata sandi.`,
+    );
+  }
+  const bidanHash = await Bun.password.hash(seedPassword.password);
+  const kaderHash = await Bun.password.hash(seedPassword.password);
   insertUser({
     id: SEED_BIDAN_ID,
     posyandu_id: SEED_POSYANDU_ID,

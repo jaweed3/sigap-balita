@@ -3,6 +3,7 @@ import UserProfileCards, {
   type ProfileRow,
 } from "../../../components/UserProfileCards";
 import type { PublicUser } from "../../../../shared/types";
+import ChangePasswordForm from "../../../components/ChangePasswordForm";
 import { SettingsSectionHead } from "./settingsShared";
 
 export default function ProfileSettingsSection(props: {
@@ -54,6 +55,7 @@ export default function ProfileSettingsSection(props: {
           posyandu diatur di seksi-seksi di bawah ini. Akun demo tidak bisa
           dihapus.
         </p>
+        <ChangePasswordForm />
       </UserProfileCards>
     </>
   );

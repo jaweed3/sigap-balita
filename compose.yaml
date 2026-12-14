@@ -30,6 +30,8 @@ services:
       BAILEYS_AUTH_DIR: /data/baileys-auth
       WHATSAPP_PROVIDER: simulated
       # LLM_API_KEY: ""        # kosong = orkestrator deterministik
+      # DEMO_PASSWORD: "..."   # kata sandi awal akun seed production; bila tidak
+      #                          # diset, digenerate acak + dicatat di log seed
     volumes:
       # :U (podman) = chown volume ke user container (bun) saat pertama dipakai.
       - sigap-data:/data:U

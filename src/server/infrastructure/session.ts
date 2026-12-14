@@ -35,6 +35,25 @@ export function destroySession(headers: HeaderLike): void {
   if (token) db.query(`DELETE FROM sessions WHERE token = ?`).run(token);
 }
 
+/**
+ * Hapus semua sesi milik satu pengguna kecuali satu token (dipakai sesudah
+ * ganti kata sandi: sesi aktif sekarang tetap hidup, sesi lain — termasuk
+ * yang mungkin dicuri — diputus).
+ */
+export function destroyOtherSessions(
+  userId: string,
+  exceptToken?: string | null,
+): void {
+  if (exceptToken) {
+    db.query(`DELETE FROM sessions WHERE user_id = ? AND token != ?`).run(
+      userId,
+      exceptToken,
+    );
+  } else {
+    db.query(`DELETE FROM sessions WHERE user_id = ?`).run(userId);
+  }
+}
+
 export function tokenFrom(headers: HeaderLike): string | null {
   const raw =
     typeof (headers as Headers).get === "function"

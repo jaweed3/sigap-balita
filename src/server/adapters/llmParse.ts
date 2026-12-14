@@ -196,9 +196,11 @@ export function llmParseConfigFromEnv(
       model: env.LLM_PARSE_MODEL ?? "openai/gpt-oss-20b",
     };
   }
-  if (env.LLM_API_KEY ?? env.OPENAI_API_KEY) {
+  // Hanya LLM_API_KEY: OPENAI_API_KEY global tidak dibaca (lihat config.ts
+  // agen LLM) supaya ekstraksi tidak diam-diam berbayar di mesin developer.
+  if (env.LLM_API_KEY) {
     return {
-      apiKey: (env.LLM_API_KEY ?? env.OPENAI_API_KEY) as string,
+      apiKey: env.LLM_API_KEY,
       baseUrl: (env.LLM_BASE_URL ?? "https://api.openai.com/v1").replace(
         /\/+$/,
         "",

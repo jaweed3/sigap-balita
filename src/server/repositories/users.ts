@@ -95,6 +95,17 @@ export function insertKaderAssignment(a: {
   );
 }
 
+/** Ganti hash kata sandi pengguna (alur ganti kata sandi terautentikasi). */
+export function updateUserPassword(
+  userId: string,
+  passwordHash: string,
+  updatedAt: string,
+): void {
+  db.query(
+    `UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ? AND is_active = 1`,
+  ).run(passwordHash, updatedAt, userId);
+}
+
 /** Wilayah (RT/RW) yang ditugaskan ke satu kader — untuk membatasi tampilan Wilayah Saya. */
 export function listKaderAssignmentsByKader(
   kaderId: string,

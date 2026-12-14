@@ -45,7 +45,8 @@ import { logger } from "../../infrastructure/logger";
  *    Gagal total apa pun → fallback deterministik. Persistensi hanya di
  *    akhir sukses, jadi tidak pernah ada data ganda.
  *
- * Konfigurasi env: LLM_API_KEY (atau OPENAI_API_KEY),
+ * Konfigurasi env: LLM_API_KEY saja (OPENAI_API_KEY environment sengaja
+ * tidak dibaca — lihat config.ts),
  * LLM_BASE_URL (default https://api.openai.com/v1),
  * LLM_MODEL (default gpt-4o-mini). Tanpa API key = deterministik.
  */

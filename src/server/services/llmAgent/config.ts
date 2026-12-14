@@ -9,7 +9,10 @@ export interface LlmConfig {
 }
 
 export function llmConfigFromEnv(): LlmConfig | null {
-  const apiKey = process.env.LLM_API_KEY ?? process.env.OPENAI_API_KEY;
+  // Sengaja HANYA LLM_API_KEY: OPENAI_API_KEY yang ter-set global di mesin
+  // developer tidak boleh diam-diam mengaktifkan panggilan LLM berbayar
+  // (seed demo/CI harus deterministik kecuali di-opt-in eksplisit).
+  const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) return null;
   return {
     apiKey,
