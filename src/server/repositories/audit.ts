@@ -25,6 +25,14 @@ export interface AuditRow {
   created_at: string;
 }
 
+/** Total jejak audit satu workspace (label "dari N riwayat" di UI). */
+export function countAudit(posyanduId: string): number {
+  const row = db
+    .query(`SELECT COUNT(*) AS n FROM audit_logs WHERE posyandu_id = ?`)
+    .get(posyanduId) as { n: number } | null;
+  return row?.n ?? 0;
+}
+
 /** Baca jejak audit terbaru satu workspace (untuk halaman Jejak Agen). */
 export function listRecentAudit(posyanduId: string, limit = 10): AuditRow[] {
   return db

@@ -24,6 +24,7 @@ export function groupAuditTrail(auditTrail: any[]) {
 
 export default function AuditTrailList(props: {
   auditTrail: any[];
+  totalAudit?: number;
   showAllAudit: boolean;
   onToggleShowAllAudit: () => void;
 }) {
@@ -32,6 +33,14 @@ export default function AuditTrailList(props: {
     props.showAllAudit
       ? groupedAudit()
       : groupedAudit().slice(0, AUDIT_PREVIEW_COUNT);
+  // Server hanya mengirim potongan terbaru — label harus jujur terhadap
+  // total di DB, bukan mengklaim "semua" untuk potongan yang dimuat.
+  const totalAudit = () => props.totalAudit ?? props.auditTrail.length;
+  const hasMoreBeyondFetch = () => totalAudit() > props.auditTrail.length;
+  const expandLabel = () =>
+    hasMoreBeyondFetch()
+      ? `Lihat ${props.auditTrail.length} riwayat terbaru (dari ${totalAudit()})`
+      : `Lihat semua riwayat (${groupedAudit().length})`;
 
   return (
     <Show
@@ -73,16 +82,18 @@ export default function AuditTrailList(props: {
           )}
         </For>
       </div>
-      <Show when={groupedAudit().length > AUDIT_PREVIEW_COUNT}>
+      <Show
+        when={
+          groupedAudit().length > AUDIT_PREVIEW_COUNT || hasMoreBeyondFetch()
+        }
+      >
         <button
           type="button"
           class="btn btn-outline btn-sm"
           style={{ "margin-top": "10px" }}
           onClick={props.onToggleShowAllAudit}
         >
-          {props.showAllAudit
-            ? "Tampilkan lebih sedikit"
-            : `Lihat semua riwayat (${groupedAudit().length})`}
+          {props.showAllAudit ? "Tampilkan lebih sedikit" : expandLabel()}
         </button>
       </Show>
     </Show>

@@ -67,6 +67,14 @@ export function listChildren(posyanduId: string): ChildRecord[] {
     .all(posyanduId) as ChildRecord[];
 }
 
+/** Total balita live satu workspace (badge menu — bukan snapshot SKDN siklus). */
+export function countChildren(posyanduId: string): number {
+  const row = db
+    .query(`SELECT COUNT(*) AS n FROM children WHERE posyandu_id = ?`)
+    .get(posyanduId) as { n: number } | null;
+  return row?.n ?? 0;
+}
+
 /** Cari balita dari nomor WA ibu pengirim (jalur masuk Baileys; demo satu workspace aktif). */
 export function findChildByMotherPhone(phone: string): ChildRecord | null {
   return (

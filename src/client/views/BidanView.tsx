@@ -102,7 +102,7 @@ export default function BidanView(props: {
   const navItems = createMemo(() =>
     buildBidanNavItems({
       counts: counts(),
-      summaryS: data()?.summary?.S,
+      summaryS: data()?.children_total ?? data()?.summary?.S,
       missedVaccines: data()?.immunization_totals?.children_with_missed,
       referralsLength: referrals().length,
       referralPending: data()?.referral_counts?.pending ?? 0,
@@ -225,6 +225,7 @@ export default function BidanView(props: {
                   }}
                   onOpenReferrals={() => goToPage("referrals")}
                   onOpenVaccines={() => goToPage("vaksin")}
+                  onDataChanged={() => setTick((n) => n + 1)}
                   importRunId={param() || undefined}
                   onValidated={(id) => goToPage("import-validation", id)}
                   onBackImport={() => goToPage("import")}

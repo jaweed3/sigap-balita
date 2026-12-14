@@ -25,6 +25,7 @@ export default function BidanPages(props: {
   onConfirmResetChange: (value: boolean) => void;
   onOpenTask: (taskId: string) => void;
   onOpenReferrals: () => void;
+  onDataChanged: () => void;
   onOpenVaccines: () => void;
   importRunId: string | undefined;
   onValidated: (id: string) => void;
@@ -41,6 +42,7 @@ export default function BidanPages(props: {
           puskesmasName={props.puskesmasName}
           onOpenReferrals={props.onOpenReferrals}
           onOpenVaccines={props.onOpenVaccines}
+          onDataChanged={props.onDataChanged}
         />
       </Show>
 

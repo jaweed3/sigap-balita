@@ -29,7 +29,7 @@ export function answerBidanVisitList({
     lines: [
       ...(flags.length > 5
         ? [
-            `Menampilkan 5 teratas. …dan ${flags.length - 5} anak lain — daftar lengkapnya ada di Data Anak Perlu Kunjungan.`,
+            `Diurutkan dari prioritas tertinggi. Daftar lengkapnya ada di Data Anak Perlu Kunjungan.`,
           ]
         : []),
     ],
@@ -81,9 +81,7 @@ export function answerKaderVisitList({
     // Per-tugas tampil sebagai kartu hasil di UI — jangan diulang teks.
     lines: [
       ...(tasks.length > 5
-        ? [
-            `Menampilkan 5 teratas. …dan ${tasks.length - 5} tugas lain — lihat semuanya di Hari Ini.`,
-          ]
+        ? [`Diurutkan dari prioritas tertinggi. Lihat semuanya di Hari Ini.`]
         : []),
     ],
     children: tasks

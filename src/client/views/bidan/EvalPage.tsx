@@ -28,13 +28,14 @@ export default function EvalPage(props: EvalPageProps) {
   const evalData = () => props.evalData;
   // Log WA dimuat halaman ini sendiri (dulu menumpang /summary).
   const [messagesData, setMessagesData] = createSignal<any[]>([]);
-  onMount(async () => {
+  async function loadMessages() {
     try {
       setMessagesData((await bidanApi.messages()).messages ?? []);
     } catch {
       setMessagesData([]);
     }
-  });
+  }
+  onMount(() => void loadMessages());
   const messages = () => messagesData();
   const busy = () => props.busy;
   const confirmClose = () => props.confirmClose;
@@ -67,6 +68,7 @@ export default function EvalPage(props: EvalPageProps) {
           onDraftInput={(taskId, value) =>
             setDraftTexts({ ...draftTexts(), [taskId]: value })
           }
+          onSent={() => void loadMessages()}
         />
 
         <WaLogPanel messages={messages()} onOpenTask={props.onOpenTask} />

@@ -52,10 +52,17 @@ export default function KaderTaskDetail(props: KaderTaskDetailProps) {
   createEffect(() => {
     setPhoneInput(props.task?.mother_phone ?? "");
   });
-  // Checklist SAJI mulai bersih untuk setiap tugas yang dibuka.
+  // Checklist SAJI mulai bersih untuk setiap tugas yang dibuka — hanya saat
+  // ID tugas benar-benar berganti. Reload sesudah mulai kunjungan mengganti
+  // objek tugas dengan ID yang sama; tanpa guard ini effect ikut re-run
+  // (prop `task` berubah referensi) dan centang SAJI hilang di tengah jalan.
+  let lastSajiTaskId = "";
   createEffect(() => {
-    void props.task?.id;
-    setSajiDone({});
+    const id = props.task?.id ?? "";
+    if (id !== lastSajiTaskId) {
+      lastSajiTaskId = id;
+      setSajiDone({});
+    }
   });
 
   const canStart = () => canStartKaderTask(task().status);
@@ -74,16 +81,14 @@ export default function KaderTaskDetail(props: KaderTaskDetailProps) {
       <TaskHeader task={task()} onBack={props.onBack} />
 
       <Show when={props.onSaveMotherPhone}>
-        {(save) => (
-          <MotherPhoneSection
-            task={task()}
-            replyLabel={replyLabel()}
-            busy={props.busy}
-            phoneInput={phoneInput()}
-            onPhoneInputChange={setPhoneInput}
-            onSaveMotherPhone={save}
-          />
-        )}
+        <MotherPhoneSection
+          task={task()}
+          replyLabel={replyLabel()}
+          busy={props.busy}
+          phoneInput={phoneInput()}
+          onPhoneInputChange={setPhoneInput}
+          onSaveMotherPhone={(phone) => props.onSaveMotherPhone?.(phone)}
+        />
       </Show>
 
       <WhyVisitSection task={task()} />
@@ -108,15 +113,13 @@ export default function KaderTaskDetail(props: KaderTaskDetailProps) {
           task().status !== "CLOSED"
         }
       >
-        {(send) => (
-          <ParentWaSection
-            taskStatus={task().status}
-            busy={props.busy}
-            hasOutcomes={outcomes().length > 0}
-            messages={messages()}
-            onSendParentMessage={send}
-          />
-        )}
+        <ParentWaSection
+          taskStatus={task().status}
+          busy={props.busy}
+          hasOutcomes={outcomes().length > 0}
+          messages={messages()}
+          onSendParentMessage={(kind) => props.onSendParentMessage?.(kind)}
+        />
       </Show>
 
       <StartVisitActions

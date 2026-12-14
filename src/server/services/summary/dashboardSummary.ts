@@ -10,6 +10,7 @@ import {
   listToolCalls,
 } from "../../repositories/cycles";
 import {
+  countChildren,
   listChildren,
   listImmunizations,
   listMeasurements,
@@ -33,6 +34,7 @@ import {
   listKaderAssignmentsWithLabel,
   type UserRow,
 } from "../../repositories/users";
+import { countAudit } from "../../repositories/audit";
 import { enrichReferral, parse, toAuditTrail } from "./shared";
 
 /**
@@ -88,6 +90,7 @@ export function getSummary(user: UserRow) {
       flag_breakdown: [],
       wa_attention_count: 0,
       agent_brief: null,
+      children_total: countChildren(user.posyandu_id),
     };
   const posyandu = findPosyandu(user.posyandu_id);
   const referrals = listReferralsForCycle(cycle.id).map((r) =>
@@ -178,6 +181,10 @@ export function getSummary(user: UserRow) {
     // /summary sehingga setiap mutasi memuat ulang ketiganya).
     wa_attention_count: countWaAttentionMessages(user.posyandu_id),
     agent_brief,
+    // Total balita live untuk badge menu Data Ibu & Balita — summary.S di
+    // atas adalah snapshot SKDN siklus dan tidak berubah saat anak baru
+    // ditambahkan di tengah siklus.
+    children_total: countChildren(user.posyandu_id),
   };
 }
 
@@ -214,7 +221,10 @@ export function getAgentTrace(user: UserRow) {
 
 /** Jejak audit terakhir untuk panel Pengaturan (sebelumnya menumpang /summary). */
 export function getAuditTrail(user: UserRow) {
-  return { audit_trail: toAuditTrail(user.posyandu_id) };
+  return {
+    audit_trail: toAuditTrail(user.posyandu_id),
+    audit_trail_total: countAudit(user.posyandu_id),
+  };
 }
 
 /** Log WA dashboard bidan (sebelumnya menumpang /summary; SQL sudah LIMIT 200). */

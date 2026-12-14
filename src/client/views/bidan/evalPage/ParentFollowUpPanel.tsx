@@ -21,6 +21,8 @@ interface ParentFollowUpPanelProps {
   draftTexts: Record<string, string>;
   onToggleDraft: (taskId: string) => void;
   onDraftInput: (taskId: string, value: string) => void;
+  /** Dipanggil sesudah kirim berhasil — halaman memuat ulang log WA. */
+  onSent?: () => void;
 }
 
 export default function ParentFollowUpPanel(props: ParentFollowUpPanelProps) {
@@ -116,14 +118,16 @@ export default function ParentFollowUpPanel(props: ParentFollowUpPanelProps) {
                         class="btn btn-sm"
                         disabled={props.busy}
                         onClick={() =>
-                          props.act(
-                            async () =>
-                              bidanApi.sendFollowUp(
-                                o.task_id,
-                                props.draftTexts[o.task_id] ?? makeDraft(),
-                              ),
-                            `Pesan tindak lanjut diproses untuk ${motherLabel(o)}.`,
-                          )
+                          void props
+                            .act(
+                              async () =>
+                                bidanApi.sendFollowUp(
+                                  o.task_id,
+                                  props.draftTexts[o.task_id] ?? makeDraft(),
+                                ),
+                              `Pesan tindak lanjut diproses untuk ${motherLabel(o)}.`,
+                            )
+                            .then(() => props.onSent?.())
                         }
                       >
                         Kirim via WhatsApp

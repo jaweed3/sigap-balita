@@ -10,11 +10,13 @@ export interface IbuMutationsDeps {
   setFeedback: Setter<Feedback | null>;
   setShowAdd: Setter<boolean>;
   load: () => Promise<void>;
+  /** Beri tahu container bidan untuk memuat ulang summary (badge sidebar). */
+  onDataChanged?: () => void;
 }
 
 /** Mutasi detail/tambah ibu & balita dari monitor data ibu. */
 export function useIbuMutations(deps: IbuMutationsDeps) {
-  const { setBusyRef, setFeedback, setShowAdd, load } = deps;
+  const { setBusyRef, setFeedback, setShowAdd, load, onDataChanged } = deps;
 
   async function createReferral(child: any, reason: string) {
     if (!reason) return;
@@ -139,6 +141,7 @@ export function useIbuMutations(deps: IbuMutationsDeps) {
         key: Date.now(),
       });
       await load();
+      onDataChanged?.();
     } catch (e: any) {
       setFeedback({
         kind: "error",
@@ -174,6 +177,7 @@ export function useIbuMutations(deps: IbuMutationsDeps) {
       });
       setShowAdd(false);
       await load();
+      onDataChanged?.();
       return true;
     } catch (e: any) {
       setFeedback({

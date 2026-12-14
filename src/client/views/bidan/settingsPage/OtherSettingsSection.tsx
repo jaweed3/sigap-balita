@@ -6,6 +6,7 @@ export default function OtherSettingsSection(props: {
   sfxOn: boolean;
   onToggleSfx: () => void;
   auditTrail: any[];
+  auditTotal?: number;
   showAllAudit: boolean;
   onToggleShowAllAudit: () => void;
 }) {
@@ -53,6 +54,7 @@ export default function OtherSettingsSection(props: {
           </div>
           <AuditTrailList
             auditTrail={props.auditTrail}
+            totalAudit={props.auditTotal}
             showAllAudit={props.showAllAudit}
             onToggleShowAllAudit={props.onToggleShowAllAudit}
           />

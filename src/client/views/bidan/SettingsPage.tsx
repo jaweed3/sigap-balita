@@ -37,11 +37,30 @@ export default function SettingsPage(props: SettingsPageProps) {
 
   // Jejak audit dimuat halaman ini sendiri (dulu menumpang /summary).
   const [auditData, setAuditData] = createSignal<any[]>([]);
+  const [auditTotal, setAuditTotal] = createSignal<number | undefined>(
+    undefined,
+  );
   onMount(async () => {
     try {
-      setAuditData((await bidanApi.auditTrail()).audit_trail ?? []);
+      const res = await bidanApi.auditTrail();
+      setAuditData(res.audit_trail ?? []);
+      setAuditTotal(res.audit_trail_total ?? res.audit_trail?.length);
     } catch {
       setAuditData([]);
+      setAuditTotal(undefined);
+    }
+  });
+
+  // Mode run agen terakhir juga dimuat sendiri dari /agent-trace — /summary
+  // sejak pemecahan read-path tidak lagi membawa `agentRun`, jadi membaca
+  // data().agentRun selalu undefined dan label mode selalu jatuh ke "AI".
+  const [agentModeIsFallback, setAgentModeIsFallback] = createSignal(false);
+  onMount(async () => {
+    try {
+      const trace = await bidanApi.agentTrace();
+      setAgentModeIsFallback(trace.agentRun?.mode === "DETERMINISTIC_FALLBACK");
+    } catch {
+      setAgentModeIsFallback(false);
     }
   });
 
@@ -116,12 +135,11 @@ export default function SettingsPage(props: SettingsPageProps) {
 
       <Show when={showCat("lainnya")}>
         <OtherSettingsSection
-          agentRunModeIsFallback={
-            data().agentRun?.mode === "DETERMINISTIC_FALLBACK"
-          }
+          agentRunModeIsFallback={agentModeIsFallback()}
           sfxOn={sfxOn()}
           onToggleSfx={toggleSfx}
           auditTrail={auditTrail()}
+          auditTotal={auditTotal()}
           showAllAudit={showAllAudit()}
           onToggleShowAllAudit={() => setShowAllAudit(!showAllAudit())}
         />

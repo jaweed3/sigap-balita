@@ -133,6 +133,17 @@ describe("draftFollowUpMessage", () => {
     expect(msg).toContain("Posyandu Melati");
   });
 
+  test("nama posyandu yang sudah berawalan 'Posyandu' tidak digandakan", () => {
+    const msg = draftFollowUpMessage({
+      outcomeCode: "VISITED_BRING_CHILD",
+      motherName: "Dewi",
+      childName: "Bima",
+      posyanduName: "Posyandu Melati",
+    });
+    expect(msg).toContain("dari Posyandu Melati.");
+    expect(msg).not.toContain("Posyandu Posyandu");
+  });
+
   test("tanda bahaya: eskalasi ke bidan tanpa nasihat klinis", () => {
     const msg = draftFollowUpMessage({
       outcomeCode: "DANGER_SIGN",

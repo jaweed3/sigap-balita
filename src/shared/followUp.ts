@@ -29,8 +29,13 @@ function missedAntigens(flags?: ReasonFlagLike[]): string | null {
 export function draftFollowUpMessage(input: FollowUpDraftInput): string {
   const mother = firstName(input.motherName);
   const child = firstName(input.childName);
-  const from = input.posyanduName?.trim()
-    ? `dari Posyandu ${input.posyanduName.trim()}`
+  const posyanduName = input.posyanduName?.trim() ?? "";
+  // Nama tersimpan bisa sudah berawalan "Posyandu " (mis. "Posyandu Melati") —
+  // jangan digandakan menjadi "dari Posyandu Posyandu Melati".
+  const from = posyanduName
+    ? /^posyandu\b/i.test(posyanduName)
+      ? `dari ${posyanduName}`
+      : `dari Posyandu ${posyanduName}`
     : "dari kader Posyandu";
   const greet = `Assalamu'alaikum${mother ? ` Ibu ${mother}` : ""}, saya ${from}.`;
   const childRef = child ? ` ${child}` : " anak Ibu";

@@ -1,4 +1,5 @@
 export {
+  countChildren,
   findChildByMotherPhone,
   getChild,
   insertChild,

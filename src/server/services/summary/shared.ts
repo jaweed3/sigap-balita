@@ -62,6 +62,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   PARENT_REGISTER_SUBMITTED: "Data register dari WA menunggu verifikasi bidan",
   PARENT_REGISTER_UPDATED: "Data anak diperbarui dari WA",
   PARENT_REPLY_RECORDED: "Balasan ibu tercatat",
+  PRE_REMINDERS_SENT: "Pengingat hari posyandu dikirim",
   REGISTER_INVITE_SENT: "Undangan isi data WA dikirim ke ibu",
   REGISTER_UPDATE_APPROVED: "Perubahan data WA disetujui bidan",
   REGISTER_UPDATE_REJECTED: "Perubahan data WA ditolak bidan",
@@ -79,7 +80,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
 
 /** Jejak audit terakhir sebagai label UI yang siap render. */
 export function toAuditTrail(posyanduId: string) {
-  return listRecentAudit(posyanduId, 10).map((a) => ({
+  return listRecentAudit(posyanduId, 100).map((a) => ({
     actor_label: AUDIT_ACTOR_LABEL[a.actor_type] ?? a.actor_type,
     action_label: AUDIT_ACTION_LABEL[a.action] ?? a.action.replace(/_/g, " "),
     decision_reason: a.decision_reason,

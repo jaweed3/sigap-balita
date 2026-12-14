@@ -19,6 +19,7 @@ export default function IbuMonitorView(props: {
   puskesmasName?: string | null;
   onOpenReferrals?: () => void;
   onOpenVaccines?: () => void;
+  onDataChanged?: () => void;
 }) {
   const [children, setChildren] = createSignal<any[]>([]);
   const [pagination, setPagination] = createSignal<any>(null);
@@ -150,6 +151,7 @@ export default function IbuMonitorView(props: {
     setFeedback,
     setShowAdd,
     load,
+    onDataChanged: props.onDataChanged,
   });
 
   return (

@@ -29,7 +29,7 @@ export function answerBidanImmunization({
     lines: [
       ...(withMissed.length > 5
         ? [
-            `Menampilkan 5 teratas. …dan ${withMissed.length - 5} balita lain — lihat lengkapnya di halaman Vaksinasi.`,
+            `Diurutkan dari prioritas tertinggi — lihat lengkapnya di halaman Vaksinasi.`,
           ]
         : []),
     ],
@@ -65,9 +65,7 @@ export function answerKaderImmunization({
     title: `${withMissed.length} balita di wilayahmu ada imunisasi tertinggal`,
     lines: [
       ...(withMissed.length > 5
-        ? [
-            `Menampilkan 5 teratas. …dan ${withMissed.length - 5} balita lain di wilayahmu.`,
-          ]
+        ? [`Diurutkan dari prioritas tertinggi di wilayahmu.`]
         : []),
     ],
     children: withMissed.slice(0, 12).map((c) => ({
