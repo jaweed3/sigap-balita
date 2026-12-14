@@ -81,19 +81,22 @@ Setup sekali (PC produksi):
    -p 127.0.0.1:3001:3001 -v sigap-monitor-data:/app/data
    louislam/uptime-kuma:1` (atau `podman-compose -f ops/monitoring/compose.yaml up -d`).
 2. Publikasikan lewat tunnel yang sudah ada (tanpa Worker):
-   `cloudflared tunnel route dns wedjaw monitor.<domain-apex>` — di PC Putih
-   perintah ini saat ini gagal karena `~/.cloudflared/cert.pem` tidak ada;
-   alternatifnya buat record DNS manual di dashboard Cloudflare: CNAME
-   `monitor` → `<tunnel-id>.cfargotunnel.com` (proxy on), atau jalankan
-   `cloudflared tunnel login` sekali di PC lalu ulangi perintah route dns.
-   Lanjut tambahkan
+   `cloudflared tunnel route dns wedjaw monitor.<domain-apex>`. Di PC Putih
+   perintah ini gagal karena `~/.cloudflared/cert.pem` tidak ada — aman
+   dijalankan dari mesin lain yang punya cert login Cloudflare untuk akun
+   yang sama (15 Des 2026 record `monitor.wedjaw.my.id` dibuat dari Mac:
+   CNAME → `<tunnel-id>.cfargotunnel.com`, proxied). Alternatif manual:
+   dashboard Cloudflare dengan record yang sama, atau `cloudflared tunnel
+   login` sekali di PC lalu ulangi perintah route dns. Lanjut tambahkan
    ingress `monitor.<domain-apex> -> http://localhost:3001` **sebelum**
    catch-all `http_status:404` di `~/.cloudflared/config.yml`, restart unit
    `cloudflared` (`systemctl --user restart cloudflared`).
-3. Buka `https://monitor.<domain-apex>`, buat akun admin (password kuat;
-   password tidak disimpan di repo).
-4. Tambah monitor:
-   - Nama `Sigap publik (health)` — tipe HTTP, URL
+3. Buat akun admin di `https://monitor.<domain-apex>` (password kuat;
+   password tidak disimpan di repo). Status 15 Des 2026: sudah dibuatkan
+   via socket API Kuma — kredensialnya disimpan hanya di PC produksi,
+   `~/sigapbalita/.monitor-admin.txt` (chmod 600), bukan di repo.
+4. Tambah monitor: (status 15 Des 2026: keduanya sudah dibuat dan UP)
+   - Nama `Sigap publik (health)` — tipe keyword, URL
      `https://sigap.<domain-apex>/health`, interval 60 dtk, kata kunci
      `"ok":true`.
    - Nama `Sigap publik (halaman)` — tipe HTTP, URL
