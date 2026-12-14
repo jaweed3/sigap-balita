@@ -9,3 +9,11 @@ screenshots
 api-collection
 tests
 *.md
+# Di luar image produksi: aset presentasi & dokumen tidak ikut konteks build
+# (perubahan di sini tidak boleh memecah cache layer build).
+marketing/
+design/
+docs/
+ops/
+reports/
+audio-source/

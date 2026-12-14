@@ -32,6 +32,12 @@ if [ "$remote_sha" = "$local_sha" ]; then
   exit 0
 fi
 
+# SHA ini sudah pernah ditangani siklus sebelumnya (CI gagal / tree kotor):
+# jangan query API CI berulang tiap menit untuk SHA yang sama.
+if [ "$(cat "$STATE" 2>/dev/null || true)" = "$remote_sha" ]; then
+  exit 0
+fi
+
 # Tree kotor = operator sedang bekerja manual di PC ini; jangan timpa.
 if [ -n "$(git status --porcelain)" ]; then
   seen="$(cat "$STATE" 2>/dev/null || true)"
@@ -86,6 +92,17 @@ log "deploy ${local_sha:0:12} -> ${remote_sha:0:12} (CI hijau)"
 if ! git pull --ff-only >>"$LOG" 2>&1; then
   log "ERROR: git pull ff-only gagal ke ${remote_sha:0:12}"
   exit 1
+fi
+
+# Unit systemd ikut terpelihara dari repo: salin bila berubah lalu reload.
+_unit_dir="$HOME/.config/systemd/user"
+if ! cmp -s ops/systemd/sigap-autodeploy.service "$_unit_dir/sigap-autodeploy.service" 2>/dev/null ||
+  ! cmp -s ops/systemd/sigap-autodeploy.timer "$_unit_dir/sigap-autodeploy.timer" 2>/dev/null; then
+  if cp ops/systemd/sigap-autodeploy.service ops/systemd/sigap-autodeploy.timer "$_unit_dir/" 2>/dev/null; then
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user restart sigap-autodeploy.timer 2>/dev/null || true
+    log "unit sigap-autodeploy diperbarui dari repo + daemon-reload"
+  fi
 fi
 
 if ./scripts/deploy.sh up >>"$LOG" 2>&1; then

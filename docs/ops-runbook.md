@@ -28,7 +28,9 @@ ubah keduanya bersamaan bila mengubah cara container dijalankan.
 ### Auto-deploy PC Putih (pull-based)
 
 Di PC produksi terpasang **auto-deploy**: systemd user timer
-`sigap-autodeploy.timer` menjalankan `scripts/autodeploy.sh` tiap 5 menit.
+`sigap-autodeploy.timer` menjalankan `scripts/autodeploy.sh` tiap 1 menit
+(unit ikut terpelihara dari repo — script menyalin ulang unit bila berubah
+lalu `daemon-reload`).
 Script hanya deploy bila (a) `origin/main` punya SHA baru, (b) working tree
 PC bersih (tidak menimpa kerja manual operator), dan (c) run workflow
 `check` GitHub Actions untuk SHA itu sudah `success`. Deploy memakai
