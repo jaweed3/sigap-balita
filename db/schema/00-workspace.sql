@@ -9,6 +9,7 @@ create extension if not exists pgcrypto;
 -- ---------------------------------------------------------------------------
 create table posyandus (
   id            uuid primary key default gen_random_uuid(),
+  kind          text not null default 'real' check (kind in ('real', 'demo')),
   name          text not null,
   village       text,
   puskesmas_name text,
@@ -26,13 +27,19 @@ create table users (
   role          text not null check (role in ('BIDAN','KADER')),
   display_name  text not null,
   username      text not null,
+  email         text,
+  is_demo       boolean not null default false,
   password_hash text not null,
+  must_change_password boolean not null default false,
   phone_pseudonym text,
   is_active     boolean not null default true,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
   unique (posyandu_id, username)
 );
+
+create unique index if not exists idx_users_email_lower
+  on users (lower(email)) where email is not null;
 
 create table sessions (
   token      text primary key,

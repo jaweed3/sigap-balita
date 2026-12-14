@@ -10,6 +10,7 @@ import { agentRoutes } from "./bidan/agent.routes";
 import { importsRoutes } from "./bidan/imports.routes";
 import { settingsRoutes } from "./bidan/settings.routes";
 import { demoRoutes } from "./bidan/demo.routes";
+import { managedUsersRoutes } from "./bidan/users.routes";
 
 // Satu workflow se-proses (provider WA dari env) — dipakai route kader juga,
 // agar balasan masuk & pesan keluar kader lewat koneksi yang sama.
@@ -25,4 +26,5 @@ export const bidanRoutes = new Elysia({ prefix: "/api" })
   .use(agentRoutes)
   .use(importsRoutes)
   .use(settingsRoutes)
+  .use(managedUsersRoutes)
   .use(demoRoutes);

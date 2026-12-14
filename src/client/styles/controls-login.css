@@ -1,0 +1,167 @@
+/* ── Login (production & demo, dua pintu terpisah) ── */
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+/* Bingkai kartu: maskot Melati ngintip dari BEHIND kartu (setengah badan
+   tertutup kartu) — posisikan relatif terhadap bingkai, kartu di atasnya. */
+.login-card-frame {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin-top: 80px;
+}
+.login-mascot-peek {
+  position: absolute;
+  top: -88px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 118px;
+  height: auto;
+  z-index: 0;
+  pointer-events: none;
+}
+/* mascot-hello potrait tinggi (588×995): karakter menempati sepertiga atas
+   gambar, jadi offset harus lebih besar agar setengah badan terlihat
+   ngintip dari belakang kartu (kepala + tangan melambai). */
+.login-card-frame--tall {
+  margin-top: 112px;
+}
+.login-mascot-peek--hello {
+  top: -104px;
+}
+.login-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 34px 36px 28px;
+  box-shadow: 0 16px 40px rgb(19 68 53 / 0.1);
+}
+.login-box h1 {
+  margin: 0 0 4px;
+  font-size: 36px;
+  color: var(--emerald-deep);
+  line-height: 1.1;
+}
+.login-sub {
+  margin: 0 0 24px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.login-card-head {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.login-brand {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  font-weight: 400;
+  color: var(--emerald-deep);
+  margin: 0;
+  line-height: 1.15;
+}
+.login-brand-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.login-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  font-weight: 400;
+  color: var(--emerald-deep);
+  margin: 0 0 4px;
+}
+.login-title-desc {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.login-field-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.password-wrap {
+  position: relative;
+}
+.password-wrap input {
+  padding-right: 46px;
+}
+.password-eye-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--emerald);
+  cursor: pointer;
+}
+.password-eye-btn:hover {
+  background: var(--emerald-soft);
+}
+.login-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 16px;
+}
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.login-remember input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--emerald);
+}
+.login-forgot-hint {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: right;
+}
+/* Satu-satunya jalan ke mode demo dari login production: button kecil. */
+.login-demo-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+.login-demo-btn {
+  border: 1px solid #bfd8cc;
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 36px;
+}
+.login-demo-btn:hover:not(:disabled) {
+  border-color: var(--emerald);
+  filter: brightness(0.97);
+}
+.login-demo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.login-center {
+  text-align: center;
+}

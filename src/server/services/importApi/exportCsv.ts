@@ -3,6 +3,7 @@ import type { ImportCsvKind } from "../../domain/importNormalize";
 import { getImportRun, listAllImportRows } from "../../repositories/imports";
 import type { UserRow } from "../../repositories/users";
 import { DomainError } from "../workflowService";
+import { csvFormulaSafe } from "../../domain/cycleExport";
 import { FILE_KIND, parseRowPayload } from "./applyRows";
 
 const FALLBACK_COLUMNS: Record<ImportCsvKind, string[]> = {
@@ -63,5 +64,12 @@ export function exportRejectedRowsCsv(
     }
   }
   const finalColumns = columns.length > 0 ? columns : FALLBACK_COLUMNS[kind];
-  return Papa.unparse(payloads, { columns: finalColumns });
+  // Payload baris impor adalah teks tidak tepercaya: netralkan formula
+  // injection agar aman dibuka bidan di spreadsheet.
+  const safePayloads = payloads.map((p) =>
+    Object.fromEntries(
+      Object.entries(p).map(([k, v]) => [k, csvFormulaSafe(v)]),
+    ),
+  );
+  return Papa.unparse(safePayloads, { columns: finalColumns });
 }

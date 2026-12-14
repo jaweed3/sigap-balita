@@ -17,6 +17,85 @@ db.exec(schemaSql);
 
 // Migrasi aditif untuk DB yang sudah terisi sebelum kolom ini ada:
 // CREATE TABLE IF NOT EXISTS tidak menambah kolom ke tabel existing.
+const userCols = db.query(`PRAGMA table_info(users)`).all() as {
+  name: string;
+}[];
+if (
+  userCols.length > 0 &&
+  !userCols.some((c) => c.name === "must_change_password")
+) {
+  db.exec(
+    `ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0`,
+  );
+}
+// Workspace demo vs asli: posyandus.kind + users.email/is_demo. DB lama
+// yang sudah terisi seed demo (ID posyandu seed deterministik) ditandai
+// sebagai workspace demo — data asli pertama dibuat lewat bootstrap admin,
+// tidak pernah dari seed ini.
+const posyanduCols = db.query(`PRAGMA table_info(posyandus)`).all() as {
+  name: string;
+}[];
+if (posyanduCols.length > 0 && !posyanduCols.some((c) => c.name === "kind")) {
+  db.exec(`ALTER TABLE posyandus ADD COLUMN kind TEXT NOT NULL DEFAULT 'real'`);
+}
+if (!userCols.some((c) => c.name === "email")) {
+  db.exec(`ALTER TABLE users ADD COLUMN email TEXT`);
+}
+if (!userCols.some((c) => c.name === "is_demo")) {
+  db.exec(`ALTER TABLE users ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0`);
+}
+db.exec(
+  `UPDATE posyandus SET kind = 'demo' WHERE id = '11111111-1111-4111-8111-111111111111'`,
+);
+db.exec(
+  `UPDATE users SET is_demo = 1 WHERE posyandu_id = '11111111-1111-4111-8111-111111111111'`,
+);
+db.exec(
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email)) WHERE email IS NOT NULL`,
+);
+// Sesi: token plaintext diganti hash SHA-256 (token_hash). Sesi lama sengaja
+// tidak dimigrasikan — semua pengguna login ulang sekali saat deploy ini.
+const sessionCols = db.query(`PRAGMA table_info(sessions)`).all() as {
+  name: string;
+}[];
+if (
+  sessionCols.some((c) => c.name === "token") &&
+  !sessionCols.some((c) => c.name === "token_hash")
+) {
+  db.exec(`PRAGMA foreign_keys = OFF`);
+  db.exec(`
+    BEGIN;
+    CREATE TABLE sessions_v2 (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      last_seen_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    );
+    DROP TABLE sessions;
+    ALTER TABLE sessions_v2 RENAME TO sessions;
+    COMMIT;
+  `);
+  db.exec(`PRAGMA foreign_keys = ON`);
+}
+// Sesi: last_seen_at untuk idle timeout; baris lama di-backfill dari created_at.
+const sessionColsAfter = db.query(`PRAGMA table_info(sessions)`).all() as {
+  name: string;
+}[];
+if (
+  sessionColsAfter.length > 0 &&
+  !sessionColsAfter.some((c) => c.name === "last_seen_at")
+) {
+  db.exec(
+    `ALTER TABLE sessions ADD COLUMN last_seen_at TEXT NOT NULL DEFAULT ''`,
+  );
+  db.exec(
+    `UPDATE sessions SET last_seen_at = created_at WHERE last_seen_at = ''`,
+  );
+}
+db.exec(
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user_expires ON sessions(user_id, expires_at)`,
+);
 const childCols = db.query(`PRAGMA table_info(children)`).all() as {
   name: string;
 }[];

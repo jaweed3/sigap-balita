@@ -62,9 +62,19 @@ export function exportReasonCodes(reasonFlags: unknown): string {
     .join("; ");
 }
 
-/** Escape sel CSV RFC 4180: kutip bila ada koma, kutip ganda, atau baris baru. */
+/**
+ * Netralkan formula injection: sel yang (sesudah spasi/tab awal) diawali
+ * =, +, -, @, |, atau % akan dieksekusi sebagai formula oleh spreadsheet
+ * saat CSV dibuka. Awali dengan apostrof agar tampil sebagai teks.
+ */
+export function csvFormulaSafe(value: string): string {
+  const first = value.replace(/^[\t\r ]+/, "").charAt(0);
+  return /^[=+\-@|%]/.test(first) ? `'${value}` : value;
+}
+
+/** Escape sel CSV RFC 4180 + anti formula-injection: kutip bila ada koma, kutip ganda, atau baris baru. */
 export function csvEscape(value: string | number | null | undefined): string {
-  const text = value == null ? "" : String(value);
+  const text = csvFormulaSafe(value == null ? "" : String(value));
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

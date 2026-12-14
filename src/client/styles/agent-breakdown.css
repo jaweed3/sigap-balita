@@ -1,0 +1,92 @@
+/* Breakdown alasan: ikon + label + bar proporsional */
+.flag-break-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.flag-break-row:last-child {
+  border-bottom: none;
+}
+.flag-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.flag-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--emerald-bright);
+  border-radius: 999px;
+}
+.guardrail-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  display: grid;
+  gap: 8px;
+}
+
+.nav-item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mascot-img {
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alert-mascot {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  flex: none;
+}
+.alert-close {
+  margin-left: auto;
+}
+.onboard-hero {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 20px;
+}
+
+.sidebar-footer-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.row-link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

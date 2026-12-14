@@ -24,8 +24,8 @@ export const registerRoutes = new Elysia()
     },
     {
       body: t.Object({
-        phone: t.String(),
-        mother_name: t.Optional(t.String()),
+        phone: t.String({ maxLength: 32 }),
+        mother_name: t.Optional(t.String({ maxLength: 200 })),
       }),
     },
   )
@@ -41,7 +41,7 @@ export const registerRoutes = new Elysia()
       if (result instanceof Response) return result;
       return cachedJson(request, userScope(user), result);
     },
-    { query: t.Object({ phone: t.String() }) },
+    { query: t.Object({ phone: t.String({ maxLength: 32 }) }) },
   )
   // Stream SSE perubahan draf register WA untuk satu nomor: modal bidan
   // menerima event "draft" setiap transisi (invited → confirm → submitted)
@@ -93,7 +93,7 @@ export const registerRoutes = new Elysia()
       });
     },
     {
-      query: t.Object({ phone: t.String() }),
+      query: t.Object({ phone: t.String({ maxLength: 32 }) }),
     },
   )
   // Catat nomor WA ibu (dari register/kartu) lalu kirim undangan melengkapi data via WA.
@@ -110,7 +110,7 @@ export const registerRoutes = new Elysia()
         ...workflow.updateMotherPhone(user, params.childId, body.phone),
       }));
     },
-    { body: t.Object({ phone: t.String() }) },
+    { body: t.Object({ phone: t.String({ maxLength: 32 }) }) },
   )
   .post("/children/:childId/register-invite", async ({ params, headers }) => {
     const user = requireUser(headers, "BIDAN");

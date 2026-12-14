@@ -17,5 +17,6 @@ export type {
 } from "./importApi/types";
 export {
   confirmImportForBidan,
+  IMPORT_MAX_FILE_BYTES,
   uploadImportForBidan,
 } from "./importApi/upload";

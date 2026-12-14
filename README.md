@@ -165,7 +165,7 @@ Wrangler/Worker dengan sengaja TIDAK dipakai untuk jalur ini karena kode server 
 | `PORT`          | `3000`        | Port server                                               |
 | `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite demo                                   |
 | `LLM_API_KEY`   | —             | Kunci provider LLM OpenAI-compatible; kosong/tidak diset = agen deterministik (fallback). `OPENAI_API_KEY` dari environment sengaja **tidak** dibaca, supaya env global mesin tidak diam-diam mengaktifkan panggilan LLM berbayar |
-| `DEMO_PASSWORD` | `demo1234` (non-production saja) | Sandi bersama akun seed bila env per-akun (`BIDAN_PASSWORD`/`KADER1_PASSWORD`/`KADER2_PASSWORD`) kosong. Akun demo hanya bisa masuk lewat Login Demo tanpa sandi; sandi ini murni bahan hash seed |
+| `DEMO_PASSWORD` | —             | Tidak lagi dibaca: akun demo tidak punya sandi masuk (hash seed acak sekali pakai; masuk hanya lewat Login Demo) |
 | `DEMO_ENABLED`  | `true`        | Mode demo (tombol Demo + `POST /api/auth/demo-login`). Set `false` untuk production asli |
 | `ENABLE_DEMO_RESET` | —         | Izinkan reset workspace demo di production (default mati → 404). Hanya untuk instance demo/lomba |
 | `INITIAL_ADMIN_*` | —           | Bootstrap posyandu asli + bidan pertama (`INITIAL_POSYANDU_NAME`, `INITIAL_ADMIN_USERNAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, dst.) atau pakai `bun run create-admin` |

@@ -4,7 +4,7 @@
  * transport (treaty + cache ETag + unwrap), tipe turunan summary,
  * tipe bidan (impor & pengaturan), bidanApi, kaderApi.
  */
-export { api, NetworkError, unwrap } from "./lib/api/transport";
+export { api, NetworkError, typed, unwrap } from "./lib/api/transport";
 export { bidanApi } from "./lib/api/bidanApi";
 export { kaderApi } from "./lib/api/kaderApi";
 export type {
@@ -28,6 +28,7 @@ export type {
   ImportRowView,
   ImportRunDetail,
   KaderAssignment,
+  ManagedUser,
   PreReminderResult,
   ScanConfigPatch,
   ScanWeights,

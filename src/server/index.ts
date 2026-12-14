@@ -1,12 +1,32 @@
 import { createApp } from "./app";
 import { countPosyandus } from "./repositories/posyandus";
-import { resetAndSeed } from "./services/seedService";
+import { ensureDemoSeeded } from "./services/seedService";
+import { bootstrapRealAdminFromEnv } from "./services/bootstrapAdmin";
 import { getWorkflowService } from "./services/workflowInstance";
 import { logger } from "./infrastructure/logger";
+import { isDemoEnabled } from "./infrastructure/env";
+import { purgeExpiredSessions } from "./infrastructure/session";
 
+// Boot pertama: workspace demo (bila mode demo hidup) dan posyandu asli
+// dari env INITIAL_ADMIN_* — dua-duanya tidak saling menimpa. Tanpa env
+// admin, server tetap menyala dalam mode demo saja (untuk lomba).
+if (isDemoEnabled() && (await ensureDemoSeeded())) {
+  logger.info("Workspace demo dibuat dari sample-data/.");
+}
+try {
+  await bootstrapRealAdminFromEnv();
+} catch (e) {
+  // Invariant: env admin tidak valid = server menolak start. Berjalan
+  // demo-only diam-diam menyembunyikan kesalahan konfigurasi operator.
+  logger.error(
+    `[bootstrap] Gagal membuat posyandu asli dari env: ${e instanceof Error ? e.message : String(e)}`,
+  );
+  process.exit(1);
+}
 if (countPosyandus() === 0) {
-  await resetAndSeed();
-  logger.info("Database kosong — seed demo dibuat dari sample-data/.");
+  logger.warn(
+    "Belum ada posyandu sama sekali — mode demo mati dan INITIAL_ADMIN_* kosong. Jalankan: bun run create-admin",
+  );
 }
 
 const port = Number(process.env.PORT ?? 3000);
@@ -29,6 +49,9 @@ if (import.meta.main) {
   };
   runPreReminders();
   setInterval(runPreReminders, 6 * 60 * 60 * 1000).unref();
+  // Purge sesi kedaluwarsa/idle terjadwal — tidak hanya saat ada login.
+  purgeExpiredSessions();
+  setInterval(purgeExpiredSessions, 60 * 60 * 1000).unref();
   let stopping = false;
   const shutdown = () => {
     if (stopping) return;

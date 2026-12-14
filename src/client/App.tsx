@@ -5,7 +5,7 @@ import {
   onMount,
   Show,
 } from "solid-js";
-import { api, unwrap } from "./api";
+import { api, typed } from "./api";
 import type { PublicUser } from "../shared/types";
 import {
   clearCachedUser,
@@ -22,9 +22,10 @@ import ErrorPage from "./components/ErrorPage";
 import EarlyAccessModal from "./components/EarlyAccessModal";
 import MaintenancePage from "./components/MaintenancePage";
 import CreditPage from "./components/CreditPage";
+import ChangePasswordForm from "./components/ChangePasswordForm";
 import AgentMode from "./components/AgentMode";
-import mascotHello from "./assets/mascot-hello.webp";
-import mascotAngry from "./assets/mascot-angry.webp";
+import LoginView from "./views/auth/LoginView";
+import DemoLoginView from "./views/auth/DemoLoginView";
 
 export default function App() {
   const initialMaintenance =
@@ -39,15 +40,14 @@ export default function App() {
 
   const [maintenanceMode, setMaintenanceMode] =
     createSignal(initialMaintenance);
-  const [showLogin, setShowLogin] = createSignal(false);
+  // Tiga layar belum-login: beranda → login production → login demo.
+  const [authScreen, setAuthScreen] = createSignal<
+    "landing" | "login" | "demo"
+  >("landing");
   const [earlyAccessOpen, setEarlyAccessOpen] = createSignal(false);
   const [user, setUser] = createSignal<PublicUser | null>(null);
   const [checking, setChecking] = createSignal(true);
   const [bootError, setBootError] = createSignal<string | null>(null);
-  const [username, setUsername] = createSignal("");
-  const [password, setPassword] = createSignal("");
-  const [error, setError] = createSignal("");
-  const [busy, setBusy] = createSignal(false);
 
   /** Satu pintu masuk sesi: simpan identitas & buang snapshot pemakai lain. */
   function adoptUser(next: PublicUser) {
@@ -57,30 +57,9 @@ export default function App() {
     setUser(next);
   }
 
-  async function login(u = username(), p = password()) {
-    setBusy(true);
-    setError("");
-    try {
-      const data = await unwrap(
-        api.api.auth.login.post({ username: u, password: p }) as any,
-      );
-      adoptUser(data.user as PublicUser);
-    } catch (e: any) {
-      setError(e?.message ?? "Username atau kata sandi salah.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function quickLogin(u: string) {
-    setUsername(u);
-    setPassword("demo1234");
-    await login(u, "demo1234");
-  }
-
   async function logout() {
     try {
-      await unwrap(api.api.auth.logout.post() as any);
+      await typed<{ ok: boolean }>(api.api.auth.logout.post());
     } catch {
       // Invariant: sesi server bisa sudah tidak valid — logout lokal tetap sah dan tidak dibatalkan kegagalan jaringan.
     }
@@ -90,7 +69,7 @@ export default function App() {
     clearCachedUser();
     clearAllSnapshots();
     setUser(null);
-    setShowLogin(false);
+    setAuthScreen("landing");
   }
 
   async function revalidateSession() {
@@ -141,7 +120,8 @@ export default function App() {
       if (
         cached &&
         isCachedSessionUsable(cached) &&
-        cached.user.role === "KADER"
+        cached.user.role === "KADER" &&
+        !cached.user.is_demo
       ) {
         setUser(cached.user);
       } else {
@@ -175,13 +155,10 @@ export default function App() {
         }
       >
         <LoadingOverlay
-          show={checking() || busy()}
+          show={checking()}
           // Saat boot langsung tampilkan maskot — tanpa jeda layar kosong
-          // sesudah fallback statis index.html dilepas. Aksi biasa tetap 250ms.
-          delayMs={checking() ? 0 : undefined}
-          message={
-            busy() && !checking() ? "Sebentar ya, lagi masuk…" : undefined
-          }
+          // sesudah fallback statis index.html dilepas.
+          delayMs={0}
         />
         <Show
           when={!checking()}
@@ -200,115 +177,42 @@ export default function App() {
               when={user()}
               fallback={
                 <Show
-                  when={showLogin()}
+                  when={authScreen() === "login"}
                   fallback={
-                    <>
-                      <LandingView onTryDemo={() => setEarlyAccessOpen(true)} />
-                      <EarlyAccessModal
-                        open={earlyAccessOpen()}
-                        onClose={() => setEarlyAccessOpen(false)}
-                        onContinue={() => {
-                          setEarlyAccessOpen(false);
-                          setShowLogin(true);
-                          window.scrollTo({ top: 0, behavior: "instant" });
-                        }}
+                    <Show
+                      when={authScreen() === "demo"}
+                      fallback={
+                        <>
+                          <LandingView
+                            onTryDemo={() => setEarlyAccessOpen(true)}
+                          />
+                          <EarlyAccessModal
+                            open={earlyAccessOpen()}
+                            onClose={() => setEarlyAccessOpen(false)}
+                            onContinue={() => {
+                              setEarlyAccessOpen(false);
+                              setAuthScreen("login");
+                              window.scrollTo({
+                                top: 0,
+                                behavior: "instant",
+                              });
+                            }}
+                          />
+                        </>
+                      }
+                    >
+                      <DemoLoginView
+                        onLogin={adoptUser}
+                        onBackHome={() => setAuthScreen("landing")}
                       />
-                    </>
+                    </Show>
                   }
                 >
-                  <main class="login-wrap">
-                    <section class="login-box">
-                      <div class="login-mascot-wrap">
-                        <img
-                          src={mascotHello}
-                          alt="Maskot Melati SigapBalita melambai"
-                          class="mascot-img"
-                          width="112"
-                          height="112"
-                        />
-                      </div>
-                      <h1>SigapBalita</h1>
-                      <p class="login-sub">Posyandu Melati · Kunjungan Rumah</p>
-
-                      <div class="field">
-                        <label for="login-user">Username</label>
-                        <input
-                          id="login-user"
-                          type="text"
-                          placeholder="bidan / kader1 / kader2"
-                          value={username()}
-                          onInput={(e) => setUsername(e.currentTarget.value)}
-                        />
-                      </div>
-
-                      <div class="field">
-                        <label for="login-pass">Kata sandi</label>
-                        <input
-                          id="login-pass"
-                          type="password"
-                          placeholder="demo1234"
-                          value={password()}
-                          onInput={(e) => setPassword(e.currentTarget.value)}
-                          onKeyDown={(e) => e.key === "Enter" && login()}
-                        />
-                      </div>
-
-                      <Show when={error()}>
-                        <div class="alert alert-err">
-                          <img
-                            src={mascotAngry}
-                            alt=""
-                            class="alert-mascot"
-                            width="38"
-                            height="38"
-                          />
-                          <span>{error()}</span>
-                        </div>
-                      </Show>
-
-                      <button
-                        class="btn btn-lg"
-                        disabled={busy()}
-                        onClick={() => login()}
-                      >
-                        {busy() ? "Memproses…" : "Masuk"}
-                      </button>
-
-                      <div class="demo-divider">masuk cepat demo</div>
-
-                      <div class="demo-row">
-                        <button
-                          class="demo-chip"
-                          disabled={busy()}
-                          onClick={() => quickLogin("bidan")}
-                        >
-                          Bidan
-                        </button>
-                        <button
-                          class="demo-chip"
-                          disabled={busy()}
-                          onClick={() => quickLogin("kader1")}
-                        >
-                          Kader Sari
-                        </button>
-                        <button
-                          class="demo-chip"
-                          disabled={busy()}
-                          onClick={() => quickLogin("kader2")}
-                        >
-                          Kader Rina
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        class="login-back-link"
-                        onClick={() => setShowLogin(false)}
-                      >
-                        ← Kembali ke Beranda
-                      </button>
-                    </section>
-                  </main>
+                  <LoginView
+                    onLogin={adoptUser}
+                    onShowDemo={() => setAuthScreen("demo")}
+                    onBackHome={() => setAuthScreen("landing")}
+                  />
                 </Show>
               }
             >
@@ -322,14 +226,47 @@ export default function App() {
                     />
                   )}
                 >
-                  {u().role === "BIDAN" ? (
-                    <BidanView user={u()} onLogout={logout} />
-                  ) : (
-                    <KaderView user={u()} onLogout={logout} />
-                  )}
-                  {/* Mode Agen (dashboard agen kosong) — tombol circle
-                      pojok kanan bawah, untuk kedua peran. */}
-                  <AgentMode userName={u().display_name} role={u().role} />
+                  {/* Akun seed production wajib mengganti sandi awal:
+                      server menolak semua endpoint lain untuk akun ini. */}
+                  <Show
+                    when={u().must_change_password}
+                    fallback={
+                      <>
+                        {u().role === "BIDAN" ? (
+                          <BidanView user={u()} onLogout={logout} />
+                        ) : (
+                          <KaderView user={u()} onLogout={logout} />
+                        )}
+                        {/* Mode Agen (dashboard agen kosong) — tombol circle
+                            pojok kanan bawah, untuk kedua peran. */}
+                        <AgentMode
+                          userName={u().display_name}
+                          role={u().role}
+                        />
+                      </>
+                    }
+                  >
+                    <main class="login-wrap">
+                      <section class="login-box">
+                        <h1>Ganti kata sandi dulu</h1>
+                        <p class="login-sub">
+                          Akun ini memakai kata sandi awal dari server. Ganti
+                          dulu sebelum melanjutkan — sesudah diganti, halaman
+                          ini terbuka otomatis.
+                        </p>
+                        <ChangePasswordForm
+                          onSuccess={() => void revalidateSession()}
+                        />
+                        <button
+                          type="button"
+                          class="login-back-link"
+                          onClick={() => void logout()}
+                        >
+                          Keluar
+                        </button>
+                      </section>
+                    </main>
+                  </Show>
                 </ErrorBoundary>
               )}
             </Show>

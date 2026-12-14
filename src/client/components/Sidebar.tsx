@@ -30,9 +30,7 @@ export default function Sidebar(props: {
   onLogout: () => void;
 }) {
   const displayName = () =>
-    props.user.role === "BIDAN"
-      ? "Bidan"
-      : props.user.display_name.replace(" (sintetis)", "");
+    props.user.display_name.replace(/\s*\(sintetis\)\s*$/i, "");
 
   const initials = () =>
     displayName()
@@ -95,7 +93,12 @@ export default function Sidebar(props: {
           <Show when={!props.collapsed}>
             <div class="brand-copy">
               <div class="brand-title">SigapBalita</div>
-              <div class="brand-sub">Posyandu Melati</div>
+              <div class="brand-sub">
+                {props.user.posyandu_name || "Posyandu"}
+              </div>
+              <Show when={props.user.is_demo}>
+                <div class="sidebar-demo-badge">MODE DEMO</div>
+              </Show>
             </div>
           </Show>
           <Show when={props.onToggleCollapse}>

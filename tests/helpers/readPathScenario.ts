@@ -123,10 +123,10 @@ async function main(): Promise<void> {
   // --- Fase 1 (HTTP): kompresi + ETag/304 lewat app.handle ---
   const app = createApp();
   const login = await app.handle(
-    new Request("http://localhost/api/auth/login", {
+    new Request("http://localhost/api/auth/demo-login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: "bidan", password: "demo1234" }),
+      body: JSON.stringify({ username: "bidan" }),
     }),
   );
   assert(login.status === 200, "login demo 200");

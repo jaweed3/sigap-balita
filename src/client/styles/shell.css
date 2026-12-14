@@ -115,6 +115,18 @@
   color: var(--muted);
   margin-top: 2px;
 }
+.sidebar-demo-badge {
+  display: inline-block;
+  margin-top: 6px;
+  background: #fdf3dc;
+  border: 1px solid #ecd9a8;
+  color: #8a6414;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
 
 .sidebar-section-label {
   font-size: 11px;

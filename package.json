@@ -10,6 +10,7 @@
     "build": "bun run build:web",
     "start": "bun src/server/index.ts",
     "seed": "bun scripts/seed.ts",
+    "create-admin": "bun scripts/create-admin.ts",
     "test": "bun test",
     "lint": "biome lint src tests scripts vite.config.ts",
     "lint:fix": "biome lint --write src tests scripts vite.config.ts",

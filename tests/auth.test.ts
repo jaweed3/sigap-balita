@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 /**
  * Regresi auth: lockout login (429 + Retry-After sesudah 5 kegagalan)
- * dan ganti kata sandi terautentikasi (sesi peminta hidup, sesi lain
+ * dan ganti kata sandi terautentikasi (sesi peminta di-rotate, sesi lain
  * diputus). Subprocess DB temp — pola tests/readPath.test.ts.
  */
 describe("auth (subprocess DB temp)", () => {
@@ -19,6 +19,7 @@ describe("auth (subprocess DB temp)", () => {
         cwd: join(import.meta.dir, ".."),
         env: {
           ...process.env,
+          NODE_ENV: "",
           DATABASE_PATH: dbPath,
           WHATSAPP_PROVIDER: "simulated",
           LLM_API_KEY: "",

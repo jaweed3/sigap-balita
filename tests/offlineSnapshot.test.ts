@@ -60,13 +60,17 @@ const task = (id: string, status = "ASSIGNED") =>
     child_name: `Anak ${id}`,
   }) as any;
 
-const user = {
+const user: PublicUser = {
   id: "u-kader-1",
   posyandu_id: "p-1",
   role: "KADER",
   display_name: "Kader Sari",
   username: "kader1",
-} as PublicUser;
+  email: null,
+  is_demo: false,
+  must_change_password: false,
+  posyandu_name: "Posyandu Uji",
+};
 
 describe("snapshot luring kader", () => {
   test("disimpan per pengguna dan tidak terbaca oleh pengguna lain", () => {

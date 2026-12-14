@@ -1,8 +1,14 @@
 import { db } from "../infrastructure/db";
+import { findPosyandu } from "./posyandus";
 import type { PublicUser } from "../../shared/types";
 
-export interface UserRow extends PublicUser {
+export interface UserRow extends Omit<
+  PublicUser,
+  "must_change_password" | "is_demo"
+> {
   password_hash: string;
+  must_change_password: number;
+  is_demo: number;
   phone_pseudonym: string | null;
   is_active: number;
 }
@@ -12,6 +18,66 @@ export function findUserByUsername(username: string): UserRow | null {
     (db
       .query(`SELECT * FROM users WHERE username = ? AND is_active = 1`)
       .get(username) as UserRow | null) ?? null
+  );
+}
+
+/**
+ * Login production: identifier boleh email ATAU username (keduanya
+ * case-insensitive). Hanya akun asli (is_demo=0) — username yang sama
+ * di workspace demo (mis. "bidan") tidak boleh menghalangi akun asli.
+ * Bila username & email cocok ke orang berbeda, username didahulukan.
+ */
+export function findUserByUsernameOrEmail(identifier: string): UserRow | null {
+  const idf = identifier.trim();
+  return (
+    (db
+      .query(
+        `SELECT * FROM users
+         WHERE is_active = 1 AND is_demo = 0 AND (lower(username) = lower(?) OR lower(email) = lower(?))
+         ORDER BY CASE WHEN lower(username) = lower(?) THEN 0 ELSE 1 END
+         LIMIT 1`,
+      )
+      .get(idf, idf, idf) as UserRow | null) ?? null
+  );
+}
+
+/** Akun demo berdasarkan username — khusus workspace demo (untuk demo-login). */
+export function findDemoUserByUsername(username: string): UserRow | null {
+  return (
+    (db
+      .query(
+        `SELECT u.* FROM users u
+         JOIN posyandus p ON p.id = u.posyandu_id
+         WHERE u.is_active = 1 AND u.is_demo = 1 AND p.kind = 'demo'
+           AND lower(u.username) = lower(?)`,
+      )
+      .get(username.trim()) as UserRow | null) ?? null
+  );
+}
+
+export function findUserByPosyanduUsername(
+  posyanduId: string,
+  username: string,
+): UserRow | null {
+  return (
+    (db
+      .query(
+        `SELECT * FROM users WHERE posyandu_id = ? AND lower(username) = lower(?)`,
+      )
+      .get(posyanduId, username.trim()) as UserRow | null) ?? null
+  );
+}
+
+export function findUserByPosyanduEmail(
+  posyanduId: string,
+  email: string,
+): UserRow | null {
+  return (
+    (db
+      .query(
+        `SELECT * FROM users WHERE posyandu_id = ? AND lower(email) = lower(?)`,
+      )
+      .get(posyanduId, email.trim()) as UserRow | null) ?? null
   );
 }
 
@@ -44,6 +110,10 @@ export function toPublicUser(u: UserRow): PublicUser {
     role: u.role,
     display_name: u.display_name,
     username: u.username,
+    email: u.email ?? null,
+    is_demo: (u.is_demo ?? 0) === 1,
+    must_change_password: u.must_change_password === 1,
+    posyandu_name: findPosyandu(u.posyandu_id)?.name ?? "",
   };
 }
 
@@ -57,21 +127,74 @@ export function insertUser(u: {
   phone_pseudonym: string | null;
   created_at: string;
   updated_at: string;
+  email?: string | null;
+  isDemo?: boolean;
+  mustChangePassword?: boolean;
 }): void {
   db.query(
-    `INSERT INTO users (id, posyandu_id, role, display_name, username, password_hash, phone_pseudonym, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO users (id, posyandu_id, role, display_name, username, email, is_demo, password_hash, must_change_password, phone_pseudonym, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     u.id,
     u.posyandu_id,
     u.role,
     u.display_name,
     u.username,
+    u.email ?? null,
+    u.isDemo ? 1 : 0,
     u.password_hash,
+    u.mustChangePassword ? 1 : 0,
     u.phone_pseudonym,
     u.created_at,
     u.updated_at,
   );
+}
+
+/** Seluruh pengguna satu posyandu (bidan dulu) untuk kelola pengguna. */
+export function listUsersByPosyandu(posyanduId: string): UserRow[] {
+  return db
+    .query(
+      `SELECT * FROM users WHERE posyandu_id = ?
+       ORDER BY CASE role WHEN 'BIDAN' THEN 0 ELSE 1 END, display_name`,
+    )
+    .all(posyanduId) as UserRow[];
+}
+
+export function updateUserActive(
+  userId: string,
+  posyanduId: string,
+  active: boolean,
+): void {
+  db.query(
+    `UPDATE users SET is_active = ?, updated_at = datetime('now')
+     WHERE id = ? AND posyandu_id = ?`,
+  ).run(active ? 1 : 0, userId, posyanduId);
+}
+
+export interface DemoAccount {
+  username: string;
+  display_name: string;
+  role: "BIDAN" | "KADER";
+  rt_rw: string | null;
+}
+
+/** Akun workspace demo untuk pemilih peran di Login Demo (publik, tanpa rahasia). */
+export function listDemoAccounts(): DemoAccount[] {
+  const rows = db
+    .query(
+      `SELECT u.username, u.display_name, u.role, a.rt_rw
+       FROM users u
+       JOIN posyandus p ON p.id = u.posyandu_id
+       LEFT JOIN kader_assignments a
+         ON a.kader_user_id = u.id AND a.is_primary = 1
+       WHERE p.kind = 'demo' AND u.is_demo = 1 AND u.is_active = 1
+       ORDER BY CASE u.role WHEN 'BIDAN' THEN 0 ELSE 1 END, u.username`,
+    )
+    .all() as Array<DemoAccount>;
+  return rows.map((r) => ({
+    ...r,
+    display_name: r.display_name.replace(/\s*\(sintetis\)\s*$/i, ""),
+  }));
 }
 
 export function insertKaderAssignment(a: {
@@ -95,15 +218,20 @@ export function insertKaderAssignment(a: {
   );
 }
 
-/** Ganti hash kata sandi pengguna (alur ganti kata sandi terautentikasi). */
+/**
+ * Ganti hash kata sandi. Default melepas flag paksa-ganti (alur ganti
+ * sandi terautentikasi); reset oleh bidan menyetelnya lagi agar kader
+ * wajib mengganti sandi sementara saat login pertama.
+ */
 export function updateUserPassword(
   userId: string,
   passwordHash: string,
   updatedAt: string,
+  mustChangePassword = false,
 ): void {
   db.query(
-    `UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ? AND is_active = 1`,
-  ).run(passwordHash, updatedAt, userId);
+    `UPDATE users SET password_hash = ?, must_change_password = ?, updated_at = ? WHERE id = ? AND is_active = 1`,
+  ).run(passwordHash, mustChangePassword ? 1 : 0, updatedAt, userId);
 }
 
 /** Wilayah (RT/RW) yang ditugaskan ke satu kader — untuk membatasi tampilan Wilayah Saya. */

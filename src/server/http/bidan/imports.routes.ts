@@ -7,6 +7,7 @@ import {
   getImportDetail,
   getImportRows,
   getLatestImportDetail,
+  IMPORT_MAX_FILE_BYTES,
   listImportDetails,
   uploadImportForBidan,
 } from "../../services/importApiService";
@@ -44,11 +45,11 @@ export const importsRoutes = new Elysia()
     {
       // Dua mode: register (1 file lebar Format 2) atau tiga file tidy.
       body: t.Object({
-        period: t.String(),
-        register: t.Optional(t.File()),
-        children: t.Optional(t.File()),
-        measurements: t.Optional(t.File()),
-        immunizations: t.Optional(t.File()),
+        period: t.String({ minLength: 1, maxLength: 16 }),
+        register: t.Optional(t.File({ maxSize: IMPORT_MAX_FILE_BYTES })),
+        children: t.Optional(t.File({ maxSize: IMPORT_MAX_FILE_BYTES })),
+        measurements: t.Optional(t.File({ maxSize: IMPORT_MAX_FILE_BYTES })),
+        immunizations: t.Optional(t.File({ maxSize: IMPORT_MAX_FILE_BYTES })),
       }),
     },
   )
@@ -86,7 +87,7 @@ export const importsRoutes = new Elysia()
     },
     {
       query: t.Object({
-        file: t.Optional(t.String()),
+        file: t.Optional(t.String({ maxLength: 64 })),
         page: t.Optional(t.Numeric()),
         perPage: t.Optional(t.Numeric()),
       }),
@@ -106,7 +107,10 @@ export const importsRoutes = new Elysia()
     },
     {
       body: t.Object({
-        payload: t.Record(t.String(), t.String()),
+        payload: t.Record(
+          t.String({ maxLength: 128 }),
+          t.String({ maxLength: 5000 }),
+        ),
       }),
     },
   )
@@ -129,7 +133,7 @@ export const importsRoutes = new Elysia()
     },
     {
       query: t.Object({
-        file: t.Optional(t.String()),
+        file: t.Optional(t.String({ maxLength: 64 })),
       }),
     },
   )

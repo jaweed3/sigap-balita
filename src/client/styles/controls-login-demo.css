@@ -1,0 +1,117 @@
+/* ── Login Demo: pilih peran ── */
+.demo-badge {
+  display: inline-block;
+  background: #fdf3dc;
+  border: 1px solid #ecd9a8;
+  color: #8a6414;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.demo-login-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 400;
+  color: var(--emerald-deep);
+  margin: 12px 0 6px;
+  line-height: 1.2;
+}
+.demo-login-desc {
+  margin: 0 auto;
+  max-width: 340px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.demo-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0 14px;
+}
+.demo-role-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: #fffef9;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 13px 16px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.demo-role-btn:hover:not(:disabled) {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+.demo-role-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.demo-role-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--emerald-deep);
+  background: var(--emerald-soft);
+}
+.demo-role-avatar--kader {
+  background: #fdf3dc;
+}
+.demo-role-text {
+  flex: 1;
+  min-width: 0;
+}
+.demo-role-name {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--emerald-deep);
+}
+.demo-role-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.demo-role-chevron {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--emerald);
+}
+.demo-login-note {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+@media (max-width: 480px) {
+  .login-box {
+    padding: 26px 22px 22px;
+    border-radius: 20px;
+  }
+  .login-card-frame {
+    margin-top: 68px;
+  }
+  .login-mascot-peek {
+    width: 104px;
+    top: -78px;
+  }
+  .login-card-frame--tall {
+    margin-top: 100px;
+  }
+  .login-mascot-peek--hello {
+    top: -92px;
+  }
+}

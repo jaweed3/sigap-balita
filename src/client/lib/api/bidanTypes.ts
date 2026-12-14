@@ -101,6 +101,18 @@ export interface ScanConfigPatch {
   weights?: Partial<ScanWeights>;
 }
 
+/** Pengguna terkelola bidan (DTO GET /api/users). */
+export interface ManagedUser {
+  id: string;
+  username: string;
+  email: string | null;
+  display_name: string;
+  role: "BIDAN" | "KADER";
+  is_active: boolean;
+  must_change_password: boolean;
+  rt_rw: string | null;
+}
+
 export interface PreReminderResult {
   ok: boolean;
   posyandu_date: string;

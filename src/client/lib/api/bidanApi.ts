@@ -11,6 +11,7 @@ import type {
   BidanSettings,
   ImportRunDetail,
   ImportRowsResult,
+  ManagedUser,
   PreReminderResult,
   ScanConfigPatch,
 } from "./bidanTypes";
@@ -111,4 +112,22 @@ export const bidanApi = {
   closeCycle: (cycleId: string) =>
     typed<{ ok: boolean }>(api.api.cycles({ id: cycleId }).close.post()),
   resetDemo: () => typed<{ ok: boolean }>(api.api.demo.reset.post()),
+  users: () => typed<{ users: ManagedUser[] }>(api.api.users.get()),
+  createKader: (payload: {
+    display_name: string;
+    username: string;
+    email: string | null;
+    password: string | null;
+    rt_rw: string | null;
+    dasawisma: string | null;
+  }) =>
+    typed<{ user: ManagedUser; temp_password: string | null }>(
+      api.api.users.post(payload),
+    ),
+  setKaderActive: (id: string, active: boolean) =>
+    typed<{ user: ManagedUser }>(api.api.users({ id }).active.put({ active })),
+  resetKaderPassword: (id: string) =>
+    typed<{ user: ManagedUser; temp_password: string | null }>(
+      api.api.users({ id })["reset-password"].post({}),
+    ),
 };

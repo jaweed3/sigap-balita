@@ -8,9 +8,17 @@
 @import "./styles/dashboard-tasks.css";
 @import "./styles/dashboard-profile.css";
 @import "./styles/controls.css";
+@import "./styles/controls-login.css";
+@import "./styles/controls-login-demo.css";
+@import "./styles/controls-alerts.css";
 @import "./styles/kader.css";
 @import "./styles/kader-today.css";
 @import "./styles/agent.css";
+@import "./styles/agent-status.css";
+@import "./styles/agent-page.css";
+@import "./styles/agent-breakdown.css";
+@import "./styles/agent-evaluasi.css";
+@import "./styles/agent-impor.css";
 @import "./styles/avatar.css";
 @import "./styles/onboarding.css";
 @import "./styles/monitor.css";

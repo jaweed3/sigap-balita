@@ -37,9 +37,8 @@ async function main(): Promise<void> {
   await resetAndSeed();
   const app = createApp();
 
-  const login = await postJson(app, "/api/auth/login", {
+  const login = await postJson(app, "/api/auth/demo-login", {
     username: "bidan",
-    password: "demo1234",
   });
   assert(login.status === 200, `login bidan → 200 (dapat ${login.status})`);
   const bidanCookie = cookieOf(login);
@@ -49,9 +48,8 @@ async function main(): Promise<void> {
   assert(noAuth.status === 401, `tanpa sesi → 401 (dapat ${noAuth.status})`);
   await noAuth.arrayBuffer();
 
-  const kaderLogin = await postJson(app, "/api/auth/login", {
+  const kaderLogin = await postJson(app, "/api/auth/demo-login", {
     username: "kader1",
-    password: "demo1234",
   });
   assert(kaderLogin.status === 200, "login kader1 → 200");
   const kaderRes = await app.handle(

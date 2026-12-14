@@ -54,7 +54,7 @@ export const tasksRoutes = new Elysia()
         ...(await workflow.sendFollowUp(user, params.id, body.message)),
       }));
     },
-    { body: t.Object({ message: t.String() }) },
+    { body: t.Object({ message: t.String({ maxLength: 2000 }) }) },
   )
   .post("/cycles/:id/dispatch", async ({ params, headers }) => {
     const user = requireUser(headers, "BIDAN");

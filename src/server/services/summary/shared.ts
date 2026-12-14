@@ -31,6 +31,7 @@ export function enrichReferral(r: any, puskesmasName: string | null) {
 
 const AUDIT_ACTOR_LABEL: Record<string, string> = {
   AI_AGENT: "Agen",
+  ANON: "Percobaan masuk tak dikenal",
   MIDWIFE: "Bidan",
   KADER: "Kader",
   SYSTEM: "Sistem",
@@ -56,6 +57,12 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   IMPORT_UPLOADED: "File register diunggah bidan",
   KADER_ASSIGNMENT_UPDATED: "Penugasan kader diubah bidan",
   KADER_PARENT_MESSAGE_SENT: "Pengingat kader ke ibu terkirim",
+  LOGIN_FAILED: "Percobaan masuk gagal",
+  LOGIN_LOCKED: "Percobaan masuk dikunci sementara",
+  LOGIN_SUCCESS: "Berhasil masuk",
+  LOGOUT: "Keluar dari aplikasi",
+  PASSWORD_CHANGED: "Kata sandi diganti",
+  PASSWORD_CHANGE_FAILED: "Percobaan ganti kata sandi ditolak",
   MESSAGE_TEMPLATE_UPDATED: "Template pengingat diubah bidan",
   MOTHER_PHONE_UPDATED: "Nomor WA ibu dicatat",
   OUTCOME_RECORDED: "Hasil kunjungan kader dicatat",

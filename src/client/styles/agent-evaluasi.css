@@ -1,0 +1,129 @@
+/* ── Halaman Evaluasi & WA: hero hasil + accordion seksi ── */
+.eval-hero {
+  background: linear-gradient(120deg, #f2f8f3, #e7f3ea);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+}
+.eval-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.eval-hero-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #dcefe3;
+  color: var(--emerald);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.eval-hero-texts {
+  min-width: 0;
+}
+.eval-hero-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+  color: var(--emerald-deep);
+  margin: 0;
+}
+.eval-hero-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.eval-hero-empty {
+  margin: 8px 0 0;
+}
+.eval-hero-mascot {
+  margin-left: auto;
+  height: 110px;
+  width: auto;
+  flex: none;
+}
+.eval-hero-outcomes {
+  margin-top: 14px;
+}
+.eval-hero-outcome-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.eval-accordion {
+  padding: 0;
+  overflow: hidden;
+}
+.eval-accordion-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 20px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.eval-accordion-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.eval-accordion-icon.is-amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.eval-accordion-texts {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.eval-accordion-chev {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  flex: none;
+  transition: transform 0.15s ease;
+}
+.eval-accordion-body {
+  border-top: 1px solid var(--line);
+  padding: 14px 20px 16px;
+}
+.cycle-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cycle-head h2 {
+  margin: 0;
+}
+.cycle-head-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .eval-hero-mascot {
+    display: none;
+  }
+}

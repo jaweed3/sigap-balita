@@ -1,7 +1,10 @@
 import { db } from "../infrastructure/db";
 
+export type PosyanduKind = "real" | "demo";
+
 export interface PosyanduRow {
   id: string;
+  kind: PosyanduKind;
   name: string;
   village: string | null;
   puskesmas_name: string | null;
@@ -10,13 +13,18 @@ export interface PosyanduRow {
 }
 
 export function insertPosyandu(
-  row: Omit<PosyanduRow, never> & { created_at: string; updated_at: string },
+  row: Omit<PosyanduRow, "kind"> & {
+    kind?: PosyanduKind;
+    created_at: string;
+    updated_at: string;
+  },
 ): void {
   db.query(
-    `INSERT INTO posyandus (id, name, village, puskesmas_name, scan_config, message_templates, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO posyandus (id, kind, name, village, puskesmas_name, scan_config, message_templates, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     row.id,
+    row.kind ?? "real",
     row.name,
     row.village,
     row.puskesmas_name,
@@ -25,6 +33,25 @@ export function insertPosyandu(
     row.created_at,
     row.updated_at,
   );
+}
+
+/** Posyandu pertama dengan jenis tertentu (install tunggal: 1 real + 1 demo). */
+export function findPosyanduByKind(kind: PosyanduKind): PosyanduRow | null {
+  return (
+    (db
+      .query(
+        `SELECT * FROM posyandus WHERE kind = ? ORDER BY created_at LIMIT 1`,
+      )
+      .get(kind) as PosyanduRow | null) ?? null
+  );
+}
+
+export function countPosyandusByKind(kind: PosyanduKind): number {
+  return (
+    db
+      .query(`SELECT COUNT(*) AS n FROM posyandus WHERE kind = ?`)
+      .get(kind) as { n: number }
+  ).n;
 }
 
 export function findPosyandu(id: string): PosyanduRow | null {

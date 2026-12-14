@@ -26,31 +26,37 @@ export const settingsRoutes = new Elysia()
       return handle(() => updateScanConfig(user, body));
     },
     {
-      body: t.Object({
-        absent_months_trigger: t.Optional(t.Number()),
-        weekly_visit_capacity_per_kader: t.Optional(t.Number()),
-        posyandu_schedule: t.Optional(t.Union([t.String(), t.Null()])),
-        posyandu_schedule_rule: t.Optional(
-          t.Union([
-            t.Object({
-              kind: t.String(),
-              day: t.Optional(t.Number()),
-              weekday: t.Optional(t.Number()),
-              nth: t.Optional(t.Number()),
-            }),
-            t.Null(),
-          ]),
-        ),
-        weights: t.Optional(
-          t.Object({
-            absentCurrent: t.Optional(t.Number()),
-            absentStreak: t.Optional(t.Number()),
-            weightNotUp: t.Optional(t.Number()),
-            immunizationMissed: t.Optional(t.Number()),
-            ageUnder12: t.Optional(t.Number()),
-          }),
-        ),
-      }),
+      body: t.Object(
+        {
+          absent_months_trigger: t.Optional(t.Number()),
+          weekly_visit_capacity_per_kader: t.Optional(t.Number()),
+          posyandu_schedule: t.Optional(t.Union([t.String(), t.Null()])),
+          posyandu_schedule_rule: t.Optional(
+            t.Union([
+              t.Object({
+                kind: t.String(),
+                day: t.Optional(t.Number()),
+                weekday: t.Optional(t.Number()),
+                nth: t.Optional(t.Number()),
+              }),
+              t.Null(),
+            ]),
+          ),
+          weights: t.Optional(
+            t.Object(
+              {
+                absentCurrent: t.Optional(t.Number()),
+                absentStreak: t.Optional(t.Number()),
+                weightNotUp: t.Optional(t.Number()),
+                immunizationMissed: t.Optional(t.Number()),
+                ageUnder12: t.Optional(t.Number()),
+              },
+              { additionalProperties: true },
+            ),
+          ),
+        },
+        { additionalProperties: true },
+      ),
     },
   )
   .put(
@@ -67,8 +73,8 @@ export const settingsRoutes = new Elysia()
     },
     {
       body: t.Object({
-        code: t.Optional(t.String()),
-        text: t.String(),
+        code: t.Optional(t.String({ maxLength: 64 })),
+        text: t.String({ maxLength: 2000 }),
       }),
     },
   )

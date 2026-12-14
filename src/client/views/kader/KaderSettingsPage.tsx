@@ -1,3 +1,4 @@
+import { Show } from "solid-js";
 import UserProfileCards, {
   cycleProfileLabel,
   type ProfileRow,
@@ -63,21 +64,27 @@ export default function KaderSettingsPage(props: Props) {
         >
           Buka Panduan
         </button>
-        <button
-          type="button"
-          class="btn btn-outline"
-          disabled
-          title="Akun demo tidak bisa dihapus"
-        >
-          Hapus Akun
-        </button>
       </div>
       <p class="small muted" style={{ "margin-top": "14px" }}>
-        Koneksi WhatsApp posyandu, persetujuan tugas, dan rujukan dikelola bidan
-        — wilayah tugasmu diatur oleh bidan di Pengaturan. Akun demo tidak bisa
-        dihapus.
+        <Show
+          when={props.user.is_demo}
+          fallback="Koneksi WhatsApp posyandu, persetujuan tugas, dan rujukan dikelola bidan — wilayah tugasmu diatur oleh bidan di Pengaturan."
+        >
+          Mode demo: data contoh bersifat sintetis. Akun aslimu dikelola bidan
+          dari sesi production.
+        </Show>
       </p>
-      <ChangePasswordForm />
+      <Show
+        when={!props.user.is_demo}
+        fallback={
+          <p class="small muted" style={{ "margin-top": "20px" }}>
+            Akun demo tidak punya kata sandi untuk diganti — masuk lewat Login
+            Demo.
+          </p>
+        }
+      >
+        <ChangePasswordForm />
+      </Show>
     </UserProfileCards>
   );
 }

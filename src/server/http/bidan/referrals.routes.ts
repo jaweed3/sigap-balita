@@ -34,7 +34,12 @@ export const referralsRoutes = new Elysia()
         ...workflow.createReferral(user, body.child_id, body.reason),
       }));
     },
-    { body: t.Object({ child_id: t.String(), reason: t.String() }) },
+    {
+      body: t.Object({
+        child_id: t.String({ maxLength: 64 }),
+        reason: t.String({ maxLength: 2000 }),
+      }),
+    },
   )
   .post("/referrals/:id/send", ({ params, headers }) => {
     const user = requireUser(headers, "BIDAN");
@@ -53,5 +58,9 @@ export const referralsRoutes = new Elysia()
         ),
       );
     },
-    { body: t.Optional(t.Object({ notes: t.Optional(t.String()) })) },
+    {
+      body: t.Optional(
+        t.Object({ notes: t.Optional(t.String({ maxLength: 2000 })) }),
+      ),
+    },
   );

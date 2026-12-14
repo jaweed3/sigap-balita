@@ -3,6 +3,10 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { nowIso } from "./infrastructure/db";
 import { compressMapResponse } from "./infrastructure/compression";
+import {
+  csrfGuard,
+  securityHeadersMapResponse,
+} from "./infrastructure/securityHeaders";
 import { registerTemplateHeader } from "./domain/registerWide";
 import { logger } from "./infrastructure/logger";
 import { authRoutes } from "./http/auth.routes";
@@ -14,6 +18,32 @@ export function createApp() {
     // Kompresi dipasang pertama & inline: berlaku untuk semua route
     // berikutnya termasuk sub-plugin (auth/bidan/kader).
     .mapResponse(compressMapResponse)
+    .mapResponse(securityHeadersMapResponse)
+    .onRequest(({ request }) => csrfGuard(request))
+    .onError(({ code, error, request, set }) => {
+      // Validasi/parse/404 tetap memakai respons default Elysia (perilaku lama).
+      if (code === "VALIDATION" || code === "PARSE" || code === "NOT_FOUND") {
+        return undefined;
+      }
+      const err = error as { status?: unknown; message?: unknown };
+      const status = typeof err?.status === "number" ? err.status : NaN;
+      if (
+        Number.isInteger(status) &&
+        status >= 400 &&
+        status <= 499 &&
+        typeof err?.message === "string" &&
+        err.message
+      ) {
+        set.status = status;
+        return { error: err.message };
+      }
+      logger.error(
+        { err: error, path: new URL(request.url).pathname },
+        "[http] error tak tertangani",
+      );
+      set.status = 500;
+      return { error: "Terjadi kesalahan di server" };
+    })
     .get("/health", () => ({ ok: true, ts: nowIso() }))
     .use(authRoutes)
     .use(bidanRoutes)

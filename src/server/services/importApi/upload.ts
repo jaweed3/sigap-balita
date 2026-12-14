@@ -25,6 +25,22 @@ import {
  */
 type ImportUploadInput = string | ArrayBuffer | Uint8Array;
 
+/** Batas ukuran satu file impor; ditegakkan juga di skema route (`t.File`). */
+export const IMPORT_MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+function assertImportSize(input: ImportUploadInput, label: string): void {
+  const size =
+    typeof input === "string"
+      ? new TextEncoder().encode(input).length
+      : input.byteLength;
+  if (size > IMPORT_MAX_FILE_BYTES) {
+    throw new DomainError(
+      413,
+      `File ${label} terlalu besar (maksimal ${IMPORT_MAX_FILE_BYTES / (1024 * 1024)} MB). Kecilkan file atau bagi per periode.`,
+    );
+  }
+}
+
 /**
  * Unggahan bidan boleh berupa teks CSV (format apa pun yang dinormalisasi
  * domain/importNormalize) atau buffer .xlsx. Konversi spreadsheet gagal
@@ -35,6 +51,7 @@ function toCsvText(
   label: string,
 ): string | undefined {
   if (input === undefined) return undefined;
+  assertImportSize(input, label);
   try {
     return spreadsheetInputToCsvText(input);
   } catch (e) {

@@ -1,0 +1,90 @@
+/* Baris status data + kepala panel hasil (halaman Pindaian Agen) */
+.agent-status-line {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.agent-status-link {
+  color: var(--emerald-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.agent-hero-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.agent-flow-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.agent-narrative {
+  margin-top: 14px;
+}
+.agent-narrative p {
+  margin: 4px 0 0;
+}
+.agent-mode-line {
+  margin: 14px 0 0;
+}
+.trace-facts-line {
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+.skdn-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--emerald-deep);
+}
+.skdn-gloss {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+}
+
+/* Chip alasan per tugas + meter prioritas */
+.reason-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.reason-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+.reason-chip.rose {
+  background: var(--rose-soft);
+  color: var(--rose);
+  border-color: var(--rose-border);
+}
+.prio-meter {
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  flex: none;
+}
+.prio-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}

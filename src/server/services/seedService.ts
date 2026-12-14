@@ -1,54 +1,94 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { db, json, nowIso, uuid } from "../infrastructure/db";
-import { insertPosyandu } from "../repositories/posyandus";
+import { findPosyanduByKind, insertPosyandu } from "../repositories/posyandus";
 import { insertKaderAssignment, insertUser } from "../repositories/users";
 import { importBundle } from "./importService";
 import { createAgentOrchestrator } from "./llmAgentService";
 import { audit } from "../repositories/audit";
-import { logger } from "../infrastructure/logger";
-import { resolveSeedPassword } from "./demoPassword";
+import { randomUUID } from "node:crypto";
 
 export const SEED_POSYANDU_ID = "11111111-1111-4111-8111-111111111111";
 export const SEED_BIDAN_ID = "22222222-2222-4222-8222-222222222222";
 const KADER1_ID = "33333333-3333-4333-8333-333333333333";
 const KADER2_ID = "44444444-4444-4444-8444-444444444444";
 export const SEED_PERIOD = "2026-11";
+/** ID workspace demo (alias nama baru; ID fisik tetap agar sesi/test lama stabil). */
+export const DEMO_POSYANDU_ID = SEED_POSYANDU_ID;
+export const DEMO_BIDAN_ID = SEED_BIDAN_ID;
 
-function resetTables(): void {
-  // FK dimatikan selama reset: urutan hapus di bawah sudah child→parent,
-  // dan sesi login TIDAK ikut terhapus cascade dari users — ID user seed
-  // deterministik, jadi sesi bidan/kader yang sedang login tetap berlaku
-  // setelah reset demo (tidak terlempar ke layar login).
+/** Konfigurasi pindaian bawaan posyandu baru (demo & bootstrap asli berbagi). */
+export function defaultScanConfigJson(posyanduName: string): string {
+  return json({
+    absent_months_trigger: 1,
+    weekly_visit_capacity_per_kader: 6,
+    posyandu_schedule: `Sabtu pertama tiap bulan pukul 08.00–11.00 di ${posyanduName}`,
+    weights: {
+      absentCurrent: 20,
+      absentStreak: 30,
+      weightNotUp: 25,
+      immunizationMissed: 25,
+      ageUnder12: 10,
+    },
+  });
+}
+
+/** Template WA bawaan posyandu baru (demo & bootstrap asli berbagi). */
+export function defaultTemplatesJson(posyanduName: string): string {
+  return json({
+    REMINDER_PARENT: `Assalamu'alaikum Bu {mother}, saya {kader} dari ${posyanduName}. Bulan ini ananda belum tercatat ditimbang. Besok saya berkunjung sekitar jam 16.00, atau Ibu berkenan ke posyandu Sabtu pagi? Balas 1 untuk kunjungan, 2 untuk posyandu.`,
+  });
+}
+
+/**
+ * Hapus HANYA workspace demo. Workspace asli (kind='real') tidak pernah
+ * tersentuh reset demo — inilah pemisahan yang membuat demo aman hidup
+ * di instance yang sama dengan data asli. Sesi milik akun demo ikut
+ * dihapus supaya tidak ada sesi lama yang selamat melewati reset.
+ */
+function resetDemoWorkspace(): void {
   db.exec("PRAGMA foreign_keys = OFF");
   try {
+    db.query(
+      `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE posyandu_id = ?)`,
+    ).run(DEMO_POSYANDU_ID);
+    db.query(
+      `DELETE FROM import_rows WHERE import_run_id IN (SELECT id FROM import_runs WHERE posyandu_id = ?)`,
+    ).run(DEMO_POSYANDU_ID);
+    // tool_calls tidak punya posyandu_id — scope lewat agent_runs pemiliknya.
+    db.query(
+      `DELETE FROM tool_calls WHERE agent_run_id IN (SELECT id FROM agent_runs WHERE posyandu_id = ?)`,
+    ).run(DEMO_POSYANDU_ID);
+    db.query(
+      `DELETE FROM import_row_errors WHERE import_run_id IN (SELECT id FROM import_runs WHERE posyandu_id = ?)`,
+    ).run(DEMO_POSYANDU_ID);
     for (const t of [
       "messages",
+      "wa_inbound",
+      "wa_conversations",
       "visit_outcomes",
       "referrals",
       "visit_tasks",
-      "tool_calls",
       "scan_cycles",
       "agent_runs",
       "immunizations",
       "measurements",
-      "import_row_errors",
       "import_runs",
       "children",
       "kader_assignments",
       "users",
       "audit_logs",
-      "posyandus",
     ])
-      db.exec(`DELETE FROM ${t}`);
+      db.query(`DELETE FROM ${t} WHERE posyandu_id = ?`).run(DEMO_POSYANDU_ID);
+    db.query(`DELETE FROM posyandus WHERE id = ?`).run(DEMO_POSYANDU_ID);
   } finally {
     db.exec("PRAGMA foreign_keys = ON");
   }
 }
 
-/** Seed demo deterministik dari sample-data/*.csv (sintetis). */
+/** Seed demo deterministik dari sample-data/*.csv (sintetis). Hanya workspace demo yang di-reset/dibuat ulang. */
 export async function resetAndSeed() {
-  resetTables();
+  resetDemoWorkspace();
   const now = nowIso();
   const root = join(import.meta.dir, "../../..");
   const read = (name: string) =>
@@ -56,73 +96,57 @@ export async function resetAndSeed() {
 
   insertPosyandu({
     id: SEED_POSYANDU_ID,
+    kind: "demo",
     name: "Posyandu Melati",
     village: "Sukamaju (sintetis)",
     puskesmas_name: "Puskesmas Sukamaju (sintetis)",
-    scan_config: json({
-      absent_months_trigger: 1,
-      weekly_visit_capacity_per_kader: 6,
-      posyandu_schedule:
-        "Sabtu pertama tiap bulan pukul 08.00–11.00 di Posyandu Melati",
-      weights: {
-        absentCurrent: 20,
-        absentStreak: 30,
-        weightNotUp: 25,
-        immunizationMissed: 25,
-        ageUnder12: 10,
-      },
-    }),
-    message_templates: json({
-      REMINDER_PARENT:
-        "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu Melati. Bulan ini ananda belum tercatat ditimbang. Besok saya berkunjung sekitar jam 16.00, atau Ibu berkenan ke posyandu Sabtu pagi? Balas 1 untuk kunjungan, 2 untuk posyandu.",
-    }),
+    scan_config: defaultScanConfigJson("Posyandu Melati"),
+    message_templates: defaultTemplatesJson("Posyandu Melati"),
     created_at: now,
     updated_at: now,
   });
 
-  const seedPassword = resolveSeedPassword();
-  if (seedPassword.generated) {
-    // Satu-satunya momen kredensial produksi ini terlihat — operator wajib
-    // login lalu menggantinya (Pengaturan → Ganti kata sandi) dan tidak
-    // membiarkan baris log ini tersimpan sebagai "kata sandi akun".
-    logger.warn(
-      `[seed] NODE_ENV=production tanpa DEMO_PASSWORD: kata sandi awal akun demo (bidan/kader1/kader2) = ${seedPassword.password} — segera ganti lewat Pengaturan → Ganti kata sandi.`,
-    );
-  }
-  const bidanHash = await Bun.password.hash(seedPassword.password);
-  const kaderHash = await Bun.password.hash(seedPassword.password);
+  // Hash sandi akun demo adalah bahan acak sekali pakai per seed — tidak
+  // pernah dipakai untuk masuk (demo-login tanpa sandi; login production
+  // menolak akun demo), tidak dibaca dari env, dan tidak pernah di-log.
+  // Akun demo juga tidak ber-flag must_change_password: flag itu akan
+  // mengunci sesi demo di requireUser.
+  const demoPasswordHash = async () => Bun.password.hash(randomUUID());
   insertUser({
     id: SEED_BIDAN_ID,
     posyandu_id: SEED_POSYANDU_ID,
     role: "BIDAN",
     display_name: "Bidan Penanggung Jawab",
     username: "bidan",
-    password_hash: bidanHash,
+    password_hash: await demoPasswordHash(),
     phone_pseudonym: null,
     created_at: now,
     updated_at: now,
+    isDemo: true,
   });
   insertUser({
     id: KADER1_ID,
     posyandu_id: SEED_POSYANDU_ID,
     role: "KADER",
-    display_name: "Kader Sari (sintetis)",
+    display_name: "Kader Sari",
     username: "kader1",
-    password_hash: kaderHash,
+    password_hash: await demoPasswordHash(),
     phone_pseudonym: "KADER-01",
     created_at: now,
     updated_at: now,
+    isDemo: true,
   });
   insertUser({
     id: KADER2_ID,
     posyandu_id: SEED_POSYANDU_ID,
     role: "KADER",
-    display_name: "Kader Rina (sintetis)",
+    display_name: "Kader Rina",
     username: "kader2",
-    password_hash: kaderHash,
+    password_hash: await demoPasswordHash(),
     phone_pseudonym: "KADER-02",
     created_at: now,
     updated_at: now,
+    isDemo: true,
   });
   insertKaderAssignment({
     id: uuid(),
@@ -181,4 +205,11 @@ export async function resetAndSeed() {
     summary: result.summary,
     importRunId: imported.importRunId,
   };
+}
+
+/** Buat workspace demo bila belum ada (boot pertama). Mengembalikan true bila baru dibuat. */
+export async function ensureDemoSeeded(): Promise<boolean> {
+  if (findPosyanduByKind("demo")) return false;
+  await resetAndSeed();
+  return true;
 }

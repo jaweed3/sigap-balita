@@ -8,6 +8,13 @@ export interface PublicUser {
   role: Role;
   display_name: string;
   username: string;
+  email: string | null;
+  /** Sesi demo (data sintetis) vs akun asli production. */
+  is_demo: boolean;
+  /** Akun hasil seed production wajib mengganti sandi awal sebelum bisa beraktivitas. */
+  must_change_password: boolean;
+  /** Nama posyandu pemilik akun — UI tidak boleh meng-hardcode nama posyandu. */
+  posyandu_name: string;
 }
 
 export interface ChildInput {

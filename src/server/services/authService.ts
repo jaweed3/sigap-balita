@@ -1,82 +1,57 @@
-import { nowIso } from "../infrastructure/db";
+import { isBlocklistedSeedPassword } from "./demoPassword";
 import {
   createSession,
+  DEMO_SESSION_TTL_MS,
+  REMEMBER_SESSION_TTL_MS,
   destroyOtherSessions,
+  destroySessionToken,
   tokenFrom,
   type HeaderLike,
 } from "../infrastructure/session";
+import { nowIso } from "../infrastructure/db";
 import {
+  findDemoUserByUsername,
   findUserById,
-  findUserByUsername,
+  findUserByUsernameOrEmail,
   toPublicUser,
   updateUserPassword,
   type UserRow,
 } from "../repositories/users";
+import {
+  LOGIN_IP_MAX_FAILURES,
+  LOGIN_MAX_FAILURES,
+  DUMMY_PASSWORD_HASH,
+  attemptKey,
+  sha256Hex,
+  pruneAttempts,
+  lockedForMs,
+  recordFailure,
+  clearAttempts,
+  auditAuth,
+} from "./authThrottle";
 
-/**
- * Throttle login per username (in-memory per proses).
- *
- * Aplikasi ini satu proses penulis SQLite (lihat README/deployment), jadi
- * counter di memori cukup untuk menahan brute-force online: 5 kegagalan
- * dalam 10 menit mengunci username itu selama 10 menit. Konsekuensinya
- * restart proses mereset counter — diterima secara sadar; kata sandi tetap
- * diverifikasi terhadap hash argon2 (Bun.password).
- */
-export const LOGIN_MAX_FAILURES = 5;
-const LOGIN_WINDOW_MS = 10 * 60 * 1000;
-const LOGIN_LOCK_MS = 10 * 60 * 1000;
-
-interface LoginAttemptState {
-  failures: number;
-  firstFailureAt: number;
-  lockedUntil: number;
-}
-
-const loginAttempts = new Map<string, LoginAttemptState>();
-
-function attemptKey(username: string): string {
-  return username.trim().toLowerCase();
-}
-
-/** Sisa kunci (ms) bila username sedang terkunci; kedaluwarsa dibersihkan. */
-function lockedForMs(key: string, now: number): number {
-  const state = loginAttempts.get(key);
-  if (!state) return 0;
-  if (state.lockedUntil > now) return state.lockedUntil - now;
-  if (now - state.firstFailureAt > LOGIN_WINDOW_MS) {
-    loginAttempts.delete(key);
-  }
-  return 0;
-}
-
-function recordFailure(key: string, now: number): void {
-  const state = loginAttempts.get(key);
-  if (!state || now - state.firstFailureAt > LOGIN_WINDOW_MS) {
-    loginAttempts.set(key, {
-      failures: 1,
-      firstFailureAt: now,
-      lockedUntil: 0,
-    });
-    return;
-  }
-  state.failures += 1;
-  if (state.failures >= LOGIN_MAX_FAILURES) {
-    state.lockedUntil = now + LOGIN_LOCK_MS;
-  }
-}
+export { LOGIN_MAX_FAILURES, auditLogout } from "./authThrottle";
 
 export type LoginResult =
   | { ok: true; user: UserRow; token: string }
   | { ok: false; reason: "invalid" }
   | { ok: false; reason: "locked"; retryAfterSec: number };
 
+/**
+ * Login production: identifier boleh email atau username. Akun demo
+ * ditolak di sini — pintunya khusus `loginDemo` (tanpa kata sandi).
+ */
 export async function login(
-  username: string,
+  identifier: string,
   password: string,
+  opts?: { remember?: boolean; ip?: string },
 ): Promise<LoginResult> {
-  const key = attemptKey(username);
+  const ip = opts?.ip?.trim() || "unknown";
+  const userKey = sha256Hex(`${attemptKey(identifier)}|${ip.toLowerCase()}`);
+  const ipKey = sha256Hex(`ip|${ip.toLowerCase()}`);
   const now = Date.now();
-  const lockedMs = lockedForMs(key, now);
+  pruneAttempts(now);
+  const lockedMs = Math.max(lockedForMs(userKey, now), lockedForMs(ipKey, now));
   if (lockedMs > 0) {
     return {
       ok: false,
@@ -84,27 +59,132 @@ export async function login(
       retryAfterSec: Math.ceil(lockedMs / 1000),
     };
   }
-  const user = findUserByUsername(username);
-  const ok = user
-    ? await Bun.password.verify(password, user.password_hash)
-    : false;
+  const user = findUserByUsernameOrEmail(identifier);
+  // User hantu / akun demo tetap diverifikasi terhadap hash dummy agar
+  // waktu responsnya tidak membedakan akun yang ada dari yang tidak.
+  const isRealUser = !!user && user.is_demo !== 1;
+  const verified = await Bun.password.verify(
+    password,
+    isRealUser ? user.password_hash : DUMMY_PASSWORD_HASH,
+  );
+  const ok = isRealUser && verified;
   if (!user || !ok) {
-    recordFailure(key, now);
+    const userLockedNow = recordFailure(userKey, now, LOGIN_MAX_FAILURES);
+    const ipLockedNow = recordFailure(ipKey, now, LOGIN_IP_MAX_FAILURES);
+    auditAuth({
+      action: "LOGIN_FAILED",
+      user: isRealUser ? user : null,
+      identifier,
+      ip,
+    });
+    if (userLockedNow) {
+      auditAuth({
+        action: "LOGIN_LOCKED",
+        user: isRealUser ? user : null,
+        identifier,
+        ip,
+        payload: { scope: "account_ip" },
+      });
+    }
+    if (ipLockedNow) {
+      auditAuth({
+        action: "LOGIN_LOCKED",
+        user: null,
+        identifier,
+        ip,
+        payload: { scope: "ip" },
+      });
+    }
     return { ok: false, reason: "invalid" };
   }
-  loginAttempts.delete(key);
-  return { ok: true, user, token: createSession(user.id) };
+  clearAttempts(userKey);
+  auditAuth({ action: "LOGIN_SUCCESS", user, identifier, ip });
+  return {
+    ok: true,
+    user,
+    token: createSession(user.id, {
+      ttlMs: opts?.remember ? REMEMBER_SESSION_TTL_MS : undefined,
+    }),
+  };
+}
+
+// --- Login demo (tanpa kata sandi) -----------------------------------------
+// Throttle per-IP memakai tabel login_attempts yang sama dengan login
+// production (persisten, ter-prune): pintu demo publik tidak boleh jadi
+// tempat spam sesi. 20 percobaan gagal dalam 10 menit → kunci 10 menit.
+const DEMO_MAX_ATTEMPTS = 20;
+
+function demoAttemptKeyHash(ip: string): string {
+  return sha256Hex(`demo-login|${ip.trim().toLowerCase() || "unknown"}`);
+}
+
+/**
+ * Masuk sebagai akun workspace demo berdasarkan username dari pemilih
+ * peran. Server yang memvalidasi: hanya akun `is_demo` di posyandu
+ * `kind='demo'` yang bisa lewat sini; kata sandi demo tidak pernah
+ * dikirim ke client.
+ */
+export async function loginDemo(
+  username: string,
+  ip: string,
+): Promise<LoginResult> {
+  const keyHash = demoAttemptKeyHash(ip);
+  const now = Date.now();
+  pruneAttempts(now);
+  const lockedMs = lockedForMs(keyHash, now);
+  if (lockedMs > 0) {
+    return {
+      ok: false,
+      reason: "locked",
+      retryAfterSec: Math.ceil(lockedMs / 1000),
+    };
+  }
+  const user = findDemoUserByUsername(username);
+  if (!user) {
+    const becameLocked = recordFailure(keyHash, now, DEMO_MAX_ATTEMPTS);
+    auditAuth({
+      action: "LOGIN_FAILED",
+      identifier: username,
+      ip,
+      payload: { via: "demo" },
+    });
+    if (becameLocked) {
+      auditAuth({
+        action: "LOGIN_LOCKED",
+        identifier: username,
+        ip,
+        payload: { via: "demo", scope: "ip" },
+      });
+    }
+    return { ok: false, reason: "invalid" };
+  }
+  clearAttempts(keyHash);
+  auditAuth({
+    action: "LOGIN_SUCCESS",
+    user,
+    identifier: username,
+    ip,
+    payload: { via: "demo" },
+  });
+  return {
+    ok: true,
+    user,
+    token: createSession(user.id, { ttlMs: DEMO_SESSION_TTL_MS }),
+  };
 }
 
 export const PASSWORD_MIN_LENGTH = 8;
 
 export type ChangePasswordResult =
-  { ok: true } | { ok: false; status: number; error: string };
+  { ok: true; token: string } | { ok: false; status: number; error: string };
 
 /**
  * Ganti kata sandi milik pengguna yang sedang login: wajib kata sandi
  * saat ini benar, kata sandi baru minimal 8 karakter dan berbeda.
- * Sesi lain milik pengguna ini diputus; sesi peminta tetap hidup.
+ * Sesi lain milik pengguna ini diputus; sesi peminta **di-putar** —
+ * token lama dicabut dan token baru diterbitkan (pemanggil wajib
+ * menyetelnya sebagai cookie baru), supaya token yang mungkin bocor
+ * ikut mati bersamaan dengan ganti sandi.
  */
 export async function changePassword(
   userId: string,
@@ -128,18 +208,72 @@ export async function changePassword(
   }
   const user = findUserById(userId);
   if (!user) return { ok: false, status: 401, error: "Belum login" };
+  if (user.is_demo === 1) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Akun demo tidak bisa mengganti kata sandi.",
+    };
+  }
+  if (isBlocklistedSeedPassword(newPassword)) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Kata sandi baru termasuk sandi yang umum dipakai — pilih yang lebih unik.",
+    };
+  }
+  if (newPassword.trim().toLowerCase() === user.username.toLowerCase()) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Kata sandi baru tidak boleh sama dengan username.",
+    };
+  }
+  // Throttle tebakan sandi-saat-ini: sesi yang terbajak tidak bisa menyeka sandi tanpa rem.
+  const pwKey = sha256Hex(`pw|${user.id}`);
+  const now = Date.now();
+  pruneAttempts(now);
+  if (lockedForMs(pwKey, now) > 0) {
+    return {
+      ok: false,
+      status: 429,
+      error: "Terlalu banyak percobaan kata sandi saat ini. Coba lagi nanti.",
+    };
+  }
   const ok = await Bun.password.verify(currentPassword, user.password_hash);
   if (!ok) {
+    const becameLocked = recordFailure(pwKey, now, LOGIN_MAX_FAILURES);
+    auditAuth({
+      action: "PASSWORD_CHANGE_FAILED",
+      user,
+      payload: { via: "change_password" },
+    });
+    if (becameLocked) {
+      auditAuth({
+        action: "LOGIN_LOCKED",
+        user,
+        payload: { via: "change_password", scope: "account" },
+      });
+    }
     return {
       ok: false,
       status: 401,
       error: "Kata sandi saat ini salah.",
     };
   }
+  clearAttempts(pwKey);
   const hash = await Bun.password.hash(newPassword);
   updateUserPassword(user.id, hash, nowIso());
-  destroyOtherSessions(user.id, tokenFrom(headers));
-  return { ok: true };
+  auditAuth({
+    action: "PASSWORD_CHANGED",
+    user,
+    payload: { via: "change_password" },
+  });
+  const oldToken = tokenFrom(headers);
+  destroyOtherSessions(user.id, oldToken);
+  if (oldToken) destroySessionToken(oldToken);
+  return { ok: true, token: createSession(user.id) };
 }
 
 export { toPublicUser };

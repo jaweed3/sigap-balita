@@ -13,6 +13,8 @@ export { IconCheckCircle, IconHelp, IconSettings } from "./status";
 export {
   IconArrowUpRight,
   IconChevron,
+  IconEye,
+  IconEyeOff,
   IconLogout,
   IconPause,
   IconPlay,

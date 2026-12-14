@@ -11,6 +11,7 @@ import SettingsCatBar from "./settingsPage/SettingsCatBar";
 import type { SettingsCategory } from "./settingsPage/settingsShared";
 import TemplateSettingsSection from "./settingsPage/TemplateSettingsSection";
 import WhatsAppSettingsSection from "./settingsPage/WhatsAppSettingsSection";
+import UsersSettingsSection from "./settingsPage/UsersSettingsSection";
 
 interface SettingsPageProps {
   data: any;
@@ -118,6 +119,9 @@ export default function SettingsPage(props: SettingsPageProps) {
             </Show>
 
             <Show when={showCat("penugasan")}>
+              <Show when={!props.user.is_demo}>
+                <UsersSettingsSection act={props.act} busy={props.busy} />
+              </Show>
               <AssignmentsSettingsSection
                 settings={s()}
                 act={props.act}

@@ -6,7 +6,7 @@ import { createSignal, Show } from "solid-js";
  * 8 karakter. Sesi lain milik pengguna ini diputus server, sesi halaman
  * ini tetap hidup.
  */
-export default function ChangePasswordForm() {
+export default function ChangePasswordForm(props?: { onSuccess?: () => void }) {
   const [current, setCurrent] = createSignal("");
   const [next, setNext] = createSignal("");
   const [confirm, setConfirm] = createSignal("");
@@ -49,6 +49,7 @@ export default function ChangePasswordForm() {
       setNext("");
       setConfirm("");
       setDone(true);
+      props?.onSuccess?.();
     } catch {
       setError("Tidak dapat terhubung ke server. Coba lagi.");
     } finally {

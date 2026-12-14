@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   buildCycleExportCsv,
   csvEscape,
+  csvFormulaSafe,
   cycleExportFilename,
   exportReasonCodes,
   type CycleExportSourceRow,
@@ -63,6 +64,19 @@ describe("buildCycleExportCsv", () => {
     expect(csv).toContain('"demam, lemas ""berat""\nsegera"');
     expect(csvEscape("biasa")).toBe("biasa");
     expect(csvEscape(null)).toBe("");
+  });
+
+  test("formula injection dinetralkan di semua jalur ekspor", () => {
+    expect(csvFormulaSafe("=2+5+cmd|' /C calc")).toBe("'=2+5+cmd|' /C calc");
+    expect(csvFormulaSafe("+SUM(A1:A9)")).toBe("'+SUM(A1:A9)");
+    expect(csvFormulaSafe("@2+2")).toBe("'@2+2");
+    expect(csvFormulaSafe("  =2+2")).toBe("'  =2+2");
+    expect(csvFormulaSafe("demam ringan")).toBe("demam ringan");
+    expect(csvEscape("=2+2")).toBe("'=2+2");
+    const csv = buildCycleExportCsv([
+      row({ referral_reason: '=HYPERLINK("http://jahat","klik")' }),
+    ]);
+    expect(csv).toContain("\"'=HYPERLINK");
   });
 
   test("idempoten: baris sama menghasilkan file yang persis sama", () => {

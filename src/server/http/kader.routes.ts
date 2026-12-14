@@ -179,7 +179,7 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
           t.Literal("CHILD_SICK"),
           t.Literal("RESCHEDULE_PARENT_CHOICE"),
         ]),
-        notes: t.Optional(t.String()),
+        notes: t.Optional(t.String({ maxLength: 1000 })),
         absence_reason: t.Optional(
           t.Union([
             t.Literal("WORK"),
@@ -191,8 +191,8 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
             t.Literal("OTHER"),
           ]),
         ),
-        promised_date: t.Optional(t.String()),
-        client_mutation_id: t.String(),
+        promised_date: t.Optional(t.String({ maxLength: 32 })),
+        client_mutation_id: t.String({ minLength: 1, maxLength: 128 }),
       }),
     },
   );

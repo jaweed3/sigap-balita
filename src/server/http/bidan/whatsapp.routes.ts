@@ -76,11 +76,11 @@ export const whatsappRoutes = new Elysia()
     },
     {
       body: t.Object({
-        task_id: t.Optional(t.String()),
-        from_phone: t.Optional(t.String()),
-        body: t.String(),
-        message_id: t.Optional(t.String()),
-        transcript: t.Optional(t.String()),
+        task_id: t.Optional(t.String({ maxLength: 64 })),
+        from_phone: t.Optional(t.String({ maxLength: 64 })),
+        body: t.String({ maxLength: 10000 }),
+        message_id: t.Optional(t.String({ maxLength: 128 })),
+        transcript: t.Optional(t.String({ maxLength: 10000 })),
       }),
     },
   );

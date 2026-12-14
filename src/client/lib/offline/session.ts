@@ -69,7 +69,18 @@ export function readCachedUser(
     const record = parsed as Record<string, unknown>;
     if (!isPublicUser(record.user)) return null;
     if (typeof record.saved_at !== "string") return null;
-    return { user: record.user, saved_at: record.saved_at };
+    // Cache lama (sebelum field demo/email/nama posyandu ada) dinormalkan
+    // di sini: cache pra-pemisahan dianggap akun asli (is_demo=false).
+    return {
+      user: {
+        ...record.user,
+        email: record.user.email ?? null,
+        is_demo: Boolean(record.user.is_demo),
+        must_change_password: Boolean(record.user.must_change_password),
+        posyandu_name: record.user.posyandu_name || "",
+      },
+      saved_at: record.saved_at,
+    };
   } catch {
     return null;
   }
