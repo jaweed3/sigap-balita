@@ -3,8 +3,7 @@
 
 Cakupan: file teks buatan manusia tracked+untracked berekstensi kode
 (.ts/.tsx/.css/.sql/.js/.html). Di luar cakupan: biner (gambar/video),
-bun.lock (generated), data contoh, dokumen Markdown, dan prototype.html
-(prototipe HTML mandiri satu berkas, bukan kode produksi).
+bun.lock (generated), data contoh, dan dokumen Markdown.
 Pakai: python3 scripts/check-file-lines.py
 """
 import pathlib
@@ -19,7 +18,7 @@ untracked = subprocess.check_output(
     ["git", "ls-files", "--others", "--exclude-standard"], cwd=root, text=True
 ).splitlines()
 CODE_EXT = {".ts", ".tsx", ".css", ".sql", ".js", ".html"}
-SKIP = {"prototype.html"}
+SKIP = set()
 LIMIT = 300
 
 bad = []
