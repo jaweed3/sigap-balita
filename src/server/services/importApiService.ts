@@ -2,6 +2,7 @@ export {
   getImportDetail,
   getImportRows,
   getLatestImportDetail,
+  listImportDetails,
 } from "./importApi/detail";
 export { exportRejectedRowsCsv } from "./importApi/exportCsv";
 export { fixImportRow } from "./importApi/fixRow";

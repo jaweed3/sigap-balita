@@ -64,6 +64,19 @@ export function latestImportRun(posyanduId: string): ImportRunInput | null {
   );
 }
 
+/** Daftar impor satu posyandu, terbaru dulu — isi popup Riwayat Impor. */
+export function listImportRuns(
+  posyanduId: string,
+  limit = 10,
+): ImportRunInput[] {
+  const safeLimit = Math.min(50, Math.max(1, Math.floor(limit) || 10));
+  return db
+    .query(
+      `SELECT * FROM import_runs WHERE posyandu_id = ? ORDER BY created_at DESC LIMIT ?`,
+    )
+    .all(posyanduId, safeLimit) as ImportRunInput[];
+}
+
 /**
  * Baris impor turunan untuk menjalankan ulang agen atas data yang sama.
  * scan_cycles.import_run_id unik (satu siklus per impor), jadi run baru

@@ -1,4 +1,9 @@
+import { createSignal, onMount } from "solid-js";
+import { bidanApi, type ImportRunDetail } from "../../api";
 import ImportPanel from "./ImportPanel";
+import ImportStepCard from "./importPanel/ImportStepCard";
+import ImportHistoryCard from "./importPanel/ImportHistoryCard";
+import ImportHistoryModal from "./importPanel/ImportHistoryModal";
 import type { ActFn } from "./types";
 
 /**
@@ -6,46 +11,55 @@ import type { ActFn } from "./types";
  * impor adalah pekerjaan memasukkan data, pindaian adalah pekerjaan
  * agen atas data yang sudah terkonfirmasi. Satu halaman per urusan
  * supaya bidan non-teknis tidak mencampur keduanya.
+ *
+ * Layout: kartu unggah di kiri, Alur Impor + Riwayat Impor Terakhir
+ * di kanan. Detail impor terakhir dimiliki halaman ini (diisi panel
+ * unggah sesudah aksi) supaya kartu kanan selalu sinkron.
  */
 export default function ImportPage(props: {
   act: ActFn;
   onValidated: (importRunId: string) => void;
 }) {
+  const [detail, setDetail] = createSignal<ImportRunDetail | null>(null);
+  const [showHistory, setShowHistory] = createSignal(false);
+
+  async function refreshLatest() {
+    try {
+      const latest = await bidanApi.latestImport();
+      setDetail(latest.importRun);
+    } catch {
+      // Halaman tetap berguna tanpa status awal — unggahan baru akan mengisinya.
+    }
+  }
+  onMount(() => void refreshLatest());
+
   return (
     <>
-      <div class="panel">
-        <h2>Cara data masuk ke aplikasi</h2>
-        <ol
-          class="small"
-          style={{
-            margin: "0 0 10px",
-            "padding-left": "20px",
-            display: "grid",
-            gap: "4px",
-          }}
-        >
-          <li>
-            Tarik &amp; letakkan file CSV/XLSX ke kotak unggah — satu file
-            register lengkap (template Format 2), atau tiga file ekspor
-            sekaligus; sistem mengenali isinya dan membaca periodenya sendiri.
-          </li>
-          <li>
-            Sistem memeriksa setiap baris, lalu Bidan diarahkan ke halaman{" "}
-            <b>Validasi Impor</b> dengan tabel verdict per baris: diterima atau
-            ditolak, beserta alasannya.
-          </li>
-          <li>
-            Di halaman validasi itu, tekan <b>Konfirmasi impor</b> bila hasilnya
-            dapat diterima. Setelah itu agen boleh memindai data ini di halaman
-            Pindaian Agen.
-          </li>
-        </ol>
-        <p class="small muted" style={{ margin: 0 }}>
-          Mengunggah file yang sama dua kali tidak menggandakan data — baris
-          yang sudah ada ditandai sebagai duplikat di laporan.
-        </p>
+      <div class="impor-layout">
+        <ImportPanel
+          act={props.act}
+          onValidated={props.onValidated}
+          detail={detail}
+          setDetail={setDetail}
+        />
+        <aside class="impor-side">
+          <ImportStepCard detail={detail()} />
+          <ImportHistoryCard
+            detail={detail()}
+            onOpenHistory={() => setShowHistory(true)}
+          />
+        </aside>
       </div>
-      <ImportPanel act={props.act} onValidated={props.onValidated} />
+      <ImportHistoryModal
+        open={showHistory()}
+        act={props.act}
+        onValidated={(id) => {
+          setShowHistory(false);
+          props.onValidated(id);
+        }}
+        onConfirmed={() => void refreshLatest()}
+        onClose={() => setShowHistory(false)}
+      />
     </>
   );
 }

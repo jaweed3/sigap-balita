@@ -1,6 +1,12 @@
 import { For, Show } from "solid-js";
 
-/** Breakdown alasan agregat: bar terurut menurun + count eksplisit, tanpa ikon per baris. */
+const FLAG_DOTS = ["var(--rose)", "var(--amber)", "#2563EB", "var(--violet)"];
+
+/**
+ * Panel penyebab gaya referensi: titik warna per alasan (urutan
+ * terurut menurun mengikuti count), label manusia, bar proporsional,
+ * dan count eksplisit.
+ */
 export default function FlagBreakdownPanel(props: { flagBreakdown: any[] }) {
   const rows = () =>
     [...(props.flagBreakdown ?? [])].sort(
@@ -9,8 +15,8 @@ export default function FlagBreakdownPanel(props: { flagBreakdown: any[] }) {
   const max = () => Math.max(1, ...rows().map((x: any) => x.count ?? 0));
 
   return (
-    <div class="panel">
-      <h2>Kenapa anak-anak ini masuk daftar</h2>
+    <div class="panel" style={{ "margin-bottom": "0" }}>
+      <h2>Penyebab anak masuk daftar kunjungan</h2>
       <Show
         when={rows().length > 0}
         fallback={
@@ -20,10 +26,17 @@ export default function FlagBreakdownPanel(props: { flagBreakdown: any[] }) {
         }
       >
         <For each={rows()}>
-          {(f: any) => (
+          {(f: any, i) => (
             <div class="flag-break-row">
               <div style={{ "min-width": "0" }}>
-                <span class="small">{f.label}</span>
+                <div class="flag-row-label">
+                  <span
+                    class="flag-dot"
+                    style={{ background: FLAG_DOTS[i() % FLAG_DOTS.length] }}
+                    aria-hidden="true"
+                  />
+                  <span class="small">{f.label}</span>
+                </div>
                 <div class="flag-bar">
                   <span
                     style={{

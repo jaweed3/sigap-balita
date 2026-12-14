@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 import { bidanApi } from "../../../api";
+import { IconListOrdered, IconPlay } from "../../../components/Icons";
 import type { ActFn } from "../types";
 
 interface CyclePanelProps {
@@ -15,7 +16,12 @@ interface CyclePanelProps {
 export default function CyclePanel(props: CyclePanelProps) {
   return (
     <div class="panel">
-      <h2>Siklus</h2>
+      <div class="cycle-head">
+        <span class="cycle-head-icon" aria-hidden="true">
+          <IconListOrdered size={16} />
+        </span>
+        <h2>Siklus</h2>
+      </div>
       <Show
         when={props.confirmClose}
         fallback={
@@ -24,9 +30,13 @@ export default function CyclePanel(props: CyclePanelProps) {
             disabled={props.busy || props.cycle?.status === "CLOSED"}
             onClick={() => props.onConfirmCloseChange(true)}
           >
-            {props.cycle?.status === "CLOSED"
-              ? "Siklus Ditutup"
-              : "Tutup Siklus"}
+            {props.cycle?.status === "CLOSED" ? (
+              "Siklus Ditutup"
+            ) : (
+              <>
+                <IconPlay /> Tutup Siklus
+              </>
+            )}
           </button>
         }
       >

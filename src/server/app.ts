@@ -80,7 +80,11 @@ export function createApp() {
               return new Response(readFileSync(filePath), {
                 headers: {
                   "content-type": mime[ext],
-                  "cache-control": "public, max-age=3600",
+                  // Audio onboarding jarang berubah; cache sehari penuh
+                  // mengurangi unduhan ulang antar sesi kunjungan.
+                  "cache-control": path.startsWith("/audio/")
+                    ? "public, max-age=86400"
+                    : "public, max-age=3600",
                 },
               });
             }

@@ -75,7 +75,8 @@ export default function KaderView(props: {
   const [promisedDate, setPromisedDate] = createSignal("");
   const [dangerConfirmed, setDangerConfirmed] = createSignal(false);
   const [mutationId, setMutationId] = createSignal<string>(crypto.randomUUID());
-  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(false);
+  // Sidebar default terlipat (icon rail) supaya konten yang bersih di depan.
+  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(true);
   const {
     show: showOnboarding,
     reopened: reopenedOnboarding,

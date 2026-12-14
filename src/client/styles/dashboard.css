@@ -1,6 +1,9 @@
 /* ── Main Content ── */
 .main-area {
   padding: 26px 32px 64px;
+  /* Dipusatkan di area konten: tanpa ini kolom 1120px nempel kiri setelah
+     sidebar dan kosong di kanan pada monitor lebar. */
+  margin-inline: auto;
   max-width: 1120px;
   width: 100%;
 }
@@ -18,6 +21,35 @@
   font-size: 34px;
   line-height: 1.1;
   color: var(--emerald-deep);
+}
+.page-breadcrumb {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.page-breadcrumb a {
+  color: var(--muted);
+}
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-title-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex: none;
+}
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-soft);
 }
 .header-actions {
   display: flex;

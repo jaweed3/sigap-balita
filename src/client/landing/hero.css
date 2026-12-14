@@ -3,7 +3,23 @@
    navbar sampai tepian atas halaman. */
 .lp-hero-wrap {
   margin-top: calc(var(--lp-navbar-h) * -1);
-  padding: 0 0 110px;
+  padding: 0 0 72px;
+}
+
+/* Section pertama lebih dekat ke hero: ritme section lain (padding-top
+   112px di sections.css) tetap, khusus di bawah hero dipangkas supaya
+   tidak ada jurang kosong 222px antara kartu hero dan section berikutnya. */
+.lp-hero-wrap + .lp-section {
+  padding-top: 48px;
+}
+
+/* Fluid penuh tanpa kapital max-width kaku: gutter kiri-kanan mengikuti
+   lebar viewport (clamp) — proporsional di laptop sampai ultrawide,
+   margin tidak menggelembung di monitor lebar dan kartu tidak mentok
+   tepi di layar kecil. */
+.lp-hero-wrap .lp-container {
+  max-width: none;
+  padding: 0 clamp(18px, 2.5vw, 72px);
 }
 
 .lp-hero-card {
@@ -11,9 +27,11 @@
   width: 100%;
   /* Ditambah selebar navbar: kartu tertarik naik ke belakang navbar,
      jadi tepi bawah tetap di posisi semula (tidak ikut terangkat). */
-  height: calc(min(82vh, 760px) + var(--lp-navbar-h));
+  height: calc(min(82vh, 840px) + var(--lp-navbar-h));
   min-height: calc(580px + var(--lp-navbar-h));
-  border-radius: 0 0 var(--lp-radius-xl) var(--lp-radius-xl);
+  /* Radius khusus hero, lebih besar dari --lp-radius-xl: permukaan hero
+     terbesar di halaman, radius sekecil itu terbaca kotak. */
+  border-radius: clamp(24px, 4vw, 64px);
   overflow: hidden;
   background: #f4efe4;
   box-shadow:
@@ -112,22 +130,36 @@
 }
 
 .lp-hero-mascot--left {
-  width: clamp(130px, 14vw, 190px);
+  width: clamp(130px, 14vw, 224px);
   bottom: 4%;
-  left: 11%;
+  /* Jarak dari tengah dijaga terhadap headline, bukan % lebar kartu yang
+     melebar di monitor lebar; clamp membuat maskot menyebar kontinu
+     mengikuti viewport. max() mencegah maskot keluar kartu di layar kecil. */
+  left: max(5%, calc(50% - clamp(565px, 38vw, 700px)));
   z-index: 4;
 }
 .lp-hero-mascot--left img {
   animation-delay: -0.8s;
 }
 .lp-hero-mascot--right {
-  width: clamp(120px, 13vw, 178px);
+  width: clamp(120px, 13vw, 212px);
   bottom: 6%;
-  right: 12%;
+  right: max(5%, calc(50% - clamp(550px, 37vw, 680px)));
   z-index: 4;
 }
 .lp-hero-mascot--right img {
   animation-delay: -2.4s;
+}
+
+/* Di ultrawide cap dasar 224px membuat maskot mengecil relatif terhadap
+   lebar layar; biarkan membesar mengikuti kartu yang melebar. */
+@media (min-width: 2600px) {
+  .lp-hero-mascot--left {
+    width: clamp(230px, 11vw, 304px);
+  }
+  .lp-hero-mascot--right {
+    width: clamp(218px, 10vw, 288px);
+  }
 }
 
 .lp-hero-moss-mist {

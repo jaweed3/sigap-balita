@@ -44,26 +44,6 @@ export default function ImportStatusSummary(props: Props) {
             </span>
           </div>
 
-          <For each={r().files}>
-            {(f) => (
-              <div
-                class="small"
-                style={{
-                  display: "flex",
-                  "justify-content": "space-between",
-                  padding: "6px 0",
-                  "border-bottom": "1px solid var(--line)",
-                }}
-              >
-                <span class="num">{f.file}</span>
-                <span class="num">
-                  diterima {f.accepted} · ditolak {f.rejected}
-                  {importCountsSuffix(f)}
-                </span>
-              </div>
-            )}
-          </For>
-
           <Show
             when={
               r().accepted_count > 0 &&

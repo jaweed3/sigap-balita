@@ -19,6 +19,7 @@ export {
   insertImportRun,
   latestConfirmedImportRun,
   latestImportRun,
+  listImportRuns,
   markImportConfirmed,
   setImportInserted,
   updateImportRunResult,

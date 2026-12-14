@@ -20,6 +20,10 @@
 }
 
 .lp-navbar-inner {
+  /* Lebar & gutter mengikuti hero (hero.css) agar merek & tombol tetap
+     sejajar tepi kartu hero di semua lebar layar. */
+  max-width: none;
+  padding-inline: clamp(18px, 2.5vw, 72px);
   height: var(--lp-navbar-h);
   display: flex;
   align-items: center;

@@ -14,11 +14,11 @@ interface AgentTracePageProps {
 }
 
 /**
- * Halaman Pindaian Agen: baris status data (satu kalimat), satu panel
- * hasil, lalu breakdown alasan + SKDN ringkas. Cara kerja agen adalah
- * popup atas permintaan; raw trace teknis tidak tampil di UI bidan
- * (tersimpan sebagai data audit di server). Impor data tetap di
- * halamannya sendiri — tautan hanya muncul bila status memblokir.
+ * Halaman Pindaian Agen — layout referensi: hero hasil pindai +
+ * statistik tumpang-tindih (kiri), kartu aksi + SKDN (kanan),
+ * penyebab di bawah hero. Baris status hanya tampil bila impor
+ * memblokir pindaian; cara kerja agen adalah popup atas permintaan.
+ * Raw trace teknis tidak tampil di UI bidan (audit di server).
  */
 export default function AgentTracePage(props: AgentTracePageProps) {
   const data = () => props.data;
@@ -85,8 +85,6 @@ export default function AgentTracePage(props: AgentTracePageProps) {
     if (!r)
       return "Belum ada data impor — unggah data register dulu sebelum agen bisa memindai.";
     const period = periodLabelHuman(r.period_label);
-    if (isConfirmed())
-      return `Data ${period} sudah dikonfirmasi dan siap dipindai.`;
     if (isBlocked())
       return `Data ${period} ditolak utuh dan belum bisa dikonfirmasi — perbaiki barisnya di Validasi Impor atau unggah ulang file yang benar. Agen berjalan lagi setelah ada impor terkonfirmasi terbaru.`;
     return `Data ${period} belum dikonfirmasi — agen tidak akan berjalan sampai Bidan menekan Konfirmasi impor.`;
@@ -102,25 +100,53 @@ export default function AgentTracePage(props: AgentTracePageProps) {
 
   return (
     <>
-      <Show when={latestImport() !== undefined}>
-        <p class="agent-status-line">
+      <Show when={latestImport() !== undefined && !isConfirmed()}>
+        <p class="agent-status-line" role="status">
           {statusText()}{" "}
-          <Show when={importRun() && !isConfirmed()}>
-            <a class="agent-status-link" href="#/import">
-              Ke Impor Data
-            </a>
-          </Show>
+          <a class="agent-status-link" href="#/import">
+            Ke Impor Data
+          </a>
         </p>
       </Show>
 
-      <AgentBriefPanel
-        brief={data().agent_brief}
-        scanLabel={scanLabel()}
-        scanDisabled={scanBlocked()}
-        busy={busy()}
-        onRescan={rescan}
-        onShowFlow={() => setShowFlow(true)}
-      />
+      <div class="agent-ref-layout">
+        <div class="agent-ref-main">
+          <AgentBriefPanel
+            brief={data().agent_brief}
+            periodLabel={data().cycle.period_label}
+          />
+          <FlagBreakdownPanel flagBreakdown={data().flag_breakdown ?? []} />
+        </div>
+        <div class="agent-ref-side">
+          <div class="panel agent-ref-actions-panel">
+            <div class="agent-ref-actions">
+              <button
+                type="button"
+                id="agent-flow-trigger"
+                class="btn btn-outline btn-sm"
+                onClick={() => setShowFlow(true)}
+              >
+                Lihat cara agen bekerja
+              </button>
+              <a class="btn btn-outline btn-sm" href="#/import">
+                Impor Data
+              </a>
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={busy() || scanBlocked()}
+                onClick={rescan}
+              >
+                {scanLabel()}
+              </button>
+            </div>
+          </div>
+          <SkdnPanel
+            summary={data().summary}
+            periodLabel={data().cycle.period_label}
+          />
+        </div>
+      </div>
 
       <AgentFlowModal
         open={showFlow()}
@@ -128,12 +154,6 @@ export default function AgentTracePage(props: AgentTracePageProps) {
         agentRun={agentRun()}
         onClose={() => setShowFlow(false)}
       />
-
-      <div class="split-2">
-        <FlagBreakdownPanel flagBreakdown={data().flag_breakdown ?? []} />
-
-        <SkdnPanel summary={data().summary} />
-      </div>
     </>
   );
 }

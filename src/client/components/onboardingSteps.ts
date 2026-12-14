@@ -30,7 +30,7 @@ export const BIDAN_STEPS: Step[] = [
   {
     tag: "Bisa bantu apa? · 2 dari 6",
     title: "1 · Menyusun antrean kunjunganmu",
-    desc: "Di Data Anak Perlu Kunjungan, aku sudah susun siapa yang absen timbang, beratnya tidak naik, atau vaksinnya tertinggal. Kamu tinggal Setujui atau Tunda, satu per satu. Detail tiap anak ada di Data Ibu & Balita.",
+    desc: "Di Perlu Kunjungan, aku sudah susun siapa yang absen timbang, beratnya tidak naik, atau vaksinnya tertinggal. Kamu tinggal Setujui atau Tunda, satu per satu. Detail tiap anak ada di Data Ibu & Balita.",
     img: mascotCharming,
     audio: "/audio/onboarding/bidan-2.mp3",
   },

@@ -47,7 +47,8 @@ export default function BidanView(props: {
 
   const [filter, setFilter] = createSignal<QueueFilter>("all");
   const [query, setQuery] = createSignal("");
-  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(false);
+  // Sidebar default terlipat (icon rail) supaya konten yang bersih di depan.
+  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(true);
   const [detailTaskId, setDetailTaskId] = createSignal<string | null>(null);
   const [approveTaskId, setApproveTaskId] = createSignal<string | null>(null);
   const {
@@ -119,6 +120,18 @@ export default function BidanView(props: {
   const pageTitle = () =>
     pageTitleFor(page(), data()?.cycle?.period_label ?? undefined);
 
+  const pageSubtitle = () =>
+    page() === "agent"
+      ? "Jalankan analisis cepat dari data kunjungan untuk menemukan anak yang perlu perhatian lebih."
+      : page() === "eval"
+        ? "Evaluasi hasil kunjungan dan tindak lanjut anak balita."
+        : page() === "import"
+          ? "Masukkan data register bulanan untuk diproses oleh Pindaian Agen."
+          : undefined;
+
+  const pageTitleIcon = () =>
+    page() === "eval" ? "▥" : page() === "import" ? "↓" : undefined;
+
   return (
     <Show
       when={!showOnboarding()}
@@ -154,8 +167,12 @@ export default function BidanView(props: {
           <BidanPageHeader
             title={pageTitle()}
             periodLabel={
-              page() === "visits" ? data()?.cycle?.period_label : undefined
+              page() === "visits" || page() === "agent"
+                ? data()?.cycle?.period_label
+                : undefined
             }
+            subtitle={pageSubtitle()}
+            titleIcon={pageTitleIcon()}
           />
 
           <Show

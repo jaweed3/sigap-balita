@@ -7,6 +7,7 @@ import {
   getImportDetail,
   getImportRows,
   getLatestImportDetail,
+  listImportDetails,
   uploadImportForBidan,
 } from "../../services/importApiService";
 import { handle, handleAsync } from "../handle";
@@ -51,6 +52,11 @@ export const importsRoutes = new Elysia()
       }),
     },
   )
+  .get("/imports", ({ headers }) => {
+    const user = requireUser(headers, "BIDAN");
+    if (user instanceof Response) return user;
+    return { imports: listImportDetails(user) };
+  })
   .get("/imports/latest", ({ headers }) => {
     const user = requireUser(headers, "BIDAN");
     if (user instanceof Response) return user;

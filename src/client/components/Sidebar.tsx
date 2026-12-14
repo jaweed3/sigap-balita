@@ -137,6 +137,7 @@ export default function Sidebar(props: {
                 <button
                   type="button"
                   title={item.label}
+                  aria-label={item.label}
                   class={`nav-item ${props.activeId === item.id ? "active" : ""}`}
                   onClick={() => props.onSelect(item.id)}
                 >

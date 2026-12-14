@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js";
+import mascotHello from "../../../assets/mascot-hello.webp"; // melambai — menyambut file di dropzone
 
 interface Props {
   detectNote: string;
@@ -11,6 +12,7 @@ export default function ImportDropzone(props: Props) {
 
   return (
     <div
+      class={`impor-dropzone${dragOver() ? " is-drag" : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -22,24 +24,20 @@ export default function ImportDropzone(props: Props) {
         const dropped = e.dataTransfer?.files;
         if (dropped) props.onFiles(Array.from(dropped));
       }}
-      style={{
-        border: `2px dashed ${dragOver() ? "var(--emerald)" : "var(--line)"}`,
-        "border-radius": "12px",
-        padding: "18px",
-        "text-align": "center",
-        "margin-bottom": "14px",
-        background: dragOver() ? "var(--emerald-soft)" : "transparent",
-      }}
     >
-      <div class="small">
-        <b>Tarik &amp; letakkan file di sini</b> — satu file register, atau tiga
-        file sekaligus (CSV/XLSX). Sistem mengenali isinya sendiri.
+      <div class="impor-dropzone-icon" aria-hidden="true">
+        <span class="impor-dropzone-cloud">☁</span>
+        <span class="impor-dropzone-arrow">↑</span>
       </div>
-      <label
-        class="btn btn-outline btn-sm"
-        style={{ "margin-top": "8px", cursor: "pointer" }}
-      >
-        Pilih file…
+      <p class="impor-dropzone-title">
+        <b>Tarik & letakkan file di sini</b> — atau pilih file
+      </p>
+      <p class="small muted impor-dropzone-desc">
+        Satu file register, atau tiga file sekaligus (CSV/XLSX). Sistem
+        mengenali isinya sendiri.
+      </p>
+      <label class="btn btn-outline btn-sm impor-dropzone-btn">
+        Pilih File
         <input
           type="file"
           style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"
@@ -51,6 +49,12 @@ export default function ImportDropzone(props: Props) {
           }}
         />
       </label>
+      <img
+        class="impor-dropzone-mascot"
+        src={mascotHello}
+        alt=""
+        aria-hidden="true"
+      />
       <Show when={props.detectNote}>
         <div class="small muted" style={{ "margin-top": "8px" }}>
           {props.detectNote}

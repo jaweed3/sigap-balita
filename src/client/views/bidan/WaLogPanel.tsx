@@ -19,6 +19,8 @@ interface WaLogPanelProps {
   messages: WaLogMessage[];
   /** Buka detail tugas terkait (dari halaman Perlu Kunjungan), bila tersedia. */
   onOpenTask?: (taskId: string) => void;
+  /** Di dalam popup modal: tanpa chrome panel + judul/deskripsinya sendiri. */
+  hideHeader?: boolean;
 }
 
 const FILTERS: { key: WaLogFilter; label: string; tone: string }[] = [
@@ -75,12 +77,14 @@ export default function WaLogPanel(props: WaLogPanelProps) {
           : counts().replied;
 
   return (
-    <div class="panel">
-      <h2>Komunikasi WhatsApp</h2>
-      <p class="small muted" style={{ margin: "0 0 12px" }}>
-        Pesan yang terkirim dan balasan ibu. Lihat yang perlu perhatian dulu;
-        isi pesan dibuka bila ingin memeriksa.
-      </p>
+    <div class={props.hideHeader ? undefined : "panel"}>
+      <Show when={!props.hideHeader}>
+        <h2>Komunikasi WhatsApp</h2>
+        <p class="small muted" style={{ margin: "0 0 12px" }}>
+          Pesan yang terkirim dan balasan ibu. Lihat yang perlu perhatian dulu;
+          isi pesan dibuka bila ingin memeriksa.
+        </p>
+      </Show>
 
       <Show
         when={props.messages.length > 0}

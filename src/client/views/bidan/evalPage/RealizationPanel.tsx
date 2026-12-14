@@ -1,17 +1,31 @@
 import { For, Show } from "solid-js";
+import { IconCalendar } from "../../../components/Icons";
 import {
   childDisplayName,
   fmtDateOnly,
   motherLabel,
   outcomeLabel,
 } from "../../../lib/format";
+import AccordionSection from "./AccordionSection";
 
 export default function RealizationPanel(props: { evalData: any }) {
+  const checks = () => props.evalData?.realization?.checks ?? [];
+  const summary = () => {
+    const r = props.evalData?.realization;
+    if (!r || checks().length === 0)
+      return "Belum ada outcome siklus sebelumnya untuk diverifikasi dari impor bulan ini.";
+    const realized = checks().filter((c: any) => c.realized).length;
+    return `${realized} dari ${checks().length} outcome ${r.previous_period} terbukti pada impor ${r.current_period}`;
+  };
+
   return (
-    <div class="panel">
-      <h2>Outcome Bulan Lalu — Terjadi?</h2>
+    <AccordionSection
+      icon={<IconCalendar size={20} />}
+      title="Outcome Bulan Lalu — Terjadi?"
+      summary={summary()}
+    >
       <Show
-        when={(props.evalData?.realization?.checks ?? []).length > 0}
+        when={checks().length > 0}
         fallback={
           <p class="small muted" style={{ margin: 0 }}>
             Belum ada outcome siklus sebelumnya untuk diverifikasi dari impor
@@ -19,16 +33,7 @@ export default function RealizationPanel(props: { evalData: any }) {
           </p>
         }
       >
-        <div class="small muted" style={{ "margin-bottom": "8px" }}>
-          {
-            props.evalData.realization.checks.filter((c: any) => c.realized)
-              .length
-          }{" "}
-          dari {props.evalData.realization.checks.length} outcome{" "}
-          {props.evalData.realization.previous_period} terbukti pada impor{" "}
-          {props.evalData.realization.current_period}.
-        </div>
-        <For each={props.evalData.realization.checks}>
+        <For each={checks()}>
           {(c: any) => (
             <div
               style={{
@@ -57,6 +62,6 @@ export default function RealizationPanel(props: { evalData: any }) {
           )}
         </For>
       </Show>
-    </div>
+    </AccordionSection>
   );
 }

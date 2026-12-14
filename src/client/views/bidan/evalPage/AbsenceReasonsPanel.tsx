@@ -1,19 +1,31 @@
 import { For, Show } from "solid-js";
+import { IconAlertTriangle } from "../../../components/Icons";
 import { ABSENCE_REASON_LABELS } from "../../../../shared/types";
+import AccordionSection from "./AccordionSection";
 
 export default function AbsenceReasonsPanel(props: { evalData: any }) {
+  const reasons = () => props.evalData?.absence_reasons ?? [];
+  const summary = () =>
+    reasons().length > 0
+      ? `${reasons().length} alasan tercatat bulan ini`
+      : "Belum ada alasan tercatat dari kunjungan bulan ini.";
+
   return (
-    <div class="panel">
-      <h2>Alasan Ibu Tidak Datang</h2>
+    <AccordionSection
+      icon={<IconAlertTriangle size={20} />}
+      iconTone="amber"
+      title="Alasan Ibu Tidak Datang"
+      summary={summary()}
+    >
       <Show
-        when={(props.evalData?.absence_reasons ?? []).length > 0}
+        when={reasons().length > 0}
         fallback={
           <p class="small muted" style={{ margin: 0 }}>
             Belum ada alasan tercatat dari kunjungan bulan ini.
           </p>
         }
       >
-        <For each={props.evalData?.absence_reasons ?? []}>
+        <For each={reasons()}>
           {(r: any) => (
             <div
               style={{
@@ -37,6 +49,6 @@ export default function AbsenceReasonsPanel(props: { evalData: any }) {
         Agregat ini sinyal untuk memperbaiki layanan (jam buka, antrean,
         pengingat) — bukan penilaian terhadap ibu.
       </p>
-    </div>
+    </AccordionSection>
   );
 }

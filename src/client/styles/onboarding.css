@@ -48,6 +48,27 @@
   width: min(360px, 100%);
   height: auto;
   aspect-ratio: 1;
+  /* Melayang lembut seperti maskot landing (lp-gentle-float): naik-turun
+     ±10px dengan goyangan kecil agar terasa hidup, bukan mantul. */
+  animation: onboard-gentle-float 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 14px 18px rgba(34, 54, 24, 0.12));
+  will-change: transform;
+}
+
+@keyframes onboard-gentle-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboard-art .mascot-img {
+    animation: none;
+  }
 }
 .onboard-copy h1 {
   margin: 0 0 10px;

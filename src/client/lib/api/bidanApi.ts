@@ -37,6 +37,8 @@ export const bidanApi = {
   ) => typed<BidanSettings>(api.api["kader-assignments"]({ id }).put(payload)),
   latestImport: () =>
     typed<{ importRun: ImportRunDetail | null }>(api.api.imports.latest.get()),
+  importHistory: () =>
+    typed<{ imports: ImportRunDetail[] }>(api.api.imports.get()),
   importDetail: (id: string) =>
     typed<ImportRunDetail>(api.api.imports({ id }).get()),
   confirmImport: (id: string) =>

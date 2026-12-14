@@ -9,7 +9,7 @@
   --lp-moss-mid: #4b6b3c;
   --lp-moss-soft: #e5efe0;
   --lp-border: rgba(25, 36, 27, 0.08);
-  --lp-radius-xl: 28px;
+  --lp-radius-xl: clamp(20px, 2.2vw, 40px);
   --lp-radius-lg: 22px;
   --lp-radius-pill: 999px;
   --lp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);

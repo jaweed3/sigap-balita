@@ -33,6 +33,65 @@ export default function OnboardingFlow(props: {
   const [playing, setPlaying] = createSignal(false);
   let audioEl: HTMLAudioElement | undefined;
 
+  // ── Prefetch voice-over step berikutnya di background ──
+  // Diunduh diam-diam saat browser idle supaya pindah slide langsung
+  // berbunyi tanpa jeda loading. Elemen lepas ditahan di array ini agar
+  // unduhannya tidak dibatalkan sebelum selesai, lalu dilepas saat unmount
+  // (byte-nya tetap di cache HTTP untuk dipakai <audio> utama).
+  const prefetchedSrcs = new Set<string>();
+  const prefetchedAudios: HTMLAudioElement[] = [];
+  let idleId: number | undefined;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function schedulePrefetch() {
+    if (idleId !== undefined) cancelIdleCallback(idleId);
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    idleId = undefined;
+    idleTimer = undefined;
+    const upcoming = steps()
+      .slice(idx() + 1)
+      .map((s) => s.audio)
+      .filter((src) => !prefetchedSrcs.has(src));
+    if (upcoming.length === 0) return;
+    // Hemat data: koneksi Data Saver hanya mengambil satu step ke depan.
+    const saveData = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection?.saveData;
+    const queue = saveData ? upcoming.slice(0, 1) : upcoming;
+    const run = () => {
+      for (const src of queue) {
+        if (prefetchedSrcs.has(src)) continue;
+        prefetchedSrcs.add(src);
+        const a = new Audio();
+        a.preload = "auto";
+        a.src = src;
+        prefetchedAudios.push(a);
+      }
+    };
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(run, { timeout: 4000 });
+    } else {
+      idleTimer = setTimeout(run, 1500);
+    }
+  }
+
+  createEffect(() => {
+    void idx();
+    void steps();
+    schedulePrefetch();
+  });
+
+  onCleanup(() => {
+    if (idleId !== undefined) cancelIdleCallback(idleId);
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    for (const a of prefetchedAudios) {
+      a.pause();
+      a.removeAttribute("src");
+      a.load();
+    }
+    prefetchedAudios.length = 0;
+  });
+
   createEffect(() => {
     const src = current().audio;
     const on = voiceOn();
@@ -113,7 +172,7 @@ export default function OnboardingFlow(props: {
           tombol suara Melati (+ Tutup Panduan bila dibuka dari sidebar) */}
       <audio
         ref={(el) => (audioEl = el)}
-        preload="none"
+        preload="auto"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}

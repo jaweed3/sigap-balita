@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { bidanApi } from "../../../api";
 import BabyAvatar from "../../../components/BabyAvatar";
+import { IconUsers } from "../../../components/Icons";
 import { draftFollowUpMessage } from "../../../../shared/followUp";
 import {
   childDisplayName,
@@ -11,6 +12,7 @@ import {
 } from "../../../lib/format";
 import { ABSENCE_REASON_LABELS } from "../../../../shared/types";
 import type { ActFn } from "../types";
+import AccordionSection from "./AccordionSection";
 
 interface ParentFollowUpPanelProps {
   taskOutcomes: any[];
@@ -26,18 +28,27 @@ interface ParentFollowUpPanelProps {
 }
 
 export default function ParentFollowUpPanel(props: ParentFollowUpPanelProps) {
+  const outcomes = () => props.taskOutcomes ?? [];
+  const summary = () =>
+    outcomes().length > 0
+      ? `${outcomes().length} hasil kunjungan menunggu tindak lanjut`
+      : "Tidak ada hasil kunjungan untuk ditindaklanjuti.";
+
   return (
-    <div class="panel">
-      <h2>Tindak lanjut orang tua</h2>
+    <AccordionSection
+      icon={<IconUsers size={20} />}
+      title="Tindak lanjut orang tua"
+      summary={summary()}
+    >
       <Show
-        when={(props.taskOutcomes ?? []).length > 0}
+        when={outcomes().length > 0}
         fallback={
           <p class="small muted" style={{ margin: 0 }}>
             Tidak ada hasil kunjungan untuk ditindaklanjuti.
           </p>
         }
       >
-        <For each={props.taskOutcomes ?? []}>
+        <For each={outcomes()}>
           {(o: any) => {
             const makeDraft = () =>
               draftFollowUpMessage({
@@ -133,7 +144,7 @@ export default function ParentFollowUpPanel(props: ParentFollowUpPanelProps) {
                         Kirim via WhatsApp
                       </button>
                       <span class="small muted">
-                        Draf agen — periksa &amp; ubah dulu sebelum kirim.
+                        Draf agen — periksa & ubah dulu sebelum kirim.
                       </span>
                     </div>
                   </div>
@@ -143,6 +154,6 @@ export default function ParentFollowUpPanel(props: ParentFollowUpPanelProps) {
           }}
         </For>
       </Show>
-    </div>
+    </AccordionSection>
   );
 }

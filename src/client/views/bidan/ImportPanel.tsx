@@ -1,5 +1,5 @@
-import { createSignal, onMount, Show } from "solid-js";
-import { bidanApi, type ImportRunDetail } from "../../api";
+import { createSignal, Show, type Accessor, type Setter } from "solid-js";
+import type { ImportRunDetail } from "../../api";
 import LoadingOverlay from "../../components/LoadingOverlay";
 import mascotLoading from "../../assets/mascot-loading.png"; // pose menunggu — overlay validasi impor
 import type { ActFn } from "./types";
@@ -30,6 +30,9 @@ export default function ImportPanel(props: {
   act: ActFn;
   /** Dipanggil sesudah unggahan tervalidasi — halaman induk berpindah ke Validasi Impor. */
   onValidated?: (importRunId: string) => void;
+  /** Detail impor terakhir — dimiliki halaman induk (kartu Riwayat membacanya). */
+  detail: Accessor<ImportRunDetail | null>;
+  setDetail: Setter<ImportRunDetail | null>;
 }) {
   const act = props.act;
   // Default periode = bulan berjalan (bukan impor terakhir, yang bisa basi
@@ -43,7 +46,8 @@ export default function ImportPanel(props: {
   const [immunizationsFile, setImmunizationsFile] = createSignal<File | null>(
     null,
   );
-  const [detail, setDetail] = createSignal<ImportRunDetail | null>(null);
+  const detail = props.detail;
+  const setDetail = props.setDetail;
   const [localError, setLocalError] = createSignal("");
   const [uploading, setUploading] = createSignal(false);
   const initialMode: "register" | "triple" = (() => {
@@ -88,17 +92,6 @@ export default function ImportPanel(props: {
       if (file) void maybeDetectPeriod(file);
     };
 
-  onMount(async () => {
-    try {
-      const latest = await bidanApi.latestImport();
-      if (latest.importRun) {
-        setDetail(latest.importRun);
-      }
-    } catch {
-      // Panel tetap berguna tanpa status awal — unggahan baru akan mengisinya.
-    }
-  });
-
   return (
     <>
       <LoadingOverlay
@@ -108,20 +101,12 @@ export default function ImportPanel(props: {
         mascot={mascotLoading}
       />
       <div class="panel">
-        <h2>Impor data register</h2>
-        <p class="small muted" style={{ margin: "0 0 12px" }}>
-          Unggah data bulan berjalan: satu file register lengkap (paling mudah —
-          isinya mengikuti buku register), atau tiga file ekspor terpisah bila
-          data didapat dari sistem. Setiap baris diperiksa formatnya; baris yang
-          gagal tidak akan dimasukkan ke data. Impor ulang periode yang sama
-          tidak menggandakan data.
-        </p>
-
         <div class="field">
           <label for="import-period">Periode impor</label>
           <input
             id="import-period"
             type="month"
+            lang="id-ID"
             value={period()}
             onInput={(e) => setPeriod(e.currentTarget.value)}
           />
@@ -163,14 +148,19 @@ export default function ImportPanel(props: {
           </p>
         </Show>
 
-        <button
-          type="button"
-          class="btn btn-sm"
-          disabled={uploading()}
-          onClick={upload}
-        >
-          Unggah &amp; validasi
-        </button>
+        <div class="impor-actions-row">
+          <a class="btn btn-outline btn-sm" href="#/panduan">
+            Lihat Panduan
+          </a>
+          <button
+            type="button"
+            class="btn btn-sm"
+            disabled={uploading()}
+            onClick={upload}
+          >
+            Unggah &amp; validasi
+          </button>
+        </div>
 
         <ImportStatusSummary
           detail={detail()}

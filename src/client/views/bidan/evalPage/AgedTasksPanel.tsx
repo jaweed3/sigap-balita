@@ -1,24 +1,35 @@
 import { For, Show } from "solid-js";
+import { IconClipboard } from "../../../components/Icons";
 import {
   childDisplayName,
   fmtDateOnly,
   motherLabel,
   outcomeLabel,
 } from "../../../lib/format";
+import AccordionSection from "./AccordionSection";
 
 export default function AgedTasksPanel(props: { evalData: any }) {
+  const tasks = () => props.evalData?.aged_tasks ?? [];
+  const summary = () =>
+    tasks().length > 0
+      ? `${tasks().length} kunjungan lewat janji atau terbuka 7 hari lebih`
+      : "Tidak ada kunjungan yang lewat janji atau terbuka 7 hari lebih.";
+
   return (
-    <div class="panel">
-      <h2>Belum Selesai / Perlu Tindak Lanjut</h2>
+    <AccordionSection
+      icon={<IconClipboard size={20} />}
+      title="Belum Selesai / Perlu Tindak Lanjut"
+      summary={summary()}
+    >
       <Show
-        when={(props.evalData?.aged_tasks ?? []).length > 0}
+        when={tasks().length > 0}
         fallback={
           <p class="small muted" style={{ margin: 0 }}>
             Tidak ada kunjungan yang lewat janji atau terbuka 7 hari lebih.
           </p>
         }
       >
-        <For each={props.evalData?.aged_tasks ?? []}>
+        <For each={tasks()}>
           {(t: any) => (
             <div
               style={{
@@ -47,6 +58,6 @@ export default function AgedTasksPanel(props: { evalData: any }) {
           )}
         </For>
       </Show>
-    </div>
+    </AccordionSection>
   );
 }

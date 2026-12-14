@@ -4,6 +4,7 @@ import {
   latestImportRun,
   listImportRowErrors,
   listImportRows,
+  listImportRuns,
   type ImportRunInput,
 } from "../../repositories/imports";
 import type { UserRow } from "../../repositories/users";
@@ -119,6 +120,14 @@ export function getImportRows(
     from: total === 0 ? 0 : (safePage - 1) * safePerPage + 1,
     to: Math.min(total, safePage * safePerPage),
   };
+}
+
+/** Daftar impor satu posyandu, terbaru dulu — isi popup Riwayat Impor. */
+export function listImportDetails(
+  actor: UserRow,
+  limit = 10,
+): ImportRunDetail[] {
+  return listImportRuns(actor.posyandu_id, limit).map(toImportDetail);
 }
 
 /** Impor terbaru satu posyandu untuk panel impor bidan (null bila belum ada). */
