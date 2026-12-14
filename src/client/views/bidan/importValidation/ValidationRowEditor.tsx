@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { FIELD_LABELS } from "./validationTable";
+import { FIELD_LABELS } from "./validationTables";
 
 interface Props {
   draft: Record<string, string>;

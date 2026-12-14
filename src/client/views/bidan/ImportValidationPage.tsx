@@ -12,7 +12,7 @@ import {
   PER_PAGE,
   rowCells,
   type FileTab,
-} from "./importValidation/validationTable";
+} from "./importValidation/validationTables";
 import ValidationStatusPanels from "./importValidation/ValidationStatusPanels";
 import ValidationTabs from "./importValidation/ValidationTabs";
 import ValidationTable from "./importValidation/ValidationTable";

@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { ImportFileReport } from "../../../api";
 import { importCountsSuffix } from "../importPanel/helpers";
-import { FILE_TABS, type FileTab } from "./validationTable";
+import { FILE_TABS, type FileTab } from "./validationTables";
 
 interface Props {
   importRunId: string;

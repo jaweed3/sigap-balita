@@ -16,7 +16,8 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.ts\" \"api-collection/**/*.yml\" package.json tsconfig.json biome.json vite.config.ts",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.ts\" \"api-collection/**/*.yml\" package.json tsconfig.json biome.json vite.config.ts",
     "typecheck": "tsc --noEmit",
-    "check": "bun run lint && bun run format:check && bun run typecheck && bun test"
+    "check:casing": "bun scripts/check-casing.ts",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run check:casing && bun run build:web && bun test"
   },
   "dependencies": {
     "@elysiajs/eden": "^1.2.0",

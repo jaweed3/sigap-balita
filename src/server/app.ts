@@ -4,6 +4,7 @@ import { extname, join } from "node:path";
 import { nowIso } from "./infrastructure/db";
 import { compressMapResponse } from "./infrastructure/compression";
 import { registerTemplateHeader } from "./domain/registerWide";
+import { logger } from "./infrastructure/logger";
 import { authRoutes } from "./http/auth.routes";
 import { bidanRoutes } from "./http/bidan.routes";
 import { kaderRoutes } from "./http/kader.routes";
@@ -36,6 +37,7 @@ export function createApp() {
       ".wav": "audio/wav",
       ".csv": "text/csv; charset=utf-8",
       ".ico": "image/x-icon",
+      ".webmanifest": "application/manifest+json",
     };
     app
       .get("/assets/*", ({ path }) => {
@@ -93,9 +95,39 @@ export function createApp() {
           },
         });
       });
+  } else {
+    // Tanpa build frontend, server tetap menyala untuk API — tapi jangan
+    // biarkan "/" membalas 404 kosong yang terlihat seperti bug route.
+    // Beri tahu operator lewat log (sekali per proses) dan pesan jelas
+    // di respons non-API supaya sebabnya langsung terbaca di browser.
+    if (!warnedMissingDist) {
+      warnedMissingDist = true;
+      logger.warn(
+        "dist/client/index.html tidak ditemukan — frontend belum di-build. " +
+          "Jalankan `bun run build` (atau `bun run dev:web` untuk mode pengembangan). " +
+          "API tetap berjalan di /api dan /health.",
+      );
+    }
+    app.get("*", ({ path, set }) => {
+      if (path.startsWith("/api/") || path === "/health") {
+        set.status = 404;
+        return { error: "Tidak ditemukan" };
+      }
+      set.status = 503;
+      return new Response(
+        "Frontend SigapBalita belum di-build. Jalankan `bun run build` " +
+          "lalu muat ulang halaman ini (API tetap tersedia di /api).",
+        {
+          status: 503,
+          headers: { "content-type": "text/plain;charset=utf-8" },
+        },
+      );
+    });
   }
 
   return app;
 }
+
+let warnedMissingDist = false;
 
 export type App = ReturnType<typeof createApp>;

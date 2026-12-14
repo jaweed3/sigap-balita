@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { ImportRowView, ImportRowsResult } from "../../../api";
 import Pagination from "../../../components/Pagination";
-import { rowCells, type FileTab } from "./validationTable";
+import { rowCells, type FileTab } from "./validationTables";
 import ValidationRowEditor from "./ValidationRowEditor";
 
 interface Props {
