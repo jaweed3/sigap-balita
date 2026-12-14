@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -27,3 +30,38 @@ jobs:
       # membutuhkan agent-browser + sesi browser interaktif di runner.
       - name: bun run check
         run: bun run check
+
+  # Smoke container: build image dari Containerfile lalu jalankan dan
+  # polling /health, supaya kegagalan build/run ketahuan di CI — bukan
+  # pertama kali saat deploy manual ke PC Putih.
+  container-smoke:
+    name: Container smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f Containerfile -t sigapbalita:ci .
+      - name: Run container
+        run: >
+          docker run -d --name sigapbalita-ci
+          -p 3000:3000
+          -e DEMO_PASSWORD=ci-smoke
+          sigapbalita:ci
+      - name: Smoke /health
+        run: |
+          for _ in $(seq 1 45); do
+            body=$(curl -fsS http://127.0.0.1:3000/health 2>/dev/null || true)
+            case "$body" in
+              *'"ok":true'*) echo "health OK: $body"; exit 0 ;;
+            esac
+            sleep 2
+          done
+          echo "health tidak menjawab dalam 90 detik" >&2
+          exit 1
+      - name: Logs (saat gagal)
+        if: failure()
+        run: docker logs sigapbalita-ci || true
+      - name: Cleanup
+        if: always()
+        run: docker rm -f sigapbalita-ci || true
