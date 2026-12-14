@@ -33,8 +33,10 @@ DATABASE_PATH=/tmp/sigap-test.db WHATSAPP_PROVIDER=simulated PORT=4173 bun src/s
 Mode luring hanya aktif pada build produksi (`bun run build` lalu `bun start`), bukan Vite dev — service worker sengaja tidak didaftarkan saat HMR. Uji J-14 dengan membuka satu brief, menghentikan server, lalu reload halaman. Detail perilaku, batas, dan cara uji: [`docs/mode-luring-lapangan.md`](docs/mode-luring-lapangan.md).
 
 Akun demo seed (data sintetis `sample-data/`): `bidan` · `kader1` (Kader Sari) ·
-`kader2` (Kader Rina), kata sandi **`demo1234`**. Di UI login ada chip
-"masuk cepat demo" — itu jalur tercepat untuk agent-browser.
+`kader2` (Kader Rina) masuk **tanpa kata sandi** lewat tombol **Demo** di form
+login production → pemilih peran ("Pilih peran demo") — jalur tercepat untuk
+agent-browser. Login production (email/username + kata sandi) hanya untuk
+akun asli; sandi seed lama `demo1234` tidak lagi membuka akun demo.
 
 Reset antar-skenario: mulai ulang server dengan DB baru (paling bersih), atau
 login bidan lalu `POST /api/demo/reset`. Jangan reset di tengah journey yang
@@ -47,7 +49,7 @@ export AGENT_BROWSER_SESSION="$(agent-browser session id --scope worktree --pref
 agent-browser open http://localhost:4173
 agent-browser snapshot -i                 # teks interaktif + ref
 agent-browser find text "Coba Dulu" click # klik berdasar teks eksposur a11y
-agent-browser fill @e40 bidan             # atau: find label "Username" fill ...
+agent-browser fill @e40 bidan             # atau: find label "Email" fill ...
 agent-browser wait --text "Data Anak Perlu Kunjungan"
 agent-browser screenshot /tmp/bukti.png   # bukti visual tiap tahap penting
 agent-browser close                       # selalu di akhir
@@ -149,10 +151,10 @@ ID ini dipakai smoke script dan laporan agent. "Level" = cara termurah membuktik
 
 | ID | Journey | Langkah inti (user asli) | Ekspektasi | Level |
 | --- | --- | --- | --- | --- |
-| J-01 | Login gagal | Landing → Coba Dulu → Lanjut ke Demo → isi sandi salah → Masuk | Pesan "Username atau kata sandi salah", tetap di form | Browser |
-| J-02 | Bidan menyetujui & dispatch | Login bidan (chip) → lewati onboarding → Setujui tugas pertama → "Kirim 1 tugas ke kader" | Tombol dispatch muncul sesudah approve; sesudah klik, antrean berkurang | Browser |
+| J-01 | Login gagal | Landing → Coba Dulu → Lanjut ke Demo → isi sandi salah → Masuk | Pesan "Email/username atau kata sandi salah", tetap di form | Browser |
+| J-02 | Bidan menyetujui & dispatch | Login bidan (tombol Demo → pemilih peran) → lewati onboarding → Setujui tugas pertama → "Kirim 1 tugas ke kader" | Tombol dispatch muncul sesudah approve; sesudah klik, antrean berkurang | Browser |
 | J-03 | Kader menerima & mengerjakan | Login Kader Sari → onboarding → Hari Ini → tugas terlihat → Mulai Kunjungan → Simpan Hasil | Ringkasan berubah: perlu 1→0, selesai 0→1; feedback "tersimpan" | Browser |
-| J-04 | Isolasi antar-kader | Login Kader Budi | "0 perlu dikunjungi" untuk tugas kader lain | Browser |
+| J-04 | Isolasi antar-kader | Login Kader Rina | "0 perlu dikunjungi" untuk tugas kader lain | Browser |
 | J-05 | Logout → landing | Keluar | Kembali ke landing, sesi hilang | Browser |
 | J-06 | Jadwal ulang dikunjungi lagi | Ibu balas minta jadwal ulang (inbound) ATAU kader catat HOUSE_EMPTY → kader mulai ulang tugas RESCHEDULED → outcome kedua | Tugas yang sama bisa dimulai lagi; riwayat menampilkan 2 upaya | API + Browser |
 | J-07 | Tanda bahaya | Kader catat DANGER_SIGN tanpa catatan → ditolak; isi catatan → eskalasi | 400 tanpa catatan; sesudahnya status Eskalasi + rujukan terlihat bidan; WA followup template bisa dikirim kader | API + Browser |

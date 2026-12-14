@@ -72,13 +72,16 @@ to_login() { # landing -> dialog early access -> form login
   click_text "Coba Dulu"
   click_text "Lanjut ke Demo"
 }
+to_demo_picker() { # form login production -> pemilih peran demo
+  click_text "Demo"
+}
 logout() { click_text "Keluar"; }
 
 echo "== J-01 login salah ditolak =="
 ab open "$BASE"
 to_login
 SNAP="$(agent-browser snapshot -i)"
-USER_REF="$(echo "$SNAP" | sed -n 's/.*@\(e[0-9]*\) \[textbox "Username"\].*/\1/p' | head -1)"
+USER_REF="$(echo "$SNAP" | sed -n 's/.*@\(e[0-9]*\) \[textbox "Email"\].*/\1/p' | head -1)"
 PASS_REF="$(echo "$SNAP" | sed -n 's/.*@\(e[0-9]*\) \[textbox "Kata sandi"\].*/\1/p' | head -1)"
 ab fill "@$USER_REF" bidan
 ab fill "@$PASS_REF" salah123
@@ -87,8 +90,9 @@ expect_text "J-01 sandi salah ditolak" "kata sandi salah"
 shot "01-login-failed.png"
 
 echo "== J-02 bidan approve + dispatch =="
+to_demo_picker
 click_text "Bidan"
-expect_text "login bidan (chip demo)" "aku Melati"
+expect_text "login bidan (Demo)" "aku Melati"
 dismiss_onboarding 6
 expect_text "dashboard bidan" "Data Anak Perlu Kunjungan"
 click_text "Setujui"
@@ -101,6 +105,7 @@ expect_text "logout kembali ke landing" "Coba Dulu"
 
 echo "== J-03 kader1 menerima tugas =="
 to_login
+to_demo_picker
 click_text "Kader Sari"
 dismiss_onboarding 7
 expect_snapshot "kader1 melihat 1 tugas" 'button "1 perlu dikunjungi"'
@@ -109,6 +114,7 @@ logout
 
 echo "== J-04 isolasi kader2 =="
 to_login
+to_demo_picker
 click_text "Kader Rina"
 dismiss_onboarding 7
 expect_snapshot "kader2 tidak menerima tugas kader1" 'Belum ada tugas yang dikirim bidan'
@@ -117,6 +123,7 @@ logout
 
 echo "== J-03b kader1 mengerjakan tugas =="
 to_login
+to_demo_picker
 click_text "Kader Sari"
 dismiss_onboarding 7
 expect_snapshot "kader1 kembali melihat tugas" 'button "1 perlu dikunjungi"'

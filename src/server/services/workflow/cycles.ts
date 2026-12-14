@@ -99,16 +99,20 @@ export async function dispatchCycle(
     queued += result.queued;
   }
 
-  updateCycleStatus(cycle.id, "DISPATCHED", { dispatched_at: now });
-  audit({
-    posyandu_id: actor.posyandu_id,
-    actor_type: "MIDWIFE",
-    actor_id: actor.id,
-    entity_type: "scan_cycle",
-    entity_id: cycle.id,
-    action: "CYCLE_DISPATCHED",
-    payload: { tasks: tasks.length, delivered, queued },
-  });
+  // DISPATCHED berarti dispatch nyata terjadi — siklus tanpa tugas
+  // ter-approve tidak boleh berstatus itu hanya karena endpoint dipanggil.
+  if (tasks.length > 0) {
+    updateCycleStatus(cycle.id, "DISPATCHED", { dispatched_at: now });
+    audit({
+      posyandu_id: actor.posyandu_id,
+      actor_type: "MIDWIFE",
+      actor_id: actor.id,
+      entity_type: "scan_cycle",
+      entity_id: cycle.id,
+      action: "CYCLE_DISPATCHED",
+      payload: { tasks: tasks.length, delivered, queued },
+    });
+  }
   // `messages` dipertahankan sebagai alias delivered untuk kompatibilitas pemanggil lama.
   return { dispatched: tasks.length, delivered, queued, messages: delivered };
 }
