@@ -257,6 +257,7 @@ Tambah entri baru di bawah garis ini. Format:
 - File berubah: `.containerignore`, `ops/systemd/sigap-autodeploy.timer`, `ops/systemd/sigap-autodeploy.service`, `scripts/autodeploy.sh`, `docs/ops-runbook.md`, entri ini. (Di luar commit ini: `.github/workflows/check.yml` — tertunda scope token, lihat Hasil.)
 - Verifikasi: konteks build diukur dengan tar (35,2 MB → 8,8 MB); `bash -n` OK; siklus 1 (commit `a49ea99`) push→deploy 307 dtk dengan log `DEPLOY OK`; siklus 2 = commit ini, diukur finisher sesudah push (hasilnya di laporan chat finisher).
 - Sisa / handoff: push perubahan `check.yml` oleh pemilik (scope `workflow`); sisa lain sama seperti entri finisher sebelumnya.
+  - Terukur sesudahnya: siklus 2 (commit optimasi CD) push→deploy **124 dtk** termasuk CI ±51 dtk; unit terpasang di PC kini `OnUnitActiveSec=1min` (self-sync dari repo terverifikasi, NEXT timer berjarak ±1 mnt).
 
 ### 2026-12-15 — [Agent 2 — DevOps] Auto-deploy pull-based terpasang di PC Putih (CI sudah ada, CD kini menyusul)
 - Status: selesai — commit ini adalah uji live pertama auto-deploy (timer harus men-deploy commit ini sendiri; diverifikasi finisher sesudahnya)
