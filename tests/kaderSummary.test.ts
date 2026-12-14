@@ -7,6 +7,7 @@ import {
   outcomeAsksPromisedDate,
   outcomeRequiresNotes,
   summarizeKaderTasks,
+  taskStatusForOutcome,
   taskTiming,
 } from "../src/shared/kaderSummary";
 
@@ -60,6 +61,23 @@ describe("outcomeRequiresNotes", () => {
     expect(outcomeRequiresNotes("VISITED_BRING_CHILD")).toBe(false);
     expect(outcomeRequiresNotes("HOUSE_EMPTY")).toBe(false);
     expect(outcomeRequiresNotes("RESCHEDULE_PARENT_CHOICE")).toBe(false);
+  });
+});
+
+describe("taskStatusForOutcome", () => {
+  test("tanda bahaya eskalasi, gagal ditemui jadwal ulang, sisanya selesai", () => {
+    expect(taskStatusForOutcome("DANGER_SIGN")).toBe("ESCALATED");
+    for (const c of ["HOUSE_EMPTY", "CHILD_SICK", "REFUSED"] as const) {
+      expect(taskStatusForOutcome(c)).toBe("RESCHEDULED");
+    }
+    for (const c of [
+      "VISITED_BRING_CHILD",
+      "VISITED_IMMUNIZATION_SCHEDULE",
+      "MOVED",
+      "RESCHEDULE_PARENT_CHOICE",
+    ] as const) {
+      expect(taskStatusForOutcome(c)).toBe("COMPLETED");
+    }
   });
 });
 

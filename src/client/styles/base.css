@@ -10,7 +10,8 @@
 
   --ink: #1f2421;
   --ink-soft: #4e5650;
-  --muted: #7a7f78;
+  /* Kontras ≥4.7:1 di atas bg cream/putih (AA untuk teks kecil). */
+  --muted: #656a62;
   --line: #eae2d3;
   --line-strong: #d8ccb8;
 

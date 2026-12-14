@@ -4,6 +4,7 @@ import OnboardingFlow from "../components/OnboardingFlow";
 import LoadingOverlay from "../components/LoadingOverlay";
 import FeedbackPopup from "../components/FeedbackPopup";
 import WorkReminder from "../components/WorkReminder";
+import { fmtDateTimeId } from "../lib/format";
 import { useOnboarding } from "../lib/useOnboarding";
 import type {
   AbsenceReasonCode,
@@ -41,6 +42,10 @@ export default function KaderView(props: {
     busy,
     loading,
     setLoading,
+    dataSource,
+    lastSync,
+    offlineStale,
+    online,
     queueCount,
     reloadToday,
     loadBrief,
@@ -49,7 +54,8 @@ export default function KaderView(props: {
     flushQueue,
     runQueued,
     run,
-  } = useKaderData();
+    applyLocalTaskPatch,
+  } = useKaderData(props.user);
 
   const [page, setPage] = createSignal<KaderPage>("hari");
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
@@ -80,10 +86,8 @@ export default function KaderView(props: {
   const selected = createMemo(
     () => tasks().find((t) => t.id === selectedId()) ?? null,
   );
-  const counts = createMemo(
-    () =>
-      summary()?.summary ??
-      summarizeKaderTasks(tasks(), summary()?.assignment_rts ?? []),
+  const counts = createMemo(() =>
+    summarizeKaderTasks(tasks(), summary()?.assignment_rts ?? []),
   );
 
   const navItems = createMemo(() =>
@@ -125,6 +129,8 @@ export default function KaderView(props: {
     mutationId,
     setMutationId,
     queueCount,
+    offline: () => !online(),
+    applyLocalTaskPatch,
     wilayah,
     historyLoaded,
     setPage,
@@ -182,10 +188,37 @@ export default function KaderView(props: {
                 <span class="muted"> · {summary().cycle.period_label}</span>
               ) : null}
             </h1>
-            <span class="muted num" style={{ "font-weight": 600 }}>
-              {counts().counts.done} / {counts().counts.total} selesai
-            </span>
+            <div class="header-actions">
+              <Show when={dataSource() === "cache"}>
+                <span class="offline-chip" role="status">
+                  Luring · data{" "}
+                  {lastSync() ? fmtDateTimeId(lastSync()) : "tersimpan"}
+                </span>
+              </Show>
+              <span class="muted num" style={{ "font-weight": 600 }}>
+                {counts().counts.done} / {counts().counts.total} selesai
+              </span>
+            </div>
           </div>
+
+          <Show when={dataSource() === "cache"}>
+            <div class="alert kader-offline-banner is-cache" role="status">
+              <span>
+                <strong>Mode luring.</strong>{" "}
+                {offlineStale()
+                  ? "Data tersimpan sudah lama — sambungkan internet untuk memperbarui."
+                  : `Data terakhir ${fmtDateTimeId(lastSync())}. Hasil kunjungan tetap bisa disimpan dan dikirim saat online.`}
+              </span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                disabled={busy()}
+                onClick={retryToday}
+              >
+                Coba sambungkan
+              </button>
+            </div>
+          </Show>
 
           <Show when={queueCount() > 0}>
             <div class="alert kader-offline-banner">

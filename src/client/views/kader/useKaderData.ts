@@ -1,22 +1,48 @@
-import { createEffect, createSignal } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onMount,
+  untrack,
+} from "solid-js";
+import type { PublicUser } from "../../../shared/types";
 import { kaderApi, type KaderChildrenQueryParams } from "../../api";
+import type { KaderTaskList } from "../../lib/api/summaryTypes";
 import type { Feedback } from "../../components/FeedbackPopup";
 import {
+  countQueueFor,
   enqueueQueued,
   isNetworkError,
   loadQueue,
+  loadQueueFor,
   removeQueued,
   saveQueue,
   type QueuedMutation,
 } from "../../lib/kaderOfflineQueue";
+import {
+  isSnapshotStale,
+  patchSnapshotTask,
+  readBriefSnapshot,
+  readSnapshot,
+  saveBriefSnapshot,
+  saveTodaySnapshot,
+  type TaskPatch,
+} from "../../lib/offline/snapshot";
+import { withDeadline } from "../../lib/offline/deadline";
+import { isActionableStatus } from "./outcomes";
+
+export type KaderDataSource = "live" | "cache" | "none";
+
+const PREFETCH_LIMIT = 20;
 
 /**
  * Data kader: ringkasan Hari Ini + daftar tugas + brief terpilih dipakai
- * bersama semua halaman kader. Mutasi lewat `runQueued` — gagal jaringan
- * masuk antrian offline (localStorage) dan bisa disinkronkan belakangan;
- * penolakan server (400/403/409) ditampilkan apa adanya, tidak diantrekan.
+ * bersama semua halaman kader. Saat jaringan hilang, data terakhir dibaca
+ * dari snapshot perangkat (bukan dari cache HTTP API) dan UI menandainya
+ * lewat `dataSource`/`lastSync`; mutasi tetap masuk antrean offline.
  */
-export function useKaderData() {
+export function useKaderData(user: PublicUser) {
   const [summary, setSummary] = createSignal<any>(null);
   const [tasks, setTasks] = createSignal<any[]>([]);
   const [brief, setBrief] = createSignal<any>(null);
@@ -28,25 +54,84 @@ export function useKaderData() {
   const [feedback, setFeedback] = createSignal<Feedback | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [loading, setLoading] = createSignal(true);
-  const [queueCount, setQueueCount] = createSignal(loadQueue().length);
+  const [dataSource, setDataSource] = createSignal<KaderDataSource>("none");
+  const [lastSync, setLastSync] = createSignal<string | null>(null);
+  const [online, setOnline] = createSignal(
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [queueCount, setQueueCount] = createSignal(countQueueFor(user.id));
+  const offlineStale = createMemo(
+    () => dataSource() === "cache" && isSnapshotStale(lastSync()),
+  );
 
   function refreshQueueCount() {
-    setQueueCount(loadQueue().length);
+    setQueueCount(countQueueFor(user.id));
   }
 
-  async function reloadToday(): Promise<any[]> {
+  /**
+   * Sinyal `online` bisa tertinggal setelah satu request gagal; keputusan
+   * "jangan coba jaringan" memakai status browser agar tombol coba-sambung
+   * tidak terkunci pada cache selamanya.
+   */
+  function browserOffline(): boolean {
+    return typeof navigator !== "undefined" && !navigator.onLine;
+  }
+
+  function loadCachedToday(): KaderTaskList | null {
+    const snapshot = readSnapshot(user.id);
+    if (!snapshot) return null;
+    setSummary(snapshot.summary);
+    setTasks(snapshot.tasks);
+    setDataSource("cache");
+    setLastSync(snapshot.saved_at);
+    setOnline(false);
+    return snapshot.tasks;
+  }
+
+  async function reloadToday(): Promise<KaderTaskList> {
     setErr("");
+    if (browserOffline()) {
+      const cached = loadCachedToday();
+      setLoading(false);
+      if (cached) return cached;
+      setErr(
+        "Belum ada data tersimpan di perangkat. Sambungkan internet sekali untuk menyiapkan mode luring.",
+      );
+      return [];
+    }
     try {
-      const [s, t] = await Promise.all([
-        kaderApi.summary(),
-        kaderApi.tasksMine({ scope: "latest" }),
-      ]);
-      setSummary(s);
+      const [s, t] = await withDeadline(
+        Promise.all([
+          kaderApi.summary(),
+          kaderApi.tasksMine({ scope: "latest" }),
+        ]),
+      );
       const list = t.tasks ?? [];
+      const savedAt = new Date().toISOString();
+      setSummary(s);
       setTasks(list);
+      setDataSource("live");
+      setLastSync(savedAt);
+      setOnline(true);
+      saveTodaySnapshot({
+        user_id: user.id,
+        posyandu_id: user.posyandu_id,
+        summary: s,
+        tasks: list,
+        saved_at: savedAt,
+      });
+      void prefetchBriefs(list);
       return list;
     } catch (e: any) {
-      setErr(e?.message ?? "Gagal memuat tugas.");
+      if (!isNetworkError(e)) {
+        setErr(e?.message ?? "Gagal memuat tugas.");
+        return [];
+      }
+      const cached = loadCachedToday();
+      if (cached) return cached;
+      setErr(
+        "Tidak dapat terhubung dan belum ada data tersimpan di perangkat ini. Sambungkan internet sekali untuk menyiapkan mode luring.",
+      );
       return [];
     } finally {
       setLoading(false);
@@ -58,16 +143,71 @@ export function useKaderData() {
     const seq = ++briefSeq;
     setBriefLoading(true);
     try {
-      const b = await kaderApi.brief(taskId);
+      if (browserOffline()) {
+        const cached = readBriefSnapshot(user.id, taskId);
+        if (seq === briefSeq && cached) {
+          setBrief(cached.data);
+          return cached.data;
+        }
+        if (seq === briefSeq) setBrief(null);
+        return null;
+      }
+      const b = await withDeadline(kaderApi.brief(taskId));
       if (seq !== briefSeq) return b; // respons tugas lama datang belakangan — jangan timpa yang terbaru
       setBrief(b);
+      saveBriefSnapshot(user.id, taskId, b, new Date().toISOString());
       return b;
-    } catch {
+    } catch (e) {
+      const networkFailure = isNetworkError(e);
+      const cached = networkFailure ? readBriefSnapshot(user.id, taskId) : null;
+      if (seq === briefSeq && cached) {
+        setBrief(cached.data);
+        setDataSource("cache");
+        setOnline(false);
+        return cached.data;
+      }
       if (seq === briefSeq) setBrief(null);
+      if (networkFailure) setOnline(false);
       return null;
     } finally {
       if (seq === briefSeq) setBriefLoading(false);
     }
+  }
+
+  let prefetching = false;
+  let flushing = false;
+  async function prefetchBriefs(list: KaderTaskList): Promise<void> {
+    if (prefetching || browserOffline()) return;
+    prefetching = true;
+    try {
+      const targets = list
+        .filter((t) => isActionableStatus(t.status))
+        .slice(0, PREFETCH_LIMIT);
+      for (const t of targets) {
+        if (readBriefSnapshot(user.id, t.id)) continue;
+        try {
+          const data = await withDeadline(kaderApi.brief(t.id));
+          saveBriefSnapshot(user.id, t.id, data, new Date().toISOString());
+        } catch (e) {
+          if (isNetworkError(e)) {
+            setOnline(false);
+            break;
+          }
+        }
+      }
+    } finally {
+      prefetching = false;
+    }
+  }
+
+  /** Status optimistis setelah mutasi masuk antrean — server tetap kanonis. */
+  function applyLocalTaskPatch(taskId: string, patch: TaskPatch): void {
+    const savedAt = new Date().toISOString();
+    setTasks((prev) =>
+      prev.map((t) => (String(t.id) === taskId ? { ...t, ...patch } : t)),
+    );
+    patchSnapshotTask(user.id, taskId, patch, savedAt);
+    setLastSync(savedAt);
   }
 
   async function loadWilayah(q: KaderChildrenQueryParams = {}) {
@@ -76,6 +216,7 @@ export function useKaderData() {
       setWilayah(data);
       return data;
     } catch (e: any) {
+      if (isNetworkError(e)) setOnline(false);
       setFeedback({
         kind: "error",
         message: e?.message ?? "Gagal memuat wilayah.",
@@ -92,6 +233,7 @@ export function useKaderData() {
       setHistoryLoaded(true);
       return data.tasks ?? [];
     } catch (e: any) {
+      if (isNetworkError(e)) setOnline(false);
       setFeedback({
         kind: "error",
         message: e?.message ?? "Gagal memuat riwayat.",
@@ -118,14 +260,18 @@ export function useKaderData() {
     }
   }
 
-  /** Kirim semua antrian berurutan. Gagal jaringan = berhenti (sisanya tetap antre); penolakan server = item dibuang & dilaporkan. */
+  /** Kirim semua antrian milik kader ini berurutan. Gagal jaringan = berhenti; penolakan server = item dibuang & dilaporkan. */
   async function flushQueue(): Promise<{
     sent: number;
     dropped: number;
     remaining: number;
   }> {
-    const items = loadQueue();
+    if (flushing) {
+      return { sent: 0, dropped: 0, remaining: countQueueFor(user.id) };
+    }
+    const items = loadQueueFor(user.id);
     if (items.length === 0) return { sent: 0, dropped: 0, remaining: 0 };
+    flushing = true;
     setBusy(true);
     let sent = 0;
     let dropped = 0;
@@ -136,8 +282,12 @@ export function useKaderData() {
           await executeQueued(item);
           removeQueued(item.key);
           sent += 1;
+          setOnline(true);
         } catch (e: any) {
-          if (isNetworkError(e)) break;
+          if (isNetworkError(e)) {
+            setOnline(false);
+            break;
+          }
           removeQueued(item.key);
           dropped += 1;
           firstError =
@@ -148,6 +298,7 @@ export function useKaderData() {
       saveQueue(loadQueue());
       refreshQueueCount();
       setBusy(false);
+      flushing = false;
     }
     if (sent > 0) {
       await reloadToday();
@@ -163,7 +314,7 @@ export function useKaderData() {
         key: Date.now(),
       });
     }
-    return { sent, dropped, remaining: loadQueue().length };
+    return { sent, dropped, remaining: countQueueFor(user.id) };
   }
 
   /**
@@ -183,8 +334,9 @@ export function useKaderData() {
       return "ok";
     } catch (e: any) {
       if (queued && isNetworkError(e)) {
-        enqueueQueued(queued);
+        enqueueQueued({ ...queued, user_id: user.id });
         refreshQueueCount();
+        setOnline(false);
         setFeedback({ kind: "success", message: offlineMsg, key: Date.now() });
         return "queued";
       }
@@ -207,10 +359,26 @@ export function useKaderData() {
     return (await runQueued(fn, okMsg)) === "ok";
   }
 
+  onMount(() => {
+    const update = () => {
+      const wasOffline = !online();
+      const nowOnline = navigator.onLine;
+      setOnline(nowOnline);
+      if (wasOffline && nowOnline) void reloadToday();
+    };
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    onCleanup(() => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    });
+  });
+
   // Sinyal tick dipertahankan untuk pola retry yang sama seperti useBidanData.
   const [tick, setTick] = createSignal(0);
   createEffect(() => {
-    if (tick() > 0) reloadToday();
+    if (tick() > 0) untrack(reloadToday);
   });
 
   return {
@@ -229,6 +397,10 @@ export function useKaderData() {
     setBusy,
     loading,
     setLoading,
+    dataSource,
+    lastSync,
+    offlineStale,
+    online,
     queueCount,
     refreshQueueCount,
     reloadToday,
@@ -238,6 +410,7 @@ export function useKaderData() {
     flushQueue,
     runQueued,
     run,
+    applyLocalTaskPatch,
     tick,
     setTick,
   };

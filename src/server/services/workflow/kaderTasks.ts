@@ -22,6 +22,7 @@ import {
   canStartKaderTask,
   isValidPromisedDate,
   outcomeRequiresNotes,
+  taskStatusForOutcome,
 } from "../../../shared/kaderSummary";
 import { draftFollowUpMessage } from "../../../shared/followUp";
 import { DomainError } from "./errors";
@@ -31,6 +32,10 @@ export function startTask(actor: UserRow, taskId: string): void {
   if (!task) throw new DomainError(404, "Tugas tidak ditemukan");
   if (task.assigned_kader_id !== actor.id)
     throw new DomainError(403, "Tugas bukan milik Anda");
+  // Replay antrean offline: start yang sudah tercatat di server tidak boleh
+  // menjadi 409 saat respons pertama hilang. Alternatif "biarkan kader klik
+  // ulang" ditolak karena UI akan melaporkan penolakan palsu.
+  if (task.status === "IN_PROGRESS" && task.started_at) return;
   if (!canStartKaderTask(task.status)) {
     throw new DomainError(
       409,
@@ -205,12 +210,7 @@ export function recordOutcome(
     created_at: now,
   });
 
-  const status =
-    outcomeCode === "DANGER_SIGN"
-      ? "ESCALATED"
-      : ["HOUSE_EMPTY", "CHILD_SICK", "REFUSED"].includes(outcomeCode)
-        ? "RESCHEDULED"
-        : "COMPLETED";
+  const status = taskStatusForOutcome(outcomeCode);
   updateTaskStatus(task.id, status, { completed_at: now });
 
   if (status === "ESCALATED") {

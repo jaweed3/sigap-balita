@@ -147,6 +147,18 @@ export function canStartKaderTask(status: string): boolean {
   return status === "ASSIGNED" || status === "RESCHEDULED";
 }
 
+/**
+ * Status tugas setelah outcome dicatat. Satu sumber aturan untuk server dan
+ * klien: klien memakainya untuk pembaruan optimistis saat hasil masuk antrean
+ * offline, server memakainya untuk transisi kanonis.
+ */
+export function taskStatusForOutcome(code: OutcomeCode): string {
+  if (code === "DANGER_SIGN") return "ESCALATED";
+  if (code === "HOUSE_EMPTY" || code === "CHILD_SICK" || code === "REFUSED")
+    return "RESCHEDULED";
+  return "COMPLETED";
+}
+
 /** Outcome yang wajib disertai catatan agar bidan bisa menindaklanjuti. */
 export const NOTES_REQUIRED_OUTCOMES: OutcomeCode[] = [
   "DANGER_SIGN",

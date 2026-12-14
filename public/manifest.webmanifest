@@ -1,0 +1,25 @@
+{
+  "name": "SigapBalita — Posyandu Melati",
+  "short_name": "SigapBalita",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf7f0",
+  "theme_color": "#134435",
+  "description": "Co-pilot kunjungan rumah balita untuk bidan dan kader Posyandu.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

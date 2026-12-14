@@ -12,6 +12,12 @@ export interface QueuedMutation {
   label: string;
   payload: Record<string, any>;
   queuedAt: string;
+  /**
+   * Pemilik mutasi. Item lama tanpa `user_id` tetap dianggap milik pemakai
+   * perangkat ini; item baru difilter agar antrean kader A tidak terkirim
+   * sebagai kader B setelah ganti akun di perangkat yang sama.
+   */
+  user_id?: string;
 }
 
 export interface QueueStorage {
@@ -59,6 +65,23 @@ export function saveQueue(
   } catch {
     // Penyimpanan penuh/dibatasi browser: antrian sesi ini tetap jalan di memori pemanggil.
   }
+}
+
+/** Antrean milik satu kader (item lama tanpa pemilik tetap disertakan). */
+export function loadQueueFor(
+  userId: string,
+  storage: QueueStorage | null = defaultStorage(),
+): QueuedMutation[] {
+  return loadQueue(storage).filter(
+    (item) => !item.user_id || item.user_id === userId,
+  );
+}
+
+export function countQueueFor(
+  userId: string,
+  storage: QueueStorage | null = defaultStorage(),
+): number {
+  return loadQueueFor(userId, storage).length;
 }
 
 /** Tambah item; key yang sama tidak diduplikat (outcome yang sama tidak masuk dua kali). */

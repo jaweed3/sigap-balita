@@ -1,6 +1,19 @@
-import { createSignal, ErrorBoundary, onMount, Show } from "solid-js";
+import {
+  createSignal,
+  ErrorBoundary,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
 import { api, unwrap } from "./api";
 import type { PublicUser } from "../shared/types";
+import {
+  clearCachedUser,
+  isCachedSessionUsable,
+  readCachedUser,
+  saveCachedUser,
+} from "./lib/offline/session";
+import { clearAllSnapshots } from "./lib/offline/snapshot";
 import BidanView from "./views/BidanView";
 import KaderView from "./views/KaderView";
 import LandingView from "./views/LandingView";
@@ -36,6 +49,14 @@ export default function App() {
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
 
+  /** Satu pintu masuk sesi: simpan identitas & buang snapshot pemakai lain. */
+  function adoptUser(next: PublicUser) {
+    const cached = readCachedUser();
+    if (cached && cached.user.id !== next.id) clearAllSnapshots();
+    saveCachedUser(next);
+    setUser(next);
+  }
+
   async function login(u = username(), p = password()) {
     setBusy(true);
     setError("");
@@ -43,7 +64,7 @@ export default function App() {
       const data = await unwrap(
         api.api.auth.login.post({ username: u, password: p }) as any,
       );
-      setUser(data.user as PublicUser);
+      adoptUser(data.user as PublicUser);
     } catch (e: any) {
       setError(e?.message ?? "Username atau kata sandi salah.");
     } finally {
@@ -63,33 +84,78 @@ export default function App() {
     } catch {
       // Invariant: sesi server bisa sudah tidak valid — logout lokal tetap sah dan tidak dibatalkan kegagalan jaringan.
     }
+    // Data anak di perangkat tidak boleh terbaca sesudah keluar. Antrean
+    // mutasi sengaja tidak dihapus: hasil kunjungan yang belum terkirim
+    // masih milik kader yang sama saat ia masuk lagi di perangkat ini.
+    clearCachedUser();
+    clearAllSnapshots();
     setUser(null);
     setShowLogin(false);
   }
 
+  async function revalidateSession() {
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      if (res.status === 401) {
+        clearCachedUser();
+        clearAllSnapshots();
+        setUser(null);
+        return;
+      }
+      if (res.ok) {
+        const data = (await res.json()) as { user: PublicUser };
+        adoptUser(data.user);
+      }
+    } catch {
+      // Masih luring — cache tetap dipakai sampai jaringan kembali.
+    }
+  }
+
   onMount(async () => {
+    window.addEventListener("online", revalidateSession);
     // 401 = belum login (jalur landing yang normal). Kegagalan jaringan /
     // 5xx saat memeriksa sesi BUKAN keadaan belum-login — tampilkan
     // ErrorPage penuh dengan retry, jangan diam-diam ke landing lalu
-    // gagal lagi di form login.
+    // gagal lagi di form login. Pengecualian: kader yang pernah login di
+    // perangkat ini boleh masuk mode luring dengan snapshot terakhir.
+    const cached = readCachedUser();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
     try {
-      const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      const res = await fetch("/api/auth/me", {
+        credentials: "same-origin",
+        signal: controller.signal,
+      });
       if (res.ok) {
         const data = (await res.json()) as { user: PublicUser };
-        setUser(data.user);
-      } else if (res.status !== 401) {
+        adoptUser(data.user);
+      } else if (res.status === 401) {
+        clearCachedUser();
+        clearAllSnapshots();
+      } else {
         setBootError(
           `Server membalas ${res.status} saat memeriksa sesi. Coba muat ulang sebentar lagi.`,
         );
       }
     } catch (e) {
-      setBootError(
-        e instanceof Error ? e.message : "Tidak dapat terhubung ke server.",
-      );
+      if (
+        cached &&
+        isCachedSessionUsable(cached) &&
+        cached.user.role === "KADER"
+      ) {
+        setUser(cached.user);
+      } else {
+        setBootError(
+          e instanceof Error ? e.message : "Tidak dapat terhubung ke server.",
+        );
+      }
     } finally {
+      clearTimeout(timeout);
       setChecking(false);
     }
   });
+
+  onCleanup(() => window.removeEventListener("online", revalidateSession));
 
   return (
     <div>
@@ -230,7 +296,7 @@ export default function App() {
                           disabled={busy()}
                           onClick={() => quickLogin("kader2")}
                         >
-                          Kader Budi
+                          Kader Rina
                         </button>
                       </div>
 

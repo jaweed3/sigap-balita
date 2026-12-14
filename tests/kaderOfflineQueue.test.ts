@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { NetworkError, unwrap } from "../src/client/api";
 import {
+  countQueueFor,
   enqueueQueued,
   isNetworkError,
   loadQueue,
+  loadQueueFor,
   removeQueued,
   type QueueStorage,
 } from "../src/client/lib/kaderOfflineQueue";
@@ -68,6 +70,21 @@ describe("antrian offline kader", () => {
     const s = new FakeStorage();
     s.setItem("sigap_kader_queue_v1", "{bukan json");
     expect(loadQueue(s)).toEqual([]);
+  });
+
+  test("antrean difilter per pemilik agar tidak terkirim sebagai kader lain", () => {
+    const s = new FakeStorage();
+    enqueueQueued({ ...outcomeItem("mut-sari"), user_id: "kader-sari" }, s);
+    enqueueQueued({ ...outcomeItem("mut-rina"), user_id: "kader-rina" }, s);
+    // Item lama (sebelum ada user_id) tetap dianggap milik perangkat ini.
+    enqueueQueued(outcomeItem("mut-lama"), s);
+
+    expect(loadQueueFor("kader-sari", s).map((i) => i.key)).toEqual([
+      "mut-sari",
+      "mut-lama",
+    ]);
+    expect(countQueueFor("kader-rina", s)).toBe(2);
+    expect(countQueueFor("kader-lain", s)).toBe(1);
   });
 
   test("isNetworkError membedakan gagal jaringan dari penolakan server", () => {

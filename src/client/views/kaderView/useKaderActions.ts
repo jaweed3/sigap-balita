@@ -2,7 +2,9 @@ import { onCleanup, onMount, type Accessor, type Setter } from "solid-js";
 import { kaderApi } from "../../api";
 import type { Feedback } from "../../components/FeedbackPopup";
 import { childDisplayName } from "../../lib/format";
+import type { TaskPatch } from "../../lib/offline/snapshot";
 import type { AbsenceReasonCode, OutcomeCode } from "../../../shared/types";
+import { taskStatusForOutcome } from "../../../shared/kaderSummary";
 import { isActionableStatus } from "../kader/outcomes";
 import type { KaderPage } from "./pageTitles";
 
@@ -26,6 +28,8 @@ export interface KaderActionsDeps {
   mutationId: Accessor<string>;
   setMutationId: Setter<string>;
   queueCount: Accessor<number>;
+  offline: Accessor<boolean>;
+  applyLocalTaskPatch: (taskId: string, patch: TaskPatch) => void;
   wilayah: Accessor<any>;
   historyLoaded: Accessor<boolean>;
   setPage: Setter<KaderPage>;
@@ -65,6 +69,8 @@ export function useKaderActions(deps: KaderActionsDeps) {
     mutationId,
     setMutationId,
     queueCount,
+    offline,
+    applyLocalTaskPatch,
     wilayah,
     historyLoaded,
     setPage,
@@ -97,19 +103,24 @@ export function useKaderActions(deps: KaderActionsDeps) {
     pickInitial(list);
     const sel = selectedId();
     if (sel) loadBrief(sel);
+    // Reload yang berhasil juga menjadi momen terbaik mengirim antrean lama —
+    // termasuk saat kader menekan "Coba sambungkan" dari banner luring.
+    if (!offline() && queueCount() > 0) void flushQueue();
   }
 
   onMount(() => {
     // Antrean offline dari sesi sebelumnya ikut ter-flush setelah data awal
-    // dimuat — reload sesudah jaringan hidup tidak lagi menyisakan antrean.
-    void init().then(() => {
-      if (queueCount() > 0) void flushQueue();
-    });
+    // dimuat lewat init() — reload sesudah jaringan hidup tidak menyisakan antrean.
+    void init();
     const onOnline = () => {
       flushQueue();
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible" && queueCount() > 0)
+      if (
+        document.visibilityState === "visible" &&
+        !offline() &&
+        queueCount() > 0
+      )
         flushQueue();
     };
     window.addEventListener("online", onOnline);
@@ -160,6 +171,11 @@ export function useKaderActions(deps: KaderActionsDeps) {
       "Mulai kunjungan tersimpan offline — akan dimulai di server saat online.",
     );
     if (result !== "error") {
+      if (result === "queued")
+        applyLocalTaskPatch(t.id, {
+          status: "IN_PROGRESS",
+          started_at: new Date().toISOString(),
+        });
       setShowOutcomeForm(true);
       if (result === "ok") refreshKeepingSelection();
     }
@@ -196,6 +212,12 @@ export function useKaderActions(deps: KaderActionsDeps) {
       },
     );
     if (result === "error") return;
+    if (result === "queued")
+      applyLocalTaskPatch(t.id, {
+        status: taskStatusForOutcome(outcome()),
+        completed_at: new Date().toISOString(),
+        outcome_code: outcome(),
+      });
     setShowOutcomeForm(false);
     setMobilePane("list");
     resetDraft();
@@ -233,6 +255,15 @@ export function useKaderActions(deps: KaderActionsDeps) {
   async function sendParentMessage(kind: "reminder" | "followup") {
     const t = selected();
     if (!t) return;
+    if (offline()) {
+      setFeedback({
+        kind: "error",
+        message:
+          "Kirim WhatsApp butuh koneksi internet. Hasil kunjungan tetap bisa disimpan luring.",
+        key: Date.now(),
+      });
+      return;
+    }
     const sentInfo: {
       value: { delivered?: boolean; queued?: boolean } | null;
     } = { value: null };
@@ -260,8 +291,17 @@ export function useKaderActions(deps: KaderActionsDeps) {
   }
 
   async function syncNow() {
+    const before = queueCount();
     const r = await flushQueue();
     if (r.sent > 0 && selectedId()) loadBrief(selectedId()!);
+    if (before > 0 && r.sent === 0 && r.dropped === 0 && r.remaining > 0) {
+      setFeedback({
+        kind: "error",
+        message:
+          "Belum bisa terhubung ke server. Data tetap tersimpan di perangkat — coba lagi saat sinyal kembali.",
+        key: Date.now(),
+      });
+    }
   }
 
   return {
