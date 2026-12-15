@@ -265,3 +265,10 @@ Tambah entri baru di bawah garis ini. Format:
 - File berubah: `scripts/autodeploy.sh` (baru, +x), `ops/systemd/sigap-autodeploy.service` (baru), `ops/systemd/sigap-autodeploy.timer` (baru), `.gitignore`, `docs/ops-runbook.md` (seksi Auto-deploy), `README.md` (satu kalimat deployment), entri ini.
 - Verifikasi: `bash -n` OK; CI untuk commit autodeploy berjalan (run 49420833106); di PC timer `enabled` + `active` dan terdaftar di `list-timers`; uji live = commit ini (HEAD PC harus berubah sendiri lewat timer + baris `DEPLOY OK` di log autodeploy, diverifikasi finisher sesudah push).
 - Sisa / handoff: sama seperti entri finisher sebelumnya (pairing WA, notifikasi Kuma, cek sleep Windows, CSP enforce, Fase 5–6 gated pemilik).
+
+### 2026-12-15 — [Agent 2 — Finisher] Cache Bun di CI ter-push (scope workflow ter-refresh pemilik) + auto-deploy men-deploy-nya
+- Status: selesai
+- Hasil: Pemilik proyek me-refresh `gh auth` (scope `workflow` kini ada). Perubahan `check.yml` yang tertunda pada entri optimasi CD di atas — langkah `actions/cache` untuk `~/.bun/install/cache` (key dari `bun.lock`) — **ter-push sebagai `bb64d3b`** dan CI run 49430762109 hijau (kedua job, exit 0; hanya peringatan deprecation versi actions). Auto-deploy PC kemudian men-deploy commit itu sendiri (`DEPLOY OK bb64d3b` di log PC, HEAD PC berubah tanpa campur tangan manual) — siklus penuh push→CI(cache)→timer 1 mnt→deploy terbukti end-to-end. Jendela 502 sesaat saat ganti container teramati sekali (curl balapan dengan swap) dan pulih dalam hitungan detik — perilaku yang sama seperti deploy manual sebelumnya.
+- File berubah: `.github/workflows/check.yml` (cache step), entri ini.
+- Verifikasi: `gh auth status` memuat scope `workflow`; push sukses; CI run 49430762109 success; HEAD PC == `bb64d3b` via timer; publik `/health` OK + halaman 200 sesudahnya.
+- Sisa / handoff: tidak berubah dari entri finisher (pairing WA, notifikasi Kuma, cek sleep Windows, CSP enforce, Fase 5–6 gated pemilik). Item tertunda check.yml pada entri optimasi CD di atas dengan ini **ditutup**.
