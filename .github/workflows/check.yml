@@ -15,6 +15,13 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: Cache Bun package cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       # Gerbang satu-satunya (aturan-kode.md §3): lint + format:check +
