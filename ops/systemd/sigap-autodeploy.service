@@ -8,3 +8,8 @@ Type=oneshot
 ExecStart=%h/sigapbalita/scripts/autodeploy.sh
 TimeoutStartSec=900
 TimeoutStopSec=30s
+# `podman run -d` meninggalkan conmon + pasta di cgroup unit ini. Dengan
+# KillMode bawaan (control-group), systemd membunuh keduanya saat unit
+# selesai -> container kehilangan supervisor/jaringan (insiden 18 Des 2026:
+# deploy sukses tapi situs 502). Hanya proses utama skrip yang boleh dihentikan.
+KillMode=process
