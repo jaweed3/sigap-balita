@@ -60,7 +60,7 @@ export default function AntigenBoard(props: AntigenBoardProps) {
               child={c}
               visibleImms={props.visibleImms(c)}
               selectedKey={props.selectedKey}
-              onSelectImm={(imm) => props.onSelectImm(c, imm)}
+              onSelectImm={props.onSelectImm}
               selectedImm={props.selectedImm}
               editorDate={props.editorDate}
               onEditorDateChange={props.onEditorDateChange}
