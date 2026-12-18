@@ -105,12 +105,15 @@ if ! cmp -s ops/systemd/sigap-autodeploy.service "$_unit_dir/sigap-autodeploy.se
   fi
 fi
 
-if ./scripts/deploy.sh up >>"$LOG" 2>&1; then
+# 9>&- : jangan wariskan fd lock ke podman/conmon/pasta yang berumur panjang.
+# Tanpa ini lock tetap dipegang container sesudah unit selesai (KillMode=process)
+# dan semua siklus auto-deploy berikutnya terlewati "instance lain berjalan".
+if ./scripts/deploy.sh up 9>&- >>"$LOG" 2>&1; then
   log "DEPLOY OK ${remote_sha:0:12}"
   echo "$remote_sha" >"$STATE"
 else
   log "ERROR: deploy.sh up gagal untuk ${remote_sha:0:12} — rollback otomatis"
-  if ./scripts/deploy.sh rollback >>"$LOG" 2>&1; then
+  if ./scripts/deploy.sh rollback 9>&- >>"$LOG" 2>&1; then
     log "ROLLBACK OK (image :rollback jalan lagi pada commit sebelumnya)"
   else
     log "ERROR FATAL: rollback juga gagal — intervensi manual diperlukan"
