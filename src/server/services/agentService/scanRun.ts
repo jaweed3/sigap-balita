@@ -4,12 +4,14 @@ import type { AgentRunInput, AgentRunResult } from "../../ports/agent";
 import type { ScanFlag } from "../../../shared/types";
 import { listChildren } from "../../repositories/children";
 import {
+  ACTIVE_TASK_STATUSES,
   insertAgentRun,
   insertCycle,
   insertReferral,
   insertTask,
   insertToolCall,
   latestCycle,
+  listActiveTasksFromOlderCycles,
   listTasksForCycle,
   setAgentRunCycle,
   setCycleAgentRun,
@@ -69,6 +71,8 @@ export function persistScanRun(
     const children = listChildren(input.posyanduId);
     const assignments = listKaderAssignments(input.posyanduId);
 
+    // Satu sumber daftar status aktif dengan tampilan bidan/kader.
+    const DOWNSTREAM_ACTIVE = new Set<string>(ACTIVE_TASK_STATUSES);
     // Carry-over keputusan bidan dari siklus terakhir (UJI-01): pindai ulang
     // tidak boleh menghapus persetujuan/tundaan yang sudah dibuat manual,
     // dan tidak boleh menduplikasi tugas yang sudah berjalan di kader.
@@ -81,18 +85,25 @@ export function persistScanRun(
         }
       }
     }
+    // Tugas aktif bisa tinggal di siklus yang lebih lama daripada siklus
+    // terakhir (siklus di antaranya tidak punya tugas untuk anak itu karena
+    // dilewati carry-over). Tanpa ini, pindai ulang berikutnya akan membuat
+    // tugas baru untuk anak yang sama = duplikasi.
+    for (const t of listActiveTasksFromOlderCycles(
+      input.posyanduId,
+      previousCycle?.id ?? null,
+    )) {
+      const existing = previousTaskByChild.get(t.child_id);
+      if (!existing || !DOWNSTREAM_ACTIVE.has(existing.status)) {
+        previousTaskByChild.set(t.child_id, t);
+      }
+    }
     const carried = {
       approved: 0,
       postponed: 0,
       skippedActive: 0,
       fromCycleId: previousCycle?.id ?? null,
     };
-    const DOWNSTREAM_ACTIVE = new Set([
-      "ASSIGNED",
-      "IN_PROGRESS",
-      "ESCALATED",
-      "RESCHEDULED",
-    ]);
 
     const cycleId = uuid();
     const agentRunId = uuid();

@@ -8,17 +8,31 @@ import {
   getSummary,
   getWaMessages,
 } from "../../services/summaryService";
+import {
+  withLiveEvaluation,
+  withLiveTasks,
+} from "../../services/evaluation/bidanWorkspace";
 
 export const summaryRoutes = new Elysia()
   .get("/summary", ({ headers, request }) => {
     const user = requireUser(headers, "BIDAN");
     if (user instanceof Response) return user;
-    return cachedJson(request, userScope(user), getSummary(user));
+    // Sertakan tugas aktif siklus lama yang tidak diduplikasi pindaian ulang.
+    return cachedJson(
+      request,
+      userScope(user),
+      withLiveTasks(getSummary(user), user.posyandu_id),
+    );
   })
   .get("/evaluation", ({ headers, request }) => {
     const user = requireUser(headers, "BIDAN");
     if (user instanceof Response) return user;
-    return cachedJson(request, userScope(user), getEvaluation(user));
+    // Outcome siklus lama tetap dievaluasi sampai siklusnya ditutup.
+    return cachedJson(
+      request,
+      userScope(user),
+      withLiveEvaluation(getEvaluation(user), user.posyandu_id),
+    );
   })
   // Pecahan /summary (Fase 2D): jejak agen, audit, dan log WA dimuat
   // halaman masing-masing, bukan setiap kali dashboard dimuat ulang.

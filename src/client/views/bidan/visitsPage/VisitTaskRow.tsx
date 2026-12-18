@@ -41,6 +41,10 @@ export default function VisitTaskRow(props: {
             </div>
             <div class="row-sub">
               {motherLabel(t())} · {ageLabel(t().date_of_birth)} · {t().rt_rw}
+              <Show when={t().from_previous_cycle}>
+                {" "}
+                · siklus {t().cycle_period_label ?? "sebelumnya"}
+              </Show>
             </div>
             <Show when={t().context_line}>
               <div

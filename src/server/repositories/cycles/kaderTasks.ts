@@ -50,6 +50,46 @@ export function listTasksForCycle(cycleId: string): any[] {
     .all(cycleId) as any[];
 }
 
+/**
+ * Status tugas yang masih "hidup" di tangan kader. Carry-over pindaian
+ * (scanRun) tidak pernah menduplikasi status ini ke siklus baru, jadi
+ * menariknya dari siklus lama tidak menghasilkan baris ganda.
+ */
+export const ACTIVE_TASK_STATUSES = [
+  "ASSIGNED",
+  "IN_PROGRESS",
+  "ESCALATED",
+  "RESCHEDULED",
+] as const;
+
+/**
+ * Tugas aktif dari siklus selain siklus terakhir. Kader sudah melihatnya
+ * lewat scope "latest" di listKaderTasks; bidan kehilangan pandangan
+ * begitu pindai ulang membuat siklus baru. Baris membawa label periode
+ * siklus asalnya agar UI bisa menjelaskan kenapa tugas ini muncul.
+ */
+export function listActiveTasksFromOlderCycles(
+  posyanduId: string,
+  latestCycleId: string | null,
+): any[] {
+  return db
+    .query(
+      `
+    SELECT t.*, c.child_alias, c.child_name, c.sex, c.rt_rw, c.mother_name, c.date_of_birth,
+           u.display_name AS kader_label,
+           sc.period_label AS cycle_period_label, sc.status AS cycle_status
+    FROM visit_tasks t
+    JOIN children c ON c.id = t.child_id
+    JOIN users u ON u.id = t.assigned_kader_id
+    JOIN scan_cycles sc ON sc.id = t.cycle_id
+    WHERE t.posyandu_id = ?
+      AND t.cycle_id <> ?
+      AND t.status IN (${ACTIVE_TASK_STATUSES.map(() => "?").join(", ")})
+    ORDER BY sc.created_at DESC, t.priority_score DESC`,
+    )
+    .all(posyanduId, latestCycleId ?? "", ...ACTIVE_TASK_STATUSES) as any[];
+}
+
 export interface KaderTaskListOptions {
   /** scope "latest" (default): siklus terakhir + tugas berjalan dari siklus lama. "history": semua siklus (untuk halaman Riwayat). "cycle": cycleId eksplisit. */
   scope?: "latest" | "history" | "cycle";

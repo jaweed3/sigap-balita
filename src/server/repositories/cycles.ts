@@ -6,11 +6,14 @@ export {
 } from "./cycles/agentRuns";
 export {
   evaluationCounts,
+  evaluationCountsAcrossLiveTasks,
   listCycleExportRows,
   listRealizationChecks,
+  listTaskOutcomesAcrossLiveTasks,
 } from "./cycles/evaluation";
 export type { CycleExportDbRow } from "./cycles/evaluation";
 export {
+  ACTIVE_TASK_STATUSES,
   closeCompletedTasks,
   findLatestTaskByChild,
   findLatestTaskByMotherPhone,
@@ -18,6 +21,7 @@ export {
   getTask,
   getTaskForDispatch,
   insertTask,
+  listActiveTasksFromOlderCycles,
   listApprovedTasks,
   listKaderTasks,
   listTasksForCycle,

@@ -78,6 +78,7 @@ export default function ParentFollowUpPanel(props: ParentFollowUpPanelProps) {
                     <strong>{childDisplayName(o)}</strong>
                     <div class="small muted">
                       {motherLabel(o)} · {o.rt_rw} · kader {o.kader_label}
+                      {o.period_label ? ` · siklus ${o.period_label}` : ""}
                       {o.absence_reason
                         ? ` · alasan: ${ABSENCE_REASON_LABELS[o.absence_reason as keyof typeof ABSENCE_REASON_LABELS] ?? o.absence_reason}`
                         : ""}

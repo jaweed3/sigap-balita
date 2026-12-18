@@ -55,6 +55,129 @@ export function evaluationCounts(cycleId: string): {
 }
 
 /**
+ * Cakupan tugas untuk evaluasi bidan lintas siklus: seluruh tugas siklus
+ * terakhir PLUS tugas yang masih hidup dari siklus sebelumnya. Pindai
+ * ulang tidak menduplikasi tugas aktif (carry-over), jadi tanpa cakupan
+ * ini outcome-nya menghilang dari halaman Evaluasi.
+ *
+ * Tugas siklus lama yang sudah CLOSED (arsip setelah siklus ditutup) atau
+ * sudah digantikan carry-over (PENDING/APPROVED/DRAFT) sengaja tidak ikut
+ * agar tidak dihitung dua kali.
+ *
+ * Placeholder: `latestCycleId` dua kali, setelah `posyanduId`.
+ */
+const LIVE_EVALUATION_SCOPE = `(
+  t.cycle_id = ?
+  OR (
+    t.cycle_id <> ?
+    AND sc.status <> 'CLOSED'
+    AND t.status IN ('ASSIGNED','IN_PROGRESS','COMPLETED','ESCALATED','RESCHEDULED')
+  )
+)`;
+
+/**
+ * Ringkasan evaluasi untuk siklus terakhir + tugas hidup siklus lama.
+ * Bentuk keluaran sama dengan evaluationCounts agar bisa langsung
+ * menggantikan field-nya di halaman Evaluasi.
+ */
+export function evaluationCountsAcrossLiveTasks(
+  posyanduId: string,
+  latestCycleId: string,
+): {
+  counts: any[];
+  outcomes: any[];
+  absence_reasons: any[];
+  aged_tasks: any[];
+} {
+  const scopeParams = [posyanduId, latestCycleId, latestCycleId];
+  const counts = db
+    .query(
+      `SELECT t.status, COUNT(*) AS n
+       FROM visit_tasks t
+       JOIN scan_cycles sc ON sc.id = t.cycle_id
+       WHERE t.posyandu_id = ? AND ${LIVE_EVALUATION_SCOPE}
+       GROUP BY t.status`,
+    )
+    .all(...(scopeParams as any[]));
+  const outcomes = db
+    .query(
+      `SELECT o.outcome_code, COUNT(*) AS n
+       FROM visit_outcomes o
+       JOIN visit_tasks t ON t.id = o.task_id
+       JOIN scan_cycles sc ON sc.id = t.cycle_id
+       WHERE t.posyandu_id = ? AND ${LIVE_EVALUATION_SCOPE}
+       GROUP BY o.outcome_code`,
+    )
+    .all(...(scopeParams as any[]));
+  const absence_reasons = db
+    .query(
+      `SELECT o.absence_reason, COUNT(*) AS n
+       FROM visit_outcomes o
+       JOIN visit_tasks t ON t.id = o.task_id
+       JOIN scan_cycles sc ON sc.id = t.cycle_id
+       WHERE t.posyandu_id = ? AND o.absence_reason IS NOT NULL
+         AND ${LIVE_EVALUATION_SCOPE}
+       GROUP BY o.absence_reason ORDER BY n DESC`,
+    )
+    .all(...(scopeParams as any[]));
+  // Tugas aktif yang lewat janji (outcome terakhir) atau terbuka >= 7 hari
+  // sejak dikirim — daftar tindak lanjut bidan minggu ini, termasuk tugas
+  // yang masih berjalan dari siklus lama.
+  const aged_tasks = db
+    .query(
+      `
+    SELECT t.id AS task_id, t.status, t.priority_score, t.assigned_at,
+           c.child_name, c.child_alias, c.mother_name, c.rt_rw,
+           u.display_name AS kader_label, sc.period_label AS cycle_period_label,
+           o.promised_date, o.outcome_code AS last_outcome_code, o.reported_at AS last_outcome_at
+    FROM visit_tasks t
+    JOIN scan_cycles sc ON sc.id = t.cycle_id
+    JOIN children c ON c.id = t.child_id
+    JOIN users u ON u.id = t.assigned_kader_id
+    LEFT JOIN visit_outcomes o ON o.id = (
+      SELECT id FROM visit_outcomes WHERE task_id = t.id ORDER BY reported_at DESC, created_at DESC LIMIT 1)
+    WHERE t.posyandu_id = ?
+      AND ${LIVE_EVALUATION_SCOPE}
+      AND t.status IN ('ASSIGNED','IN_PROGRESS','RESCHEDULED')
+      AND (
+        (o.promised_date IS NOT NULL AND o.promised_date < date('now'))
+        OR date(COALESCE(t.assigned_at, t.created_at)) <= date('now','-7 days')
+      )
+    ORDER BY COALESCE(o.promised_date, t.assigned_at, t.created_at) ASC
+    LIMIT 20`,
+    )
+    .all(...(scopeParams as any[])) as any[];
+  return { counts, outcomes, absence_reasons, aged_tasks };
+}
+
+/**
+ * Outcome per tugas dalam cakupan evaluasi bidan (siklus terakhir +
+ * tugas hidup siklus lama), dengan label periode siklus asal.
+ */
+export function listTaskOutcomesAcrossLiveTasks(
+  posyanduId: string,
+  latestCycleId: string,
+): any[] {
+  return db
+    .query(
+      `
+    SELECT t.id AS task_id, t.status, t.priority_score, t.reason_flags,
+           c.child_name, c.child_alias, c.sex, c.mother_name, c.rt_rw, c.date_of_birth,
+           sc.period_label,
+           o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.reported_at,
+           u.display_name AS kader_label
+    FROM visit_outcomes o
+    JOIN visit_tasks t ON t.id = o.task_id
+    JOIN scan_cycles sc ON sc.id = t.cycle_id
+    JOIN children c ON c.id = t.child_id
+    JOIN users u ON u.id = t.assigned_kader_id
+    WHERE t.posyandu_id = ? AND ${LIVE_EVALUATION_SCOPE}
+    ORDER BY o.reported_at DESC`,
+    )
+    .all(posyanduId, latestCycleId, latestCycleId) as any[];
+}
+
+/**
  * Verifikasi realisasi outcome siklus sebelumnya terhadap impor siklus
  * berjalan: outcome “akan dibawa” terbukti bila ada penimbangan pada
  * periode berjalan; outcome “imunisasi dijadwalkan” terbukti bila ada

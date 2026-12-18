@@ -44,6 +44,9 @@ export default function AgedTasksPanel(props: { evalData: any }) {
                 <strong>{childDisplayName(t)}</strong>
                 <div class="small muted">
                   {motherLabel(t)} · {t.rt_rw} · kader {t.kader_label}
+                  {t.cycle_period_label
+                    ? ` · siklus ${t.cycle_period_label}`
+                    : ""}
                   {t.last_outcome_code
                     ? ` · terakhir: ${outcomeLabel(t.last_outcome_code)}`
                     : ""}
