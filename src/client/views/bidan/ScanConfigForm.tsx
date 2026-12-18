@@ -7,6 +7,8 @@ const WEIGHT_FIELDS: { key: keyof ScanWeights; label: string }[] = [
   { key: "absentStreak", label: "Absen beruntun (bonus)" },
   { key: "weightNotUp", label: "Berat tidak naik/turun" },
   { key: "immunizationMissed", label: "Imunisasi terlewat menurut sumber" },
+  { key: "immunizationDue", label: "Imunisasi jatuh tempo" },
+  { key: "heightNotMeasured", label: "Tinggi badan belum diukur" },
   { key: "ageUnder12", label: "Usia di bawah 12 bulan" },
 ];
 
@@ -46,6 +48,8 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
     absentStreak: String(props.initial.weights.absentStreak),
     weightNotUp: String(props.initial.weights.weightNotUp),
     immunizationMissed: String(props.initial.weights.immunizationMissed),
+    immunizationDue: String(props.initial.weights.immunizationDue),
+    heightNotMeasured: String(props.initial.weights.heightNotMeasured),
     ageUnder12: String(props.initial.weights.ageUnder12),
   });
   const [localError, setLocalError] = createSignal("");

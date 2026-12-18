@@ -218,6 +218,8 @@ export const FLAG_CODE_LABEL: Record<string, string> = {
   ABSENT_STREAK: "Absen beruntun",
   WEIGHT_NOT_UP: "Berat tidak naik / turun",
   IMMUNIZATION_MISSED: "Imunisasi terlewat",
+  IMMUNIZATION_DUE: "Imunisasi jatuh tempo",
+  HEIGHT_NOT_MEASURED: "Tinggi badan belum diukur",
   SOURCE_MARKER_BGM: "Penanda BGM dari sumber",
   AGE_UNDER_12MO: "Usia di bawah 12 bulan",
 };

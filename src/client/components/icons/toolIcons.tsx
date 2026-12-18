@@ -140,7 +140,10 @@ export function FlagIcon(props: { code: string; size?: number }) {
     case "WEIGHT_NOT_UP":
       return <IconTrendDown size={props.size} />;
     case "IMMUNIZATION_MISSED":
+    case "IMMUNIZATION_DUE":
       return <IconVaccine size={props.size} />;
+    case "HEIGHT_NOT_MEASURED":
+      return <IconCalendarOff size={props.size} />;
     case "SOURCE_MARKER_BGM":
       return <IconAlertTriangle size={props.size} />;
     case "AGE_UNDER_12MO":

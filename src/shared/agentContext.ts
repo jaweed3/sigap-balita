@@ -14,11 +14,15 @@ export interface ReasonFlagLike {
   detail?: string;
 }
 
-function missedAntigens(flags: ReasonFlagLike[]): string | null {
-  const f = flags.find((x) => x.code === "IMMUNIZATION_MISSED");
+function antigenTail(flags: ReasonFlagLike[], code: string): string | null {
+  const f = flags.find((x) => x.code === code);
   if (!f?.detail) return null;
   const tail = f.detail.split(":").pop()?.trim();
   return tail && tail !== f.code ? tail : null;
+}
+
+function missedAntigens(flags: ReasonFlagLike[]): string | null {
+  return antigenTail(flags, "IMMUNIZATION_MISSED");
 }
 
 export function taskContextLine(
@@ -37,6 +41,12 @@ export function taskContextLine(
         : "terdapat imunisasi tertinggal",
     );
   }
+  if (flags.some((f) => f.code === "IMMUNIZATION_DUE")) {
+    const due = antigenTail(flags, "IMMUNIZATION_DUE");
+    parts.push(
+      due ? `imunisasi ${due} jatuh tempo` : "terdapat imunisasi jatuh tempo",
+    );
+  }
   const streak = flags.find((f) => f.code === "ABSENT_STREAK");
   if (streak) {
     const months = streak.detail?.match(/(\d+)\s*bulan/)?.[1];
@@ -47,6 +57,9 @@ export function taskContextLine(
     );
   } else if (flags.some((f) => f.code === "ABSENT_CURRENT")) {
     parts.push("belum tercatat ditimbang bulan ini");
+  }
+  if (flags.some((f) => f.code === "HEIGHT_NOT_MEASURED")) {
+    parts.push("tinggi badan belum diukur bulan ini");
   }
   if (flags.some((f) => f.code === "SOURCE_MARKER_BGM")) {
     parts.push("penanda BGM dari sumber perlu diverifikasi bidan");

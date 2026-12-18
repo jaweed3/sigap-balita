@@ -20,7 +20,9 @@ function firstName(name?: string | null): string {
 }
 
 function missedAntigens(flags?: ReasonFlagLike[]): string | null {
-  const f = (flags ?? []).find((x) => x.code === "IMMUNIZATION_MISSED");
+  const f = (flags ?? []).find(
+    (x) => x.code === "IMMUNIZATION_MISSED" || x.code === "IMMUNIZATION_DUE",
+  );
   if (!f?.detail) return null;
   const tail = f.detail.split(":").pop()?.trim();
   return tail && tail !== f.code ? tail : null;

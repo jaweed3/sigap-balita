@@ -191,6 +191,8 @@ export const FLAG_LABELS: Record<string, string> = {
   ABSENT_STREAK: "Absen beruntun",
   WEIGHT_NOT_UP: "BB tidak naik",
   IMMUNIZATION_MISSED: "Imunisasi terlewat",
+  IMMUNIZATION_DUE: "Imunisasi jatuh tempo",
+  HEIGHT_NOT_MEASURED: "Tinggi belum diukur",
   SOURCE_MARKER_BGM: "Penanda BGM · review bidan",
   AGE_UNDER_12MO: "Usia < 12 bln",
 };

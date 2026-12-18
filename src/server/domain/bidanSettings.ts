@@ -18,6 +18,8 @@ export interface ScanWeights {
   absentStreak: number;
   weightNotUp: number;
   immunizationMissed: number;
+  immunizationDue: number;
+  heightNotMeasured: number;
   ageUnder12: number;
 }
 
@@ -26,6 +28,8 @@ export const DEFAULT_SCAN_WEIGHTS: ScanWeights = {
   absentStreak: 30,
   weightNotUp: 25,
   immunizationMissed: 25,
+  immunizationDue: 15,
+  heightNotMeasured: 10,
   ageUnder12: 10,
 };
 

@@ -19,11 +19,13 @@ const meas = (
   period: string,
   weight: number,
   marker: string | null = null,
+  height: number | null = null,
 ): MeasurementInput => ({
   child_id,
   measured_date: `${period}-15`,
   period_label: period,
   weight_kg: weight,
+  height_cm: height,
   status_marker_from_source: marker,
 });
 
@@ -89,6 +91,8 @@ describe("scanMissingServices", () => {
         absentStreak: 5,
         weightNotUp: 25,
         immunizationMissed: 25,
+        immunizationDue: 15,
+        heightNotMeasured: 10,
         ageUnder12: 10,
       },
     }).find((f) => f.child_alias === "A");
@@ -125,6 +129,159 @@ describe("scanMissingServices", () => {
       period: "2026-11",
     });
     expect(flags.some((f) => f.codes.includes("WEIGHT_NOT_UP"))).toBe(false);
+  });
+
+  test("imunisasi jatuh tempo ditandai terpisah dari yang terlewat", () => {
+    const children = [
+      child("A", "2025-01-08"),
+      child("B", "2025-01-08"),
+      child("C", "2025-01-08"),
+    ];
+    const immunizations: ImmunizationInput[] = [
+      // Jatuh tempo menurut tanggal (sebelum akhir periode).
+      {
+        child_id: "A",
+        antigen: "MR1",
+        dose_status: "DUE",
+        due_date: "2026-10-10",
+      },
+      // Belum jatuh tempo menurut tanggal dan status bukan DUE.
+      {
+        child_id: "A",
+        antigen: "DPT1",
+        dose_status: "SCHEDULED",
+        due_date: "2026-12-10",
+      },
+      // Sudah diberikan: tidak boleh ditandai.
+      {
+        child_id: "A",
+        antigen: "BCG",
+        dose_status: "GIVEN",
+        due_date: "2026-09-10",
+      },
+      // MISSED tetap hanya IMMUNIZATION_MISSED, tidak dihitung ganda.
+      {
+        child_id: "B",
+        antigen: "Polio1",
+        dose_status: "MISSED",
+        due_date: "2026-09-01",
+      },
+      // Tanggal di akhir bulan periode tetap dihitung jatuh tempo.
+      {
+        child_id: "C",
+        antigen: "HepB",
+        dose_status: "SCHEDULED",
+        due_date: "2026-11-30",
+      },
+    ];
+    const flags = scanMissingServices({
+      children,
+      measurements: [],
+      immunizations,
+      period: "2026-11",
+    });
+    const byAlias = new Map(flags.map((f) => [f.child_alias, f]));
+    const a = byAlias.get("A");
+    expect(a?.codes).toContain("IMMUNIZATION_DUE");
+    expect(a?.codes).not.toContain("IMMUNIZATION_MISSED");
+    expect(
+      a?.reasons.some((r) => r.includes("MR1") && r.includes("jatuh tempo")),
+    ).toBe(true);
+    expect(a?.reasons.some((r) => r.includes("DPT1"))).toBe(false);
+    expect(a?.reasons.some((r) => r.includes("BCG"))).toBe(false);
+    const b = byAlias.get("B");
+    expect(b?.codes).toContain("IMMUNIZATION_MISSED");
+    expect(b?.codes).not.toContain("IMMUNIZATION_DUE");
+    expect(byAlias.get("C")?.codes).toContain("IMMUNIZATION_DUE");
+  });
+
+  test("status DUE tanpa tanggal tetap dihitung jatuh tempo", () => {
+    const flags = scanMissingServices({
+      children: [child("A", "2025-01-08")],
+      measurements: [],
+      immunizations: [
+        {
+          child_id: "A",
+          antigen: "Campak",
+          dose_status: "DUE",
+          due_date: null,
+        },
+      ],
+      period: "2026-11",
+    });
+    expect(flags.find((f) => f.child_alias === "A")?.codes).toContain(
+      "IMMUNIZATION_DUE",
+    );
+  });
+
+  test("bobot immunizationDue dari pengaturan bidan mengubah skor", () => {
+    const input = {
+      children: [child("A", "2025-01-08")],
+      measurements: [] as MeasurementInput[],
+      immunizations: [
+        {
+          child_id: "A",
+          antigen: "MR1",
+          dose_status: "DUE",
+          due_date: "2026-10-10",
+        },
+      ] as ImmunizationInput[],
+      period: "2026-11",
+    };
+    const bawaan = scanMissingServices(input).find(
+      (f) => f.child_alias === "A",
+    );
+    const diatur = scanMissingServices({
+      ...input,
+      weights: {
+        absentCurrent: 20,
+        absentStreak: 30,
+        weightNotUp: 25,
+        immunizationMissed: 25,
+        immunizationDue: 40,
+        heightNotMeasured: 10,
+        ageUnder12: 10,
+      },
+    }).find((f) => f.child_alias === "A");
+    expect(bawaan?.priority_score).toBe(35); // 20 absen + 15 jatuh tempo
+    expect(diatur?.priority_score).toBe(60); // 20 absen + 40 jatuh tempo
+  });
+
+  test("tinggi belum diukur hanya ditandai bila sumber pernah mencatat tinggi", () => {
+    const flags = scanMissingServices({
+      children: [child("A", "2023-01-08"), child("B", "2023-01-08")],
+      measurements: [
+        // A: sumber mencatat tinggi bulan lalu, bulan ini ditimbang tanpa tinggi.
+        meas("A", "2026-10", 12.0, null, 88.5),
+        meas("A", "2026-11", 12.1),
+        // B: sumber tidak pernah membawa tinggi — jangan menagih terus-menerus.
+        meas("B", "2026-10", 11.0),
+        meas("B", "2026-11", 11.1),
+      ],
+      immunizations: [],
+      period: "2026-11",
+    });
+    const byAlias = new Map(flags.map((f) => [f.child_alias, f]));
+    expect(byAlias.get("A")?.codes).toContain("HEIGHT_NOT_MEASURED");
+    expect(
+      byAlias.get("A")?.reasons.some((r) => r.includes("Tinggi badan belum")),
+    ).toBe(true);
+    expect(byAlias.get("B")?.codes ?? []).not.toContain("HEIGHT_NOT_MEASURED");
+  });
+
+  test("tinggi yang tercatat di periode berjalan tidak ditandai", () => {
+    const flags = scanMissingServices({
+      children: [child("A", "2023-01-08")],
+      measurements: [
+        meas("A", "2026-10", 12.0, null, 88.5),
+        meas("A", "2026-11", 12.1, null, 89.2),
+      ],
+      immunizations: [],
+      period: "2026-11",
+    });
+    expect(flags.find((f) => f.child_alias === "A")?.codes ?? []).not.toContain(
+      "HEIGHT_NOT_MEASURED",
+    );
   });
 });
 

@@ -68,6 +68,8 @@ export interface ScanWeights {
   absentStreak: number;
   weightNotUp: number;
   immunizationMissed: number;
+  immunizationDue: number;
+  heightNotMeasured: number;
   ageUnder12: number;
 }
 

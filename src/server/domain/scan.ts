@@ -32,6 +32,8 @@ export function scanMissingServices(input: {
     absentStreak: number;
     weightNotUp: number;
     immunizationMissed: number;
+    immunizationDue: number;
+    heightNotMeasured: number;
     ageUnder12: number;
   };
   /**
@@ -52,6 +54,8 @@ export function scanMissingServices(input: {
     absentStreak: 30,
     weightNotUp: 25,
     immunizationMissed: 25,
+    immunizationDue: 15,
+    heightNotMeasured: 10,
     ageUnder12: 10,
   };
   const periods = [
@@ -67,15 +71,28 @@ export function scanMissingServices(input: {
   for (const arr of byChild.values())
     arr.sort((a, b) => a.measured_date.localeCompare(b.measured_date));
 
-  const missedImm = new Map<string, string[]>();
-  for (const im of input.immunizations) {
-    if (im.dose_status !== "MISSED") continue;
-    const arr = missedImm.get(im.child_id) ?? [];
-    arr.push(im.antigen);
-    missedImm.set(im.child_id, arr);
-  }
-
   const periodEndApprox = `${input.period}-28`;
+  const missedImm = new Map<string, string[]>();
+  const dueImm = new Map<string, string[]>();
+  for (const im of input.immunizations) {
+    if (im.dose_status === "GIVEN") continue;
+    if (im.dose_status === "MISSED") {
+      // MISSED tetap satu-satunya flag untuk dosis terlewat — jangan dihitung
+      // ganda sebagai jatuh tempo.
+      const arr = missedImm.get(im.child_id) ?? [];
+      arr.push(im.antigen);
+      missedImm.set(im.child_id, arr);
+      continue;
+    }
+    // due_date ISO: bulan jatuh tempo tidak melewati periode berjalan berarti
+    // jatuh tempo paling lambat akhir periode.
+    const dueByDate =
+      im.due_date !== null && im.due_date.slice(0, 7) <= input.period;
+    if (!dueByDate && im.dose_status !== "DUE") continue;
+    const arr = dueImm.get(im.child_id) ?? [];
+    if (!arr.includes(im.antigen)) arr.push(im.antigen);
+    dueImm.set(im.child_id, arr);
+  }
   const flags: Flag[] = [];
 
   for (const child of input.children) {
@@ -143,12 +160,38 @@ export function scanMissingServices(input: {
       review = true;
     }
 
+    // Tinggi badan: hanya dianggap layanan terlewat bila sumber memang
+    // mencatat tinggi untuk anak ini di bulan lain. Register yang tidak punya
+    // kolom tinggi tidak boleh membuat semua anak terflag selamanya.
+    const currentRow = rows
+      .filter((r) => r.period_label === input.period)
+      .at(-1);
+    const hadHeightBefore = rows.some(
+      (r) => r.period_label < input.period && r.height_cm != null,
+    );
+    if (currentRow && currentRow.height_cm == null && hadHeightBefore) {
+      score += w.heightNotMeasured;
+      codes.push("HEIGHT_NOT_MEASURED");
+      reasons.push(
+        `Tinggi badan belum tercatat pada penimbangan ${input.period} (sumber mencatat tinggi di bulan lain)`,
+      );
+    }
+
     const missed = missedImm.get(child.id) ?? [];
     if (missed.length > 0) {
       score += w.immunizationMissed;
       codes.push("IMMUNIZATION_MISSED");
       reasons.push(
         `Imunisasi terlewat menurut catatan sumber: ${missed.join(", ")}`,
+      );
+    }
+
+    const due = dueImm.get(child.id) ?? [];
+    if (due.length > 0) {
+      score += w.immunizationDue;
+      codes.push("IMMUNIZATION_DUE");
+      reasons.push(
+        `Imunisasi ${due.join(", ")} jatuh tempo menurut jadwal sumber`,
       );
     }
 

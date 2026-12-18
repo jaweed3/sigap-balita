@@ -31,6 +31,8 @@ export interface MeasurementInput {
   measured_date: string;
   period_label: string;
   weight_kg: number;
+  /** Tinggi/panjang badan (cm) bila sumber mencatatnya; null = tidak diukur. */
+  height_cm?: number | null;
   status_marker_from_source: string | null;
 }
 
