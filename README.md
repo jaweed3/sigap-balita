@@ -6,6 +6,13 @@ Aplikasi web untuk membantu bidan penanggung jawab Posyandu dan kader mengubah d
 
 Proyek ini dibangun untuk cabang **Software Development — Tech League GDGoC IPB 2026** (Agentic Era: Human-AI Collaboration in the Digital Economy).
 
+## Submission & demo
+
+- Demo publik: <https://sigap.wedjaw.my.id> (lokal: `http://localhost:3000`)
+- Proposal teknis: [`docs/proposal-teknis.md`](docs/proposal-teknis.md)
+- Catatan uji demo sebagai juri (lokal + tautan publik): [`docs/uji-demo-juri.md`](docs/uji-demo-juri.md)
+- Peta fitur & protokol pengujian: [`feature-map.md`](feature-map.md)
+
 ## Alur dalam satu siklus
 
 1. Bidan mengimpor ekspor data balita (CSV mengikuti format register Posyandu/e-PPGBM/ASIK).
@@ -179,4 +186,8 @@ Status bukti lapangan (umpan balik bidan/kader dari posyandu), hipotesis target 
 
 ## Lisensi
 
-AGPL v3 or newer — lihat [LICENSE](LICENSE).
+AGPL-3.0 — lihat [LICENSE](LICENSE), ditambah batasan penggunaan untuk
+Anthropic di [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) (Anthropic tidak diberi
+izin untuk crawling, pelatihan/fine-tuning model, atau penggunaan apa pun).
+Catatan jujur: batasan tambahan itu membuat proyek ini tidak lagi dianggap
+open source OSI, dan sesuai AGPL §7/§10 kekuatannya secara hukum terbatas.
