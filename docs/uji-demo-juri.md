@@ -63,16 +63,18 @@ posyandus:   [{ kind: "demo", n: 1 }]
 - [Bidan — kembali ke seed setelah reset](uji-pengguna/screenshots/demo/08-reset-kembali-seed.png)
 - [Tautan publik — dashboard Bidan](uji-pengguna/screenshots/demo/09-tautan-publik-bidan.png)
 
-## Rekaman golden path (draft)
+## Rekaman golden path
 
-[`demo-golden-path-draft.webm`](demo-golden-path-draft.webm) — rekaman otomatis
-alur penuh dengan agent-browser (84 detik, 930×918, tanpa narasi): landing →
-login demo Bidan → jejak agen → antrean → setujui & kirim → login demo Kader
-Sari → brief → mulai kunjungan → outcome → selesai.
+[`demo-golden-path.mp4`](demo-golden-path.mp4) — rekaman alur penuh dengan
+agent-browser (2 menit 44 detik, 930×918, H.264, caption bahasa Indonesia
+terbakar di video): landing → login demo Bidan → jejak agen → antrean →
+setujui & kirim → login demo Kader Sari → brief → mulai kunjungan → outcome →
+selesai.
 
-Ini bahan mentah untuk video submission 3 menit, belum final: perlu narasi,
-pemilihan momen, dan mungkin penyesuaian tempo. Klik pada rekaman dilakukan
-lewat DOM (bukan gerakan mouse), jadi kursor tidak selalu terlihat bergerak.
+Caption diturunkan dari timing rekaman yang sama, jadi sinkron dengan aksi.
+Belum ada voice-over; narasi suara bisa ditambahkan di atas rekaman ini. Klik
+pada rekaman dilakukan lewat DOM (bukan gerakan mouse), jadi kursor tidak
+selalu terlihat bergerak.
 
 ## Batasan yang belum diuji
 

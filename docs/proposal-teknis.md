@@ -228,6 +228,9 @@ operasional ter-scope `posyandu_id`; tugas unik per siklus+anak; outcome punya
 7. Kembali ke Bidan → **Evaluasi & WA** → ringkasan hasil, alasan absen, ekspor CSV, tutup siklus.
 8. Untuk juri berikutnya: **Evaluasi & WA → Siklus → Reset Demo** mengembalikan data seed.
 
+Rekaman layar alur ini: [`demo-golden-path.mp4`](demo-golden-path.mp4)
+(2 menit 44 detik, caption bahasa Indonesia).
+
 ### 7.1 Status uji demo (20 Desember 2026)
 
 | Uji                          | Hasil                                                              |
