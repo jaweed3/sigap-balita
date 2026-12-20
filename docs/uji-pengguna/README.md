@@ -7,11 +7,11 @@ dengan HP layar kecil dan sinyal naik-turun. Keduanya hanya memakai
 browser + menulis catatan dengan bahasa awam; tidak membaca source code
 dan tidak memperbaiki apa pun.
 
-| Dokumen | Isi |
-|---|---|
-| [`bidan.md`](bidan.md) | Catatan Bu Ratna (bidan): perjalanan impor→pindai→setujui→kirim→WA→profil→vaksin→rujukan→template→relogin; 14 temuan + yang sudah enak |
-| [`kader.md`](kader.md) | Catatan Ibu Sari (kader): putaran 1 (Hari Ini kosong di siklus pending) + putaran 2 (4 kunjungan nyata: ditemui, tanda bahaya, rumah kosong, jadwal ulang; uji sinyal hilang) |
-| [`perbaikan.md`](perbaikan.md) | **Daftar issue terprioritas (UJI-01…UJI-22)** dengan bukti, akar masalah di kode, usulan, dan acceptance |
+| Dokumen                        | Isi                                                                                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`bidan.md`](bidan.md)         | Catatan Bu Ratna (bidan): perjalanan impor→pindai→setujui→kirim→WA→profil→vaksin→rujukan→template→relogin; 14 temuan + yang sudah enak                                        |
+| [`kader.md`](kader.md)         | Catatan Ibu Sari (kader): putaran 1 (Hari Ini kosong di siklus pending) + putaran 2 (4 kunjungan nyata: ditemui, tanda bahaya, rumah kosong, jadwal ulang; uji sinyal hilang) |
+| [`perbaikan.md`](perbaikan.md) | **Daftar issue terprioritas (UJI-01…UJI-22)** dengan bukti, akar masalah di kode, usulan, dan acceptance                                                                      |
 
 ## Verdict singkat
 
@@ -35,11 +35,11 @@ dan tidak memperbaiki apa pun.
 
 Instance terisolasi, server lama di :3000/:5173 **tidak disentuh**:
 
-| Instance | Port | `DATABASE_PATH` | Peran |
-|---|---|---|---|
-| bidan | 3101 | `/tmp/opencode/sigap-uji/bidan/app.db` | Subagent bidan (viewport 1366×768) |
-| kader | 3102 | `/tmp/opencode/sigap-uji/kader/app.db` | Subagent kader (viewport 390×844, HP) |
-| teknis | 3103 | `/tmp/opencode/sigap-uji/teknis/app.db` | Probe API parent (role guard, dispatch, inbound, rescan) |
+| Instance | Port | `DATABASE_PATH`                         | Peran                                                    |
+| -------- | ---- | --------------------------------------- | -------------------------------------------------------- |
+| bidan    | 3101 | `/tmp/opencode/sigap-uji/bidan/app.db`  | Subagent bidan (viewport 1366×768)                       |
+| kader    | 3102 | `/tmp/opencode/sigap-uji/kader/app.db`  | Subagent kader (viewport 390×844, HP)                    |
+| teknis   | 3103 | `/tmp/opencode/sigap-uji/teknis/app.db` | Probe API parent (role guard, dispatch, inbound, rescan) |
 
 Semua instance: `WHATSAPP_PROVIDER=simulated`, `LLM_API_KEY=`
 (dieksekplisitkan kosong — terverifikasi menang atas `.env` repo yang
@@ -65,7 +65,10 @@ P1-3) gugur sebagai artefak — lihat bagian akhir `perbaikan.md`.
 Screenshot versi styled (CSS termuat, via driver CDP mentah + Chromium
 CLI) ada di [`screenshots/styled/`](screenshots/styled/); screenshot
 persona (bukti langkah, apa adanya) di `screenshots/bidan/` (55 file)
-dan `screenshots/kader/` (30 file).
+dan `screenshots/kader/` (30 file). Screenshot uji demo untuk juri
+(bidan, kader, reset, tautan publik) ada di
+[`screenshots/demo/`](screenshots/demo/) dan dijelaskan di
+[`../uji-demo-juri.md`](../uji-demo-juri.md).
 
 ### Verifikasi teknis parent (di luar persona)
 

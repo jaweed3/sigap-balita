@@ -2,15 +2,15 @@
 
 **Co-Pilot Kunjungan Rumah Posyandu: dari angka SKDN menjadi daftar nama.**
 
-|                  |                                                                       |
-| ---------------- | --------------------------------------------------------------------- |
-| Lomba            | Tech League GDGoC IPB 2026 — cabang Software Development              |
-| Tema             | Agentic Era: Human-AI Collaboration in the Digital Economy           |
-| Pengembang       | Fatih Mumtaz                                                          |
-| Repositori       | https://github.com/jaweed3/sigap-balita                                |
-| Demo             | https://sigap.wedjaw.my.id (juga bisa lokal di `http://localhost:3000`) |
-| Tanggal          | 20 Desember 2026                                                      |
-| Lisensi          | AGPL v3 or newer                                                      |
+|            |                                                                              |
+| ---------- | ---------------------------------------------------------------------------- |
+| Lomba      | Tech League GDGoC IPB 2026 — cabang Software Development                     |
+| Tema       | Agentic Era: Human-AI Collaboration in the Digital Economy                   |
+| Pengembang | Fatih Mumtaz                                                                 |
+| Repositori | https://github.com/jaweed3/sigap-balita                                      |
+| Demo       | https://sigap.wedjaw.my.id (juga bisa lokal di `http://localhost:3000`)      |
+| Tanggal    | 20 Desember 2026                                                             |
+| Lisensi    | AGPL-3.0 (+ batasan penggunaan untuk Anthropic, lihat `ADDITIONAL-TERMS.md`) |
 
 ## 1. Ringkasan
 
@@ -49,29 +49,32 @@ Buku KIA.
 
 Pedoman kerja puskesmas klaster manajemen Kemenkes memang menempatkan kunjungan
 rumah kader sebagai mekanisme resmi: evaluasi cakupan → Posyandu → kader →
-kunjungan rumah untuk *missing services* → evaluasi mingguan. Yang tidak
+kunjungan rumah untuk _missing services_ → evaluasi mingguan. Yang tidak
 disediakan pedoman adalah **alat untuk menyusun daftar kunjungan itu dari
 data**, sehingga di lapangan daftarnya bergantung pada ingatan kader dan
 kedekatan rumah.
 
 ### 2.2 Bukti publik
 
-| Bukti (sumber resmi)                                                                                                                                                                                     | Angka                                                                                                              | Celah yang diisi SigapBalita                                                                         |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Balita tidak tercatat ditimbang setiap bulan — Profil Kesehatan Indonesia 2024                                                                                                                           | Rata-rata bulanan **80,96%** dari sasaran (S 15.940.488; D 12.906.206) → ±3,03 juta anak/bulan tidak tercatat       | Angka SKDN tidak menyebut nama, alasan, atau rumah; SigapBalita menghasilkan daftar per anak, per RT  |
-| Skala jaringan — Renstra Kemenkes, Permenkes No. 12/2025                                                                                                                                                  | **304.282** Posyandu bidang kesehatan dan **1.415.919** kader (2024)                                                | Beban audit register tidak mungkin dikerjakan manual oleh 1,4 juta relawan                           |
-| Alur resmi menuntut kunjungan rumah, praktiknya sering tidak jalan (Pedoman Kerja Puskesmas; studi kualitatif kader Puskesmas Binaus, TTS)                                                                | Kader umumnya tidak menilai hasil, tidak merencanakan bulan berikutnya, dan tidak melakukan kunjungan rumah          | SigapBalita menyediakan alat penyusunan daftar yang tidak disediakan pedoman                         |
-| Imunisasi dasar lengkap jauh dari target — BPS Susenas Maret 2024; Strategi Imunisasi Nasional 2025–2029                                                                                                  | **63,69%** anak 12–23 bulan vs target RPJMN 90%; selisih cakupan laporan digital vs manual 15–30%                    | Imunisasi terlewat masuk antrean yang sama dengan absen timbang dan berat tidak naik, dengan alasan  |
-| Masalah gizi tetap besar — SSGI 2024                                                                                                                                                                      | Stunting **19,8%** (±4,48 juta balita), wasting 7,4%, underweight 16,8%                                             | Penimbangan rutin adalah jalur deteksi dini; produk tidak mengklaim menurunkan stunting             |
-| Bukti intervensi kader kuat, bukti *growth monitoring* mandiri belum (Cochrane LHW; Cochrane GMP 2023)                                                                                                   | Dukungan kader cenderung meningkatkan imunisasi sampai tuntas (RR 1,22); bukti GMP mandiri masih terbatas           | Agen hanya memindai layanan terlewat deterministik dan mengorkestrasi kerja kader+bidan (HITL)       |
+| Bukti (sumber resmi)                                                                                                                       | Angka                                                                                                         | Celah yang diisi SigapBalita                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Balita tidak tercatat ditimbang setiap bulan — Profil Kesehatan Indonesia 2024                                                             | Rata-rata bulanan **80,96%** dari sasaran (S 15.940.488; D 12.906.206) → ±3,03 juta anak/bulan tidak tercatat | Angka SKDN tidak menyebut nama, alasan, atau rumah; SigapBalita menghasilkan daftar per anak, per RT |
+| Skala jaringan — Renstra Kemenkes, Permenkes No. 12/2025                                                                                   | **304.282** Posyandu bidang kesehatan dan **1.415.919** kader (2024)                                          | Beban audit register tidak mungkin dikerjakan manual oleh 1,4 juta relawan                           |
+| Alur resmi menuntut kunjungan rumah, praktiknya sering tidak jalan (Pedoman Kerja Puskesmas; studi kualitatif kader Puskesmas Binaus, TTS) | Kader umumnya tidak menilai hasil, tidak merencanakan bulan berikutnya, dan tidak melakukan kunjungan rumah   | SigapBalita menyediakan alat penyusunan daftar yang tidak disediakan pedoman                         |
+| Imunisasi dasar lengkap jauh dari target — BPS Susenas Maret 2024; Strategi Imunisasi Nasional 2025–2029                                   | **63,69%** anak 12–23 bulan vs target RPJMN 90%; selisih cakupan laporan digital vs manual 15–30%             | Imunisasi terlewat masuk antrean yang sama dengan absen timbang dan berat tidak naik, dengan alasan  |
+| Masalah gizi tetap besar — SSGI 2024                                                                                                       | Stunting **19,8%** (±4,48 juta balita), wasting 7,4%, underweight 16,8%                                       | Penimbangan rutin adalah jalur deteksi dini; produk tidak mengklaim menurunkan stunting              |
+| Bukti intervensi kader kuat, bukti _growth monitoring_ mandiri belum (Cochrane LHW; Cochrane GMP 2023)                                     | Dukungan kader cenderung meningkatkan imunisasi sampai tuntas (RR 1,22); bukti GMP mandiri masih terbatas     | Agen hanya memindai layanan terlewat deterministik dan mengorkestrasi kerja kader+bidan (HITL)       |
+
+**Sumber angka:** sitasi lengkap (penerbit, tahun, nomor lampiran) untuk setiap baris tabel di atas ada di
+[`../fondasi-posyandu.md`](../fondasi-posyandu.md) bagian _Sumber_; tabel ini hanya meringkasnya.
 
 **Framework yang mengikat:** ILP/Pedoman Kerja Puskesmas Klaster Manajemen,
 25 Keterampilan Dasar Kader + SAJI, SKDN, Buku KIA 2024, Permenkes No. 2/2020
 (Standar Antropometri Anak), dan kewenangan bidan (UU No. 4/2019; Kepmenkes
 No. 320/2020).
 
-**Batas klaim yang jujur:** Cochrane 2023 menilai bukti *growth monitoring and
-promotion* yang berdiri sendiri masih terbatas. Karena itu SigapBalita **tidak
+**Batas klaim yang jujur:** Cochrane 2023 menilai bukti _growth monitoring and
+promotion_ yang berdiri sendiri masih terbatas. Karena itu SigapBalita **tidak
 mengklaim menurunkan stunting dari software**. Klaim yang dibuktikan adalah
 hasil proses: daftar layanan terlewat yang lengkap dari data, waktu menyusunnya,
 kunjungan yang benar-benar selesai, dan status anak yang teratasi atau
@@ -79,24 +82,24 @@ terjadwal.
 
 ### 2.3 Posisi terhadap sistem yang sudah ada
 
-| Pemain        | Kekuatan                                           | Celah                                                              |
-| ------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
-| ASIK          | Pencatatan nasional layanan luar gedung, imunisasi   | Fokus pencatatan/laporan; tidak menyusun antrean kunjungan per anak |
-| e-PPGBM       | Pencatatan gizi masyarakat, data SKDN               | Agregat program; bukan daftar kerja per rumah tangga                |
-| Saga Sehat    | Pengukuran digital, analisis WHO, KMS, ekspor CSV   | Kuat di hari buka; tidak mengorkestrasi tindak lanjut antar-hari    |
-| KaderKita     | Screening Posyandu, kunjungan rumah, mode offline   | Pencatatan satu kunjungan; belum ada prioritas lintas sumber + HITL |
+| Pemain     | Kekuatan                                           | Celah                                                               |
+| ---------- | -------------------------------------------------- | ------------------------------------------------------------------- |
+| ASIK       | Pencatatan nasional layanan luar gedung, imunisasi | Fokus pencatatan/laporan; tidak menyusun antrean kunjungan per anak |
+| e-PPGBM    | Pencatatan gizi masyarakat, data SKDN              | Agregat program; bukan daftar kerja per rumah tangga                |
+| Saga Sehat | Pengukuran digital, analisis WHO, KMS, ekspor CSV  | Kuat di hari buka; tidak mengorkestrasi tindak lanjut antar-hari    |
+| KaderKita  | Screening Posyandu, kunjungan rumah, mode offline  | Pencatatan satu kunjungan; belum ada prioritas lintas sumber + HITL |
 
 SigapBalita sengaja berada **di atas** sistem-sistem itu: membaca ekspornya,
 bukan menggantikannya.
 
 ## 3. Pengguna dan batas peran
 
-| Aktor                      | Masuk lewat         | Pekerjaan dalam satu siklus                                                    | Tidak dilakukan                                       |
-| -------------------------- | ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **Bidan penanggung jawab** | Web dashboard       | Impor, periksa hasil pindai, setujui/tunda antrean & rujukan, evaluasi hasil    | Mengaudit register anak-per-anak secara manual         |
-| **Kader**                  | Web mobile          | Terima tugas per RT, buka brief, kunjungi rumah (SAJI), catat hasil 3 ketukan   | Mengukur/mendiagnosis untuk klasifikasi gizi baru      |
-| **Orang tua/wali**         | Pesan WhatsApp      | Pilih datang ke Posyandu/pustu atau terima kunjungan                            | Mengunduh aplikasi atau mengisi formulir               |
-| **Agen AI**                | Di dalam server     | Pindai, susun antrean beralasan, draft brief, ringkasan evaluasi               | Menyetujui antreannya sendiri, mendiagnosis, merujuk   |
+| Aktor                      | Masuk lewat     | Pekerjaan dalam satu siklus                                                   | Tidak dilakukan                                      |
+| -------------------------- | --------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Bidan penanggung jawab** | Web dashboard   | Impor, periksa hasil pindai, setujui/tunda antrean & rujukan, evaluasi hasil  | Mengaudit register anak-per-anak secara manual       |
+| **Kader**                  | Web mobile      | Terima tugas per RT, buka brief, kunjungi rumah (SAJI), catat hasil 3 ketukan | Mengukur/mendiagnosis untuk klasifikasi gizi baru    |
+| **Orang tua/wali**         | Pesan WhatsApp  | Pilih datang ke Posyandu/pustu atau terima kunjungan                          | Mengunduh aplikasi atau mengisi formulir             |
+| **Agen AI**                | Di dalam server | Pindai, susun antrean beralasan, draft brief, ringkasan evaluasi              | Menyetujui antreannya sendiri, mendiagnosis, merujuk |
 
 Siklusnya bulanan mengikuti hari buka Posyandu. Itulah yang membuat scope kecil
 dan bisa dikerjakan sampai tuntas: satu siklus, dua peran layar, nol aplikasi
@@ -212,7 +215,7 @@ operasional ter-scope `posyandu_id`; tugas unik per siklus+anak; outcome punya
 - Domain murni diuji unit (scanner, growth, selector, parser register, parent
   bot, keamanan).
 - Verifikasi lokal 20 Desember 2026: `bun test` **246 test lulus** (45 file,
-  930 assertion), `tsc --noEmit` bersih, `check:casing` 844 file 0 pelanggaran,
+  930 assertion), `tsc --noEmit` bersih, `check:casing` 853 file 0 pelanggaran,
   dan `vite build` sukses.
 - `feature-map.md` memetakan fitur → halaman → endpoint → journey → invariant,
   termasuk protokol pengujian browser.
@@ -220,7 +223,7 @@ operasional ter-scope `posyandu_id`; tugas unik per siklus+anak; outcome punya
 ## 7. Demo golden path (3 menit)
 
 1. Bidan membuka tautan demo (`https://sigap.wedjaw.my.id`) → **Coba Dulu** → dialog Early Access → **Lanjut ke Demo**.
-2. Login Demo → pilih **Bidan** → dashboard antrean (7 anak, alasan per anak, ringkasan SKDN).
+2. Login Demo → pilih **Bidan** → dashboard antrean (7 anak dari seed, alasan per anak, ringkasan SKDN).
 3. Buka **Pindaian Agen** untuk melihat jejak langkah agen (tool, status, durasi).
 4. Setujui satu anak → **Setujui & Kirim** ke kader → counter berubah (Menunggu → Terkirim).
 5. Keluar → Login Demo → pilih **Kader Sari** → tugas muncul di Hari Ini.
@@ -233,16 +236,16 @@ Rekaman layar alur ini: [`demo-golden-path.mp4`](demo-golden-path.mp4)
 
 ### 7.1 Status uji demo (20 Desember 2026)
 
-| Uji                          | Hasil                                                              |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `GET /health`                | 200 `{"ok":true}`                                                  |
-| Login Demo bidan             | Berhasil, dashboard 7 anak tampil                                   |
-| Approval → dispatch          | Berhasil, Menunggu 7 → 6 dan Terkirim 1                             |
-| Login Demo kader             | Berhasil, tugas hasil approval muncul                               |
-| Mulai kunjungan → outcome    | Berhasil, ringkasan berubah menjadi 1/1 selesai                     |
-| Reset Demo                   | Berhasil; DB kembali berisi 7 tugas `PENDING_MIDWIFE_APPROVAL`      |
-| Tanpa `LLM_API_KEY`          | Seed + pindai berjalan deterministik (`FALLBACK_COMPLETED`)        |
-| Tautan publik                | `https://sigap.wedjaw.my.id` → `200 {"ok":true}`; Login Demo → Bidan membuka dashboard |
+| Uji                       | Hasil                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /health`             | 200 `{"ok":true}`                                                                      |
+| Login Demo bidan          | Berhasil, dashboard 7 anak tampil (sesuai seed)                                        |
+| Approval → dispatch       | Berhasil, Menunggu 7 → 6 dan Terkirim 1                                                |
+| Login Demo kader          | Berhasil, tugas hasil approval muncul                                                  |
+| Mulai kunjungan → outcome | Berhasil, ringkasan berubah menjadi 1/1 selesai                                        |
+| Reset Demo                | Berhasil; DB kembali berisi 7 tugas `PENDING_MIDWIFE_APPROVAL`                         |
+| Tanpa `LLM_API_KEY`       | Seed + pindai berjalan deterministik (`FALLBACK_COMPLETED`)                            |
+| Tautan publik             | `https://sigap.wedjaw.my.id` → `200 {"ok":true}`; Login Demo → Bidan membuka dashboard |
 
 Catatan lengkap ada di [`uji-demo-juri.md`](uji-demo-juri.md).
 

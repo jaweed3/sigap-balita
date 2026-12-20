@@ -1,4 +1,4 @@
-# Uji Tautan Demo sebagai Juri
+# Uji Demo sebagai Juri (lokal & tautan publik)
 
 > Bukti untuk issue #19: login chip demo, reset demo, dan menjalankan demo
 > **tanpa `LLM_API_KEY`**. Diuji 20 Desember 2026 pada instance lokal dan
@@ -6,16 +6,14 @@
 
 ## Lingkungan uji
 
-| Item              | Nilai                                                    |
-| ----------------- | -------------------------------------------------------- |
-| Aplikasi          | SigapBalita, `bun run dev` → `http://localhost:3000`      |
-| Tautan publik     | `https://sigap.wedjaw.my.id` (deploy PC Putih via Cloudflare Tunnel) |
-| Database          | SQLite `data/app.db`, workspace demo dari `bun run seed`  |
-| Bun               | 1.5.0                                                     |
-| Browser otomasi   | agent-browser 0.45.1 (headed Chromium)                     |
-| Chrome            | 159.0.8154.108                                            |
-| `LLM_API_KEY`     | **tidak diset**                                           |
-| `WHATSAPP_PROVIDER` | default simulasi (tanpa socket WhatsApp sungguhan)      |
+| Item                | Nilai                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Aplikasi            | SigapBalita, `bun run dev` → `http://localhost:3000`                                                                                             |
+| Tautan publik       | `https://sigap.wedjaw.my.id` (deploy PC Putih via Cloudflare Tunnel)                                                                             |
+| Database            | SQLite `data/app.db`, workspace demo dari `bun run seed`                                                                                         |
+| Lingkungan          | Bun + Chromium lewat agent-browser (headed); versi persisnya tercatat di mesin penguji saat itu, sengaja tidak ditulis di sini karena cepat basi |
+| `LLM_API_KEY`       | **tidak diset**                                                                                                                                  |
+| `WHATSAPP_PROVIDER` | default simulasi (tanpa socket WhatsApp sungguhan)                                                                                               |
 
 Data yang dipakai seluruhnya sintetis (`sample-data/`).
 
@@ -29,20 +27,21 @@ Data yang dipakai seluruhnya sintetis (`sample-data/`).
 
 ## Hasil uji
 
-| #   | Skenario                    | Langkah yang dijalankan                                                                 | Hasil                                                                 |
-| --- | --------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1   | Server hidup                | `curl http://127.0.0.1:3000/health`                                                      | `200 {"ok":true,...}`                                                  |
-| 2   | Login Demo Bidan            | Coba Dulu → Lanjut ke Demo → Demo → Bidan                                                | Dashboard **Data Anak Perlu Kunjungan**, 7 tugas dengan alasan tampil   |
-| 3   | Approval & dispatch        | Setujui Citra N. → Setujui & Kirim ke Kader Sari                                         | **Menunggu 7 → 6**, **Terkirim 0 → 1**                                  |
-| 4   | Login Demo Kader           | Keluar → Demo → Kader Sari                                                              | Halaman Hari Ini menampilkan tugas hasil approval                       |
-| 5   | Kunjungan & outcome         | Mulai Kunjungan → Ditemui — anak akan dibawa ke posyandu → catatan → Simpan Hasil       | **1/1 selesai**, 0 perlu dikunjungi                                     |
-| 6   | Reset Demo                  | Evaluasi & WA → Siklus → Reset Demo → Konfirmasi Reset                                  | DB kembali ke seed: **7 tugas `PENDING_MIDWIFE_APPROVAL`**, UI Menunggu (7) |
-| 7   | Tanpa kunci LLM             | Seed + pindai deterministik saat server berjalan                                         | `agent_runs`: 1 run `FALLBACK_COMPLETED` / `DETERMINISTIC_FALLBACK`     |
-| 8   | Tautan demo publik          | `curl https://sigap.wedjaw.my.id/health` → buka tautan → Coba Dulu → Lanjut ke Demo → Demo → Bidan | `200 {"ok":true}`; landing dan pemilih peran tampil; dashboard Bidan terbuka (8 tugas). Hanya dilihat, tidak ada data diubah; logout setelahnya. |
+| #   | Skenario            | Langkah yang dijalankan                                                                            | Hasil                                                                                                                                                                                                                                        |
+| --- | ------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Server hidup        | `curl http://127.0.0.1:3000/health`                                                                | `200 {"ok":true,...}`                                                                                                                                                                                                                        |
+| 2   | Login Demo Bidan    | Coba Dulu → Lanjut ke Demo → Demo → Bidan                                                          | Dashboard **Data Anak Perlu Kunjungan**, 7 tugas dengan alasan tampil                                                                                                                                                                        |
+| 3   | Approval & dispatch | Setujui Citra N. → Setujui & Kirim ke Kader Sari                                                   | **Menunggu 7 → 6**, **Terkirim 0 → 1**                                                                                                                                                                                                       |
+| 4   | Login Demo Kader    | Keluar → Demo → Kader Sari                                                                         | Halaman Hari Ini menampilkan tugas hasil approval                                                                                                                                                                                            |
+| 5   | Kunjungan & outcome | Mulai Kunjungan → Ditemui — anak akan dibawa ke posyandu → catatan → Simpan Hasil                  | **1/1 selesai**, 0 perlu dikunjungi                                                                                                                                                                                                          |
+| 6   | Reset Demo          | Evaluasi & WA → Siklus → Reset Demo → Konfirmasi Reset                                             | DB kembali ke seed: **7 tugas `PENDING_MIDWIFE_APPROVAL`**, UI Menunggu (7)                                                                                                                                                                  |
+| 7   | Tanpa kunci LLM     | Seed + pindai deterministik saat server berjalan                                                   | `agent_runs`: 1 run `FALLBACK_COMPLETED` / `DETERMINISTIC_FALLBACK`                                                                                                                                                                          |
+| 8   | Tautan demo publik  | `curl https://sigap.wedjaw.my.id/health` → buka tautan → Coba Dulu → Lanjut ke Demo → Demo → Bidan | `200 {"ok":true}`; landing dan pemilih peran tampil; dashboard Bidan terbuka (saat itu 8 tugas — instance publik bisa berbeda dari seed lokal karena ikut dipakai pengunjung lain). Hanya dilihat, tidak ada data diubah; logout setelahnya. |
 
-Catatan kecil: setelah reset, UI sempat menampilkan angka lama sampai halaman
-dimuat ulang; isi database sudah kembali ke seed dan dashboard menampilkan
-Menunggu (7) setelah reload. Ini bukan kegagalan reset.
+Catatan reset: `Reset Demo` menghapus seluruh sesi demo, termasuk sesi yang
+memerintahkannya, sehingga dashboard tetap menampilkan angka lama sampai
+halaman dimuat ulang (isi database sendiri sudah kembali ke seed). Sudah
+dilaporkan sebagai bug UX, bukan kegagalan reset data.
 
 ## Bukti database
 
@@ -57,11 +56,11 @@ posyandus:   [{ kind: "demo", n: 1 }]
 
 ## Bukti visual
 
-- [Bidan — antrean awal](uji-pengguna/screenshots/demo/05-bidan-antrean.png)
-- [Kader Sari — daftar tugas](uji-pengguna/screenshots/demo/06-kader-hari-ini.png)
-- [Kader Sari — tugas selesai](uji-pengguna/screenshots/demo/07-kader-selesai.png)
-- [Bidan — kembali ke seed setelah reset](uji-pengguna/screenshots/demo/08-reset-kembali-seed.png)
-- [Tautan publik — dashboard Bidan](uji-pengguna/screenshots/demo/09-tautan-publik-bidan.png)
+- [Bidan — antrean awal](uji-pengguna/screenshots/demo/01-bidan-antrean.png)
+- [Kader Sari — daftar tugas](uji-pengguna/screenshots/demo/02-kader-hari-ini.png)
+- [Kader Sari — tugas selesai](uji-pengguna/screenshots/demo/03-kader-selesai.png)
+- [Bidan — kembali ke seed setelah reset](uji-pengguna/screenshots/demo/04-reset-kembali-seed.png)
+- [Tautan publik — dashboard Bidan](uji-pengguna/screenshots/demo/05-tautan-publik-bidan.png)
 
 ## Rekaman golden path
 
@@ -85,7 +84,8 @@ selalu terlihat bergerak.
 ## Cara mengulang
 
 ```bash
-# Disarankan DB disposable, bukan DB demo default (docs/feature-map.md §1)
+# Disarankan DB disposable, bukan DB demo default (feature-map.md §1)
+# Port 4173 dipakai agar tidak bentrok dengan dev server di :3000.
 DATABASE_PATH=/tmp/sigap-test.db WHATSAPP_PROVIDER=simulated bun run seed
 DATABASE_PATH=/tmp/sigap-test.db WHATSAPP_PROVIDER=simulated PORT=4173 bun src/server/index.ts
 
