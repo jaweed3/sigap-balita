@@ -8,7 +8,7 @@
 | Tema             | Agentic Era: Human-AI Collaboration in the Digital Economy           |
 | Pengembang       | Fatih Mumtaz                                                          |
 | Repositori       | https://github.com/jaweed3/sigap-balita                                |
-| Demo             | Dijalankan lokal (`http://localhost:3000`); tautan publik saat deploy |
+| Demo             | https://sigap.wedjaw.my.id (juga bisa lokal di `http://localhost:3000`) |
 | Tanggal          | 20 Desember 2026                                                      |
 | Lisensi          | AGPL v3 or newer                                                      |
 
@@ -219,7 +219,7 @@ operasional ter-scope `posyandu_id`; tugas unik per siklus+anak; outcome punya
 
 ## 7. Demo golden path (3 menit)
 
-1. Bidan membuka tautan demo → **Coba Dulu** → dialog Early Access → **Lanjut ke Demo**.
+1. Bidan membuka tautan demo (`https://sigap.wedjaw.my.id`) → **Coba Dulu** → dialog Early Access → **Lanjut ke Demo**.
 2. Login Demo → pilih **Bidan** → dashboard antrean (7 anak, alasan per anak, ringkasan SKDN).
 3. Buka **Pindaian Agen** untuk melihat jejak langkah agen (tool, status, durasi).
 4. Setujui satu anak → **Setujui & Kirim** ke kader → counter berubah (Menunggu → Terkirim).
@@ -239,6 +239,7 @@ operasional ter-scope `posyandu_id`; tugas unik per siklus+anak; outcome punya
 | Mulai kunjungan → outcome    | Berhasil, ringkasan berubah menjadi 1/1 selesai                     |
 | Reset Demo                   | Berhasil; DB kembali berisi 7 tugas `PENDING_MIDWIFE_APPROVAL`      |
 | Tanpa `LLM_API_KEY`          | Seed + pindai berjalan deterministik (`FALLBACK_COMPLETED`)        |
+| Tautan publik                | `https://sigap.wedjaw.my.id` → `200 {"ok":true}`; Login Demo → Bidan membuka dashboard |
 
 Catatan lengkap ada di [`uji-demo-juri.md`](uji-demo-juri.md).
 
