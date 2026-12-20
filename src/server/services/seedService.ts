@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { db, json, nowIso, uuid } from "../infrastructure/db";
+import { hashSessionToken } from "../infrastructure/session";
 import { findPosyanduByKind, insertPosyandu } from "../repositories/posyandus";
 import { insertKaderAssignment, insertUser } from "../repositories/users";
 import { importBundle } from "./importService";
@@ -45,13 +46,24 @@ export function defaultTemplatesJson(posyanduName: string): string {
  * tersentuh reset demo — inilah pemisahan yang membuat demo aman hidup
  * di instance yang sama dengan data asli. Sesi milik akun demo ikut
  * dihapus supaya tidak ada sesi lama yang selamat melewati reset.
+ *
+ * Pengecualian: sesi yang sedang dipakai untuk memicu reset (diberikan
+ * sebagai `exceptTokenHash`). Tanpa pengecualian itu, pemanggil langsung
+ * kehilangan login setelah reset sukses dan UI tetap menampilkan angka
+ * lama sampai halaman dimuat ulang.
  */
-function resetDemoWorkspace(): void {
+function resetDemoWorkspace(exceptTokenHash?: string | null): void {
   db.exec("PRAGMA foreign_keys = OFF");
   try {
-    db.query(
-      `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE posyandu_id = ?)`,
-    ).run(DEMO_POSYANDU_ID);
+    if (exceptTokenHash) {
+      db.query(
+        `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE posyandu_id = ?) AND token_hash != ?`,
+      ).run(DEMO_POSYANDU_ID, exceptTokenHash);
+    } else {
+      db.query(
+        `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE posyandu_id = ?)`,
+      ).run(DEMO_POSYANDU_ID);
+    }
     db.query(
       `DELETE FROM import_rows WHERE import_run_id IN (SELECT id FROM import_runs WHERE posyandu_id = ?)`,
     ).run(DEMO_POSYANDU_ID);
@@ -87,8 +99,16 @@ function resetDemoWorkspace(): void {
 }
 
 /** Seed demo deterministik dari sample-data/*.csv (sintetis). Hanya workspace demo yang di-reset/dibuat ulang. */
-export async function resetAndSeed() {
-  resetDemoWorkspace();
+/**
+ * Seed ulang workspace demo. `keepSessionToken` (token sesi pemanggil) dipakai
+ * route reset demo agar sesi yang memicu reset tetap hidup.
+ */
+export async function resetAndSeed(opts?: {
+  keepSessionToken?: string | null;
+}) {
+  resetDemoWorkspace(
+    opts?.keepSessionToken ? hashSessionToken(opts.keepSessionToken) : null,
+  );
   const now = nowIso();
   const root = join(import.meta.dir, "../../..");
   const read = (name: string) =>

@@ -252,6 +252,19 @@ async function main(): Promise<void> {
   assert(resetByDemo.status === 200, "reset dari sesi demo → 200");
   await resetByDemo.arrayBuffer();
 
+  // Sesi yang memicu reset tidak boleh ikut terhapus: kalau terhapus, UI
+  // menampilkan angka lama sampai pengguna memuat ulang halaman.
+  const afterReset = await app.handle(
+    new Request("http://localhost/api/summary", {
+      headers: { cookie: demoCookie2 },
+    }),
+  );
+  assert(
+    afterReset.status === 200,
+    "sesi demo pemanggil reset tetap hidup → 200",
+  );
+  await afterReset.arrayBuffer();
+
   const realAfterReset = await postJson(app, "/api/auth/login", {
     username: "bidan@posyandu.id",
     password: "baru-rahasia-123",

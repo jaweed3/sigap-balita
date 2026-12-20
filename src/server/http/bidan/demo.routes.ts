@@ -1,5 +1,6 @@
 import { Elysia } from "elysia";
 import { requireUser } from "../../infrastructure/http";
+import { tokenFrom } from "../../infrastructure/session";
 import { resetAndSeed } from "../../services/seedService";
 
 /**
@@ -20,7 +21,7 @@ export const demoRoutes = new Elysia().post(
     }
     const user = requireUser(headers, "BIDAN", { demo: true });
     if (user instanceof Response) return user;
-    const r = await resetAndSeed();
+    const r = await resetAndSeed({ keepSessionToken: tokenFrom(headers) });
     return { ok: true, ...r };
   },
 );
