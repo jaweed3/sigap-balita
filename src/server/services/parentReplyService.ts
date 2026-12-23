@@ -117,7 +117,7 @@ export class ParentReplyService {
     fromPhone: string,
     body: string,
     messageId?: string | null,
-    audio?: { bytes: Uint8Array; mimeType?: string } | null,
+    audio?: ParentReplyInput["audio"],
   ) {
     return this.handle({
       fromPhone,

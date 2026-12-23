@@ -162,9 +162,9 @@ export function listKaderTasks(
     SELECT t.id, t.cycle_id, t.child_id, t.priority_score, t.status, t.reason_flags,
            t.assigned_at, t.started_at, t.completed_at, t.created_at, t.updated_at,
            sc.period_label, sc.status AS cycle_status,
-           c.child_alias, c.child_name, c.sex, c.rt_rw, c.dasawisma, c.mother_name, c.mother_phone, c.date_of_birth, c.has_kia_book, c.health_history, c.allergies, c.blood_type,
+           c.child_alias, c.child_name, c.sex, c.rt_rw, c.dasawisma, c.mother_name, c.date_of_birth, c.has_kia_book,
            o.outcome_code, o.notes AS outcome_notes_saved, o.reported_at AS outcome_at,
-           o.absence_reason, o.promised_date,
+           o.absence_reason, o.promised_date, o.weight_kg,
            (SELECT COUNT(*) FROM visit_outcomes o2 WHERE o2.task_id = t.id) AS outcome_count,
            m.reply_code, m.reply_at
     FROM visit_tasks t
@@ -291,4 +291,23 @@ export function closeCompletedTasks(
   db.query(
     `UPDATE visit_tasks SET status = 'CLOSED', closed_by = ?, closed_at = ?, version = version + 1, updated_at = ? WHERE cycle_id = ? AND status IN ('COMPLETED','RESCHEDULED')`,
   ).run(closedBy, at, at, cycleId);
+}
+
+/** Kader punya tugas aktif untuk balita ini? (otorisasi ubah nomor ibu, UNIDA-498) */
+export function hasActiveTaskForKaderChild(
+  kaderId: string,
+  posyanduId: string,
+  childId: string,
+): boolean {
+  const row = db
+    .query(
+      `SELECT 1 AS ok FROM visit_tasks
+       WHERE assigned_kader_id = ? AND posyandu_id = ? AND child_id = ?
+         AND status IN (${ACTIVE_TASK_STATUSES.map(() => "?").join(", ")})
+       LIMIT 1`,
+    )
+    .get(kaderId, posyanduId, childId, ...ACTIVE_TASK_STATUSES) as {
+    ok: number;
+  } | null;
+  return Boolean(row?.ok);
 }

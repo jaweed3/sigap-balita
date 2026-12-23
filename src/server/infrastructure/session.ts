@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "./db";
 import { findUserById, type UserRow } from "../repositories/users";
+import { isProductionEnv } from "./env";
 
 /**
  * Sesi tersimpan di DB — bukan Map in-memory per proses. Dulu sesi hanya
@@ -25,6 +26,12 @@ const IDLE_MS = 48 * 60 * 60 * 1000;
 const TOUCH_MIN_INTERVAL_MS = 60 * 1000;
 /** Sesi aktif per pengguna; yang tertua digusur bila login baru melebihi ini. */
 export const SESSION_MAX_PER_USER = 5;
+/**
+ * Akun demo dipakai bersama banyak juri (UNIDA-511): cap jauh lebih
+ * longgar agar login demo ke-6 tidak menggusur juri lain. Sesi demo
+ * tetap berumur pendek (12 jam) dan workspace-nya sandbox.
+ */
+export const DEMO_SESSION_MAX_PER_USER = 50;
 const COOKIE_NAME = "sid";
 const HOST_COOKIE_NAME = "__Host-sid";
 
@@ -46,7 +53,7 @@ export function hashSessionToken(token: string): string {
 }
 
 function isProduction(): boolean {
-  return process.env.NODE_ENV === "production";
+  return isProductionEnv();
 }
 
 /** Hapus sesi absolut-kedaluwarsa dan sesi yang idle terlalu lama. */
@@ -79,7 +86,13 @@ export function createSession(
     nowIso,
     new Date(now + (opts?.ttlMs ?? TTL_MS)).toISOString(),
   );
-  // Batasi sesi aktif per pengguna: sisakan SESSION_MAX_PER_USER terbaru.
+  // Batasi sesi aktif per pengguna: sisakan yang terbaru. Akun demo
+  // bersama memakai cap longgar (DEMO_SESSION_MAX_PER_USER).
+  const userRow = db
+    .query(`SELECT is_demo FROM users WHERE id = ?`)
+    .get(userId) as { is_demo: number } | null;
+  const cap =
+    userRow?.is_demo === 1 ? DEMO_SESSION_MAX_PER_USER : SESSION_MAX_PER_USER;
   db.query(
     `DELETE FROM sessions
      WHERE user_id = ? AND token_hash IN (
@@ -87,7 +100,7 @@ export function createSession(
        ORDER BY created_at DESC, rowid DESC
        LIMIT -1 OFFSET ?
      )`,
-  ).run(userId, userId, SESSION_MAX_PER_USER);
+  ).run(userId, userId, cap);
   return token;
 }
 
@@ -134,12 +147,13 @@ export function tokenFrom(headers: HeaderLike): string | null {
             (headers as Record<string, string | undefined>)["Cookie"] ??
             "",
         );
-  // __Host-sid didahulukan; nama polos tetap diterima (dev HTTP + kompatibilitas).
+  // Production hanya menerima __Host-sid (UNIDA-511): cookie sid polos
+  // bisa ditanam subdomain lain. Nama polos hanya untuk dev/test HTTP.
   // Tanpa decodeURIComponent: token kita hanya [A-Za-z0-9_-], dan input rusak
   // seperti "sid=%E0%A4%A" tidak boleh melempar URIError (→ 500 tanpa login).
   const m =
     raw.match(new RegExp(`(?:^|;\\s*)${HOST_COOKIE_NAME}=([^;]+)`)) ??
-    raw.match(/(?:^|;\s*)sid=([^;]+)/);
+    (isProduction() ? null : raw.match(/(?:^|;\s*)sid=([^;]+)/));
   return m ? m[1].trim() : null;
 }
 

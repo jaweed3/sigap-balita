@@ -5,8 +5,7 @@ import {
   type ImportRunDetail,
 } from "../../api";
 import ErrorPage from "../../components/ErrorPage";
-import LoadingOverlay from "../../components/LoadingOverlay";
-import mascotLoading from "../../assets/mascot-loading.png";
+import { PanelLoading } from "../../components/Alert";
 import type { ActFn } from "./types";
 import {
   PER_PAGE,
@@ -121,7 +120,7 @@ export default function ImportValidationPage(props: ImportValidationPageProps) {
 
   return (
     <>
-      <LoadingOverlay show={rowsLoading()} mascot={mascotLoading} delayMs={0} />
+      <PanelLoading show={rowsLoading()} message="Memuat baris validasi…" />
       <Show
         when={!loadError()}
         fallback={

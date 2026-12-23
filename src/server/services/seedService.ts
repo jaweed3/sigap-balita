@@ -218,7 +218,13 @@ export async function resetAndSeed(opts?: {
     triggeredByUserId: SEED_BIDAN_ID,
   });
 
+  const children = (
+    db
+      .query("SELECT COUNT(*) AS n FROM children WHERE posyandu_id = ?")
+      .get(DEMO_POSYANDU_ID) as { n: number }
+  ).n;
   return {
+    children,
     cycleId: result.cycleId,
     agentRunId: result.agentRunId,
     flags: result.flags.length,

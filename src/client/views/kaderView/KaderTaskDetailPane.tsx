@@ -21,7 +21,7 @@ interface Props {
   onNotesChange: (notes: string) => void;
   onAbsenceReasonChange: (code: AbsenceReasonCode | "") => void;
   onPromisedDateChange: (date: string) => void;
-  onSaveOutcome: () => void;
+  onSaveOutcome: (weightKg?: number) => void;
   onSaveMotherPhone: (phone: string) => void;
   onSendParentMessage: (kind: "reminder" | "followup") => void;
 }

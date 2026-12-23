@@ -2,6 +2,10 @@ import { Show } from "solid-js";
 import { bidanApi } from "../../../api";
 import { IconListOrdered, IconPlay } from "../../../components/Icons";
 import type { ActFn } from "../types";
+import {
+  cycleCloseConsequence,
+  cycleCloseCounts,
+} from "../../../lib/preReminder";
 
 interface CyclePanelProps {
   cycle: any;
@@ -11,6 +15,10 @@ interface CyclePanelProps {
   confirmReset: boolean;
   onConfirmCloseChange: (value: boolean) => void;
   onConfirmResetChange: (value: boolean) => void;
+  /** Reset demo hanya untuk akun demo; akun asli tidak melihat tombolnya. */
+  isDemo?: boolean;
+  /** Tugas siklus ini, untuk menyebut yang belum diputuskan saat tutup. */
+  tasks?: Array<{ status?: string }>;
 }
 
 export default function CyclePanel(props: CyclePanelProps) {
@@ -40,25 +48,30 @@ export default function CyclePanel(props: CyclePanelProps) {
           </button>
         }
       >
-        <div style={{ display: "flex", gap: "8px" }}>
-          <button
-            class="btn btn-amber btn-sm"
-            disabled={props.busy}
-            onClick={() =>
-              props.act(
-                async () => bidanApi.closeCycle(props.cycle.id),
-                "Siklus ditutup.",
-              )
-            }
-          >
-            Ya, Tutup
-          </button>
-          <button
-            class="btn btn-outline btn-sm"
-            onClick={() => props.onConfirmCloseChange(false)}
-          >
-            Batal
-          </button>
+        <div>
+          <p class="small" role="status" style={{ margin: "0 0 10px" }}>
+            {cycleCloseConsequence(cycleCloseCounts(props.tasks))}
+          </p>
+          <div style={{ display: "flex", gap: "8px", "flex-wrap": "wrap" }}>
+            <button
+              class="btn btn-amber btn-sm"
+              disabled={props.busy}
+              onClick={() =>
+                props.act(
+                  async () => bidanApi.closeCycle(props.cycle.id),
+                  "Siklus ditutup.",
+                )
+              }
+            >
+              Ya, Tutup
+            </button>
+            <button
+              class="btn btn-outline btn-sm"
+              onClick={() => props.onConfirmCloseChange(false)}
+            >
+              Batal
+            </button>
+          </div>
         </div>
       </Show>
 
@@ -83,43 +96,52 @@ export default function CyclePanel(props: CyclePanelProps) {
         </div>
       </Show>
 
-      <div
-        style={{
-          "margin-top": "16px",
-          "padding-top": "16px",
-          "border-top": "1px solid var(--line)",
-        }}
-      >
-        <Show
-          when={props.confirmReset}
-          fallback={
-            <button
-              class="btn btn-outline btn-sm"
-              onClick={() => props.onConfirmResetChange(true)}
-            >
-              Reset Demo
-            </button>
-          }
+      <Show when={props.isDemo}>
+        <div
+          style={{
+            "margin-top": "16px",
+            "padding-top": "16px",
+            "border-top": "1px solid var(--line)",
+          }}
         >
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button
-              class="btn btn-rose btn-sm"
-              disabled={props.busy}
-              onClick={() =>
-                props.act(async () => bidanApi.resetDemo(), "Demo direset.")
-              }
-            >
-              Konfirmasi Reset
-            </button>
-            <button
-              class="btn btn-outline btn-sm"
-              onClick={() => props.onConfirmResetChange(false)}
-            >
-              Batal
-            </button>
-          </div>
-        </Show>
-      </div>
+          <Show
+            when={props.confirmReset}
+            fallback={
+              <button
+                class="btn btn-outline btn-sm"
+                onClick={() => props.onConfirmResetChange(true)}
+              >
+                Reset Demo
+              </button>
+            }
+          >
+            <div>
+              <p class="small" role="status" style={{ margin: "0 0 10px" }}>
+                Reset mengembalikan data contoh demo ke keadaan awal. Perubahan
+                yang Anda buat selama mencoba demo akan hilang. Data asli tidak
+                tersentuh.
+              </p>
+              <div style={{ display: "flex", gap: "8px", "flex-wrap": "wrap" }}>
+                <button
+                  class="btn btn-rose btn-sm"
+                  disabled={props.busy}
+                  onClick={() =>
+                    props.act(async () => bidanApi.resetDemo(), "Demo direset.")
+                  }
+                >
+                  Konfirmasi Reset
+                </button>
+                <button
+                  class="btn btn-outline btn-sm"
+                  onClick={() => props.onConfirmResetChange(false)}
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          </Show>
+        </div>
+      </Show>
     </div>
   );
 }

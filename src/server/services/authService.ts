@@ -1,4 +1,4 @@
-import { isBlocklistedSeedPassword } from "./demoPassword";
+import { isBlocklistedSeedPassword } from "./passwordBlocklist";
 import {
   createSession,
   DEMO_SESSION_TTL_MS,

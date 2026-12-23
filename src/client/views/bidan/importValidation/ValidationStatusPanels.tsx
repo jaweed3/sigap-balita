@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { periodLabelHuman } from "../../../lib/format";
 import type { ImportRunDetail } from "../../../api";
 import {
   IMPORT_STATUS_LABEL,
@@ -30,7 +31,7 @@ export default function ValidationStatusPanels(props: Props) {
           }}
         >
           <h2 style={{ margin: 0 }}>
-            Validasi impor <span class="num">{props.run.period_label}</span>
+            Validasi impor {periodLabelHuman(props.run.period_label)}
           </h2>
           <span
             class={`chip ${IMPORT_STATUS_TONE[props.run.status] ?? "chip-grey"}`}
@@ -45,7 +46,7 @@ export default function ValidationStatusPanels(props: Props) {
         </div>
         <p class="small muted" style={{ margin: "8px 0 0" }}>
           Setiap baris file diperiksa formatnya: tanggal dan angka yang masuk
-          akal, anak ganda, dan alias yang dikenal. Baris berverdict{" "}
+          akal, anak ganda, dan alias yang dikenal. Baris berstatus{" "}
           <b>Ditolak</b> tidak akan dimasukkan ke data.
         </p>
       </div>
@@ -74,7 +75,7 @@ export default function ValidationStatusPanels(props: Props) {
             <div class="panel">
               <h2>Sudah diperiksa — siap dikonfirmasi</h2>
               <p class="small muted" style={{ margin: "0 0 12px" }}>
-                Baris berverdict <b>Diterima</b> akan masuk ke data dan boleh
+                Baris berstatus <b>Diterima</b> akan masuk ke data dan boleh
                 dipindai agen. Baris <b>Ditolak</b> tidak ikut masuk — perbaiki
                 langsung pada barisnya di tabel bawah bila perlu.
               </p>
@@ -91,8 +92,8 @@ export default function ValidationStatusPanels(props: Props) {
           <div class="panel">
             <h2>Impor terkonfirmasi</h2>
             <p class="small muted" style={{ margin: "0 0 12px" }}>
-              Data periode <span class="num">{props.run.period_label}</span>{" "}
-              sudah bisa dipindai agen.
+              Data periode {periodLabelHuman(props.run.period_label)} sudah bisa
+              dipindai agen.
             </p>
             <button
               type="button"

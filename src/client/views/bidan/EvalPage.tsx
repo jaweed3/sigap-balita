@@ -21,6 +21,7 @@ interface EvalPageProps {
   onConfirmResetChange: (value: boolean) => void;
   /** Buka detail tugas dari baris log WA (halaman Perlu Kunjungan). */
   onOpenTask?: (taskId: string) => void;
+  isDemo?: boolean;
 }
 
 /**
@@ -113,6 +114,8 @@ export default function EvalPage(props: EvalPageProps) {
             confirmReset={confirmReset()}
             onConfirmCloseChange={props.onConfirmCloseChange}
             onConfirmResetChange={props.onConfirmResetChange}
+            isDemo={props.isDemo}
+            tasks={data().tasks ?? []}
           />
         </aside>
       </div>
@@ -121,6 +124,7 @@ export default function EvalPage(props: EvalPageProps) {
         open={showWa()}
         messages={messages()}
         onOpenTask={props.onOpenTask}
+        onReload={() => void loadMessages()}
         onClose={() => setShowWa(false)}
       />
     </>

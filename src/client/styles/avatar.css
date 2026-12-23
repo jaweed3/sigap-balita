@@ -26,6 +26,9 @@
 .modal-card {
   width: 100%;
   max-width: 480px;
+  /* Modal tidak boleh lebih tinggi dari layar HP (dvh mengikuti toolbar). */
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -35,4 +38,15 @@
 .modal-card h2 {
   font-size: 26px;
   color: var(--emerald-deep);
+}
+
+/* Kartu/backdrop modal menerima fokus programatik (tabindex -1):
+   tanpa outline, label dialog yang dibaca pembaca layar. */
+.modal-backdrop:focus,
+.modal-card:focus,
+.ea-backdrop:focus,
+.ea-modal:focus,
+.agent-mode:focus,
+.agent-child-popup:focus {
+  outline: none;
 }

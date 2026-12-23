@@ -27,6 +27,8 @@ export interface OutcomePayload {
   notes?: string;
   absence_reason?: AbsenceReasonCode;
   promised_date?: string;
+  /** Berat terstruktur kg (UNIDA-518); server menolak di luar 0-35. */
+  weight_kg?: number;
   client_mutation_id: string;
 }
 

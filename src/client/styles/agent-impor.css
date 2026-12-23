@@ -73,6 +73,16 @@
   border-color: var(--emerald-border);
   color: var(--emerald-deep);
   font-weight: 600;
+  position: relative;
+}
+/* Input file tersembunyi di dalam label: fokus keyboard harus terlihat
+   pada labelnya (UNIDA-508). */
+.impor-dropzone-btn:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.impor-dropzone:focus-within {
+  border-color: var(--emerald);
 }
 .impor-dropzone-mascot {
   position: absolute;

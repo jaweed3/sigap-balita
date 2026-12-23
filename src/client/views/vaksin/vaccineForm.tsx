@@ -1,4 +1,11 @@
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import FieldError, { RequiredMark } from "../../components/FieldError";
+import {
+  describedBy,
+  focusFirstError,
+  requiredErrors,
+  type FieldErrors,
+} from "../../lib/formValidation";
 import { childDisplayName } from "../../lib/format";
 
 interface VaccineFormProps {
@@ -32,9 +39,43 @@ export default function VaccineForm(props: VaccineFormProps) {
   const addDate = () => props.addDate;
   const addDueDate = () => props.addDueDate;
   const addingVaccine = () => props.addingVaccine;
+  const [errors, setErrors] = createSignal<FieldErrors>({});
+
+  function submit() {
+    const errs = requiredErrors([
+      { id: "vax-add-child", label: "Anak", value: addChildId() },
+      { id: "vax-add-antigen", label: "Jenis vaksin", value: addAntigen() },
+      ...(addStatus() === "GIVEN"
+        ? [
+            {
+              id: "vax-add-date",
+              label: "Tanggal diberikan",
+              value: addDate(),
+            },
+          ]
+        : []),
+    ]);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs, [
+        "vax-add-child",
+        "vax-add-antigen",
+        "vax-add-date",
+      ]);
+      return;
+    }
+    props.onSubmit();
+  }
 
   return (
-    <div class="panel vax-record-panel">
+    <form
+      class="panel vax-record-panel"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
       <strong class="small">Catat vaksin untuk anak</strong>
       <span class="small muted">
         {" "}
@@ -43,10 +84,19 @@ export default function VaccineForm(props: VaccineFormProps) {
       </span>
       <div class="add-form-grid" style={{ "margin-top": "10px" }}>
         <div class="field">
-          <label for="vax-add-child">Anak</label>
+          <label for="vax-add-child">
+            Anak
+            <RequiredMark />
+          </label>
           <select
             id="vax-add-child"
             class="add-input"
+            required
+            aria-invalid={errors()["vax-add-child"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "vax-add-child",
+              errors()["vax-add-child"] || undefined,
+            )}
             value={addChildId()}
             onChange={(e) => props.onAddChildIdChange(e.currentTarget.value)}
           >
@@ -58,23 +108,49 @@ export default function VaccineForm(props: VaccineFormProps) {
               )}
             </For>
           </select>
+          <FieldError
+            id="vax-add-child"
+            error={errors()["vax-add-child"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="vax-add-antigen">Jenis vaksin</label>
+          <label for="vax-add-antigen">
+            Jenis vaksin
+            <RequiredMark />
+          </label>
           <select
             id="vax-add-antigen"
             class="add-input"
+            required
+            aria-invalid={errors()["vax-add-antigen"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "vax-add-antigen",
+              errors()["vax-add-antigen"] || undefined,
+            )}
             value={addAntigen()}
             onChange={(e) => props.onAddAntigenChange(e.currentTarget.value)}
           >
             <For each={catalog()}>{(a) => <option value={a}>{a}</option>}</For>
           </select>
+          <FieldError
+            id="vax-add-antigen"
+            error={errors()["vax-add-antigen"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="vax-add-status">Status</label>
+          <label for="vax-add-status">
+            Status
+            <RequiredMark />
+          </label>
           <select
             id="vax-add-status"
             class="add-input"
+            required
+            aria-invalid={errors()["vax-add-status"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "vax-add-status",
+              errors()["vax-add-status"] || undefined,
+            )}
             value={addStatus()}
             onChange={(e) =>
               props.onAddStatusChange(
@@ -100,13 +176,26 @@ export default function VaccineForm(props: VaccineFormProps) {
         </div>
         <Show when={addStatus() === "GIVEN"}>
           <div class="field">
-            <label for="vax-add-date">Tanggal diberikan</label>
+            <label for="vax-add-date">
+              Tanggal diberikan
+              <RequiredMark />
+            </label>
             <input
               id="vax-add-date"
               class="add-input"
+              required
+              aria-invalid={errors()["vax-add-date"] ? "true" : undefined}
+              aria-describedby={describedBy(
+                "vax-add-date",
+                errors()["vax-add-date"] || undefined,
+              )}
               type="date"
               value={addDate()}
               onInput={(e) => props.onAddDateChange(e.currentTarget.value)}
+            />
+            <FieldError
+              id="vax-add-date"
+              error={errors()["vax-add-date"] || undefined}
             />
           </div>
         </Show>
@@ -137,15 +226,10 @@ export default function VaccineForm(props: VaccineFormProps) {
         >
           Batal
         </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          disabled={addingVaccine() || !addChildId() || !addAntigen()}
-          onClick={() => props.onSubmit()}
-        >
+        <button type="submit" class="btn btn-sm" disabled={addingVaccine()}>
           {addingVaccine() ? "Mencatat…" : "Catat vaksin"}
         </button>
       </div>
-    </div>
+    </form>
   );
 }

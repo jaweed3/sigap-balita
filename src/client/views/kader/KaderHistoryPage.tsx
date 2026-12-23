@@ -5,6 +5,7 @@ import {
   fmtDateOnly,
   motherLabel,
   outcomeLabel,
+  periodLabelHuman,
   taskStatusLabel,
   taskStatusTone,
 } from "../../lib/format";
@@ -64,6 +65,15 @@ export default function KaderHistoryPage(props: {
                 ? "Belum ada riwayat pada periode ini."
                 : "Memuat riwayat…"}
             </div>
+            <Show when={props.loaded && period() !== "ALL"}>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={() => setPeriod("ALL")}
+              >
+                Lihat semua periode
+              </button>
+            </Show>
           </div>
         }
       >
@@ -85,7 +95,8 @@ export default function KaderHistoryPage(props: {
               </div>
               <div class="small muted">
                 {motherLabel(t)} · {ageLabel(t.date_of_birth)} · {t.rt_rw} ·
-                periode {t.period_label ?? "—"}
+                periode{" "}
+                {t.period_label ? periodLabelHuman(t.period_label) : "—"}
               </div>
               <Show when={t.outcome_code}>
                 <div

@@ -1,5 +1,17 @@
 import { createSignal, For, Show } from "solid-js";
 import { bidanApi, type BidanSettings, type ScanWeights } from "../../api";
+import FieldError, {
+  FieldHelper,
+  RequiredMark,
+} from "../../components/FieldError";
+import {
+  describedBy,
+  focusFirstError,
+  isDirtySnapshot,
+  parseIntInRange,
+  snapshotOf,
+  type FieldErrors,
+} from "../../lib/formValidation";
 import type { ActFn } from "./types";
 
 const WEIGHT_FIELDS: { key: keyof ScanWeights; label: string }[] = [
@@ -19,7 +31,11 @@ interface ScanConfigFormProps {
   onSaved: (next: BidanSettings) => void;
 }
 
-/** Form aturan pindaian bidan: ambang absen, kapasitas kader, jadwal, bobot skor. */
+/**
+ * Form aturan pindaian bidan: ambang absen, kapasitas kader, jadwal, bobot
+ * skor. Angka kosong/luar rentang ditolak per field (UNIDA-505), tidak
+ * ada lagi Number("") yang diam-diam jadi 0.
+ */
 export default function ScanConfigForm(props: ScanConfigFormProps) {
   const [trigger, setTrigger] = createSignal(
     String(props.initial.absent_months_trigger),
@@ -52,28 +68,63 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
     heightNotMeasured: String(props.initial.weights.heightNotMeasured),
     ageUnder12: String(props.initial.weights.ageUnder12),
   });
-  const [localError, setLocalError] = createSignal("");
+  const [errors, setErrors] = createSignal<FieldErrors>({});
+
+  const currentValues = () => ({
+    trigger: trigger(),
+    capacity: capacity(),
+    schedule: schedule(),
+    ruleKind: ruleKind(),
+    ruleDay: ruleDay(),
+    ruleWeekday: ruleWeekday(),
+    ruleNth: ruleNth(),
+    weights: weights(),
+  });
+  const [savedSnapshot, setSavedSnapshot] = createSignal(
+    snapshotOf(currentValues()),
+  );
+  const dirty = () => isDirtySnapshot(savedSnapshot(), currentValues());
+
+  function clearError(id: string) {
+    if (errors()[id]) setErrors({ ...errors(), [id]: "" });
+  }
 
   function save() {
-    setLocalError("");
-    const t = Number(trigger());
-    const c = Number(capacity());
+    const nextErrors: FieldErrors = {};
+    const t = parseIntInRange(trigger(), "Ambang absen beruntun", 1, 6);
+    if (!t.ok) nextErrors["scan-trigger"] = t.error;
+    const c = parseIntInRange(
+      capacity(),
+      "Kapasitas kunjungan per kader per minggu",
+      1,
+      50,
+    );
+    if (!c.ok) nextErrors["scan-capacity"] = c.error;
+    let day = 10;
+    if (ruleKind() === "day_of_month") {
+      const d = parseIntInRange(ruleDay(), "Tanggal hari buka", 1, 28);
+      if (!d.ok) nextErrors["scan-rule-day"] = d.error;
+      else day = d.value;
+    }
     const w: Partial<ScanWeights> = {};
     for (const f of WEIGHT_FIELDS) {
-      const v = Number(weights()[f.key]);
-      if (!Number.isInteger(v)) {
-        setLocalError(`Bobot "${f.label}" harus bilangan bulat.`);
-        return;
-      }
-      w[f.key] = v;
+      const v = parseIntInRange(weights()[f.key], `Bobot "${f.label}"`, 0, 100);
+      if (!v.ok) nextErrors[`scan-weight-${f.key}`] = v.error;
+      else w[f.key] = v.value;
     }
-    if (!Number.isInteger(t) || !Number.isInteger(c)) {
-      setLocalError("Ambang absen dan kapasitas harus bilangan bulat.");
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0 || !t.ok || !c.ok) {
+      focusFirstError(nextErrors, [
+        "scan-trigger",
+        "scan-capacity",
+        "scan-rule-day",
+        ...WEIGHT_FIELDS.map((f) => `scan-weight-${f.key}`),
+      ]);
       return;
     }
     const rule =
       ruleKind() === "day_of_month"
-        ? ({ kind: "day_of_month", day: Number(ruleDay()) } as const)
+        ? ({ kind: "day_of_month", day } as const)
         : ruleKind() === "nth_weekday"
           ? ({
               kind: "nth_weekday",
@@ -83,19 +134,29 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
           : null;
     void props.act(async () => {
       const next = await bidanApi.updateScanConfig({
-        absent_months_trigger: t,
-        weekly_visit_capacity_per_kader: c,
+        absent_months_trigger: t.value,
+        weekly_visit_capacity_per_kader: c.value,
         posyandu_schedule: schedule().trim() || null,
         posyandu_schedule_rule: rule,
         weights: w,
       });
+      setSavedSnapshot(snapshotOf(currentValues()));
       props.onSaved(next);
       return next;
-    }, "Aturan pindaian disimpan — run agen berikutnya memakai skor baru.");
+    }, "Aturan pindaian disimpan, run agen berikutnya memakai skor baru.");
   }
 
+  const errorFor = (id: string) => errors()[id] || undefined;
+
   return (
-    <div class="panel">
+    <form
+      class="panel"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
       <h2>Aturan pindaian</h2>
       <div
         style={{
@@ -105,30 +166,64 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
         }}
       >
         <div class="field">
-          <label for="scan-trigger">Ambang absen beruntun (bulan)</label>
+          <label for="scan-trigger">
+            Ambang absen beruntun (bulan)
+            <RequiredMark />
+          </label>
           <input
             id="scan-trigger"
             type="number"
             min="1"
             max="6"
+            required
+            aria-invalid={errorFor("scan-trigger") ? "true" : undefined}
+            aria-describedby={describedBy(
+              "scan-trigger",
+              errorFor("scan-trigger"),
+              true,
+            )}
             style={{ "max-width": "180px" }}
             value={trigger()}
-            onInput={(e) => setTrigger(e.currentTarget.value)}
+            onInput={(e) => {
+              setTrigger(e.currentTarget.value);
+              clearError("scan-trigger");
+            }}
           />
+          <FieldHelper id="scan-trigger">
+            Anak yang absen berturut-turut sebanyak ini bulan mulai
+            diprioritaskan untuk dikunjungi. Rentang 1-6 bulan.
+          </FieldHelper>
+          <FieldError id="scan-trigger" error={errorFor("scan-trigger")} />
         </div>
         <div class="field">
           <label for="scan-capacity">
             Kapasitas kunjungan per kader per minggu
+            <RequiredMark />
           </label>
           <input
             id="scan-capacity"
             type="number"
             min="1"
             max="50"
+            required
+            aria-invalid={errorFor("scan-capacity") ? "true" : undefined}
+            aria-describedby={describedBy(
+              "scan-capacity",
+              errorFor("scan-capacity"),
+              true,
+            )}
             style={{ "max-width": "180px" }}
             value={capacity()}
-            onInput={(e) => setCapacity(e.currentTarget.value)}
+            onInput={(e) => {
+              setCapacity(e.currentTarget.value);
+              clearError("scan-capacity");
+            }}
           />
+          <FieldHelper id="scan-capacity">
+            Batas tugas kunjungan yang dibagikan ke tiap kader dalam seminggu.
+            Rentang 1-50 kunjungan.
+          </FieldHelper>
+          <FieldError id="scan-capacity" error={errorFor("scan-capacity")} />
         </div>
       </div>
       <div class="field">
@@ -136,10 +231,14 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
         <input
           id="scan-schedule"
           type="text"
-          placeholder="Sabtu pertama tiap bulan pukul 08.00–11.00"
+          placeholder="Sabtu pertama tiap bulan pukul 08.00-11.00"
+          aria-describedby={describedBy("scan-schedule", undefined, true)}
           value={schedule()}
           onInput={(e) => setSchedule(e.currentTarget.value)}
         />
+        <FieldHelper id="scan-schedule">
+          Teks bebas yang ditampilkan ke ibu; boleh dikosongkan.
+        </FieldHelper>
       </div>
       <div class="field">
         <label for="scan-rule-kind">
@@ -157,16 +256,34 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
       </div>
       <Show when={ruleKind() === "day_of_month"}>
         <div class="field">
-          <label for="scan-rule-day">Tanggal hari buka (1–28)</label>
+          <label for="scan-rule-day">
+            Tanggal hari buka (1-28)
+            <RequiredMark />
+          </label>
           <input
             id="scan-rule-day"
             type="number"
             min="1"
             max="28"
+            required
+            aria-invalid={errorFor("scan-rule-day") ? "true" : undefined}
+            aria-describedby={describedBy(
+              "scan-rule-day",
+              errorFor("scan-rule-day"),
+              true,
+            )}
             style={{ "max-width": "180px" }}
             value={ruleDay()}
-            onInput={(e) => setRuleDay(e.currentTarget.value)}
+            onInput={(e) => {
+              setRuleDay(e.currentTarget.value);
+              clearError("scan-rule-day");
+            }}
           />
+          <FieldHelper id="scan-rule-day">
+            Tanggal yang sama tiap bulan; dibatasi 28 agar selalu ada di semua
+            bulan.
+          </FieldHelper>
+          <FieldError id="scan-rule-day" error={errorFor("scan-rule-day")} />
         </div>
       </Show>
       <Show when={ruleKind() === "nth_weekday"}>
@@ -212,6 +329,13 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
       <div class="small" style={{ "font-weight": 700, "margin-bottom": "6px" }}>
         Bobot skor per alasan
       </div>
+      <p
+        class="field-helper"
+        style={{ "margin-top": 0, "margin-bottom": "10px" }}
+      >
+        Makin besar bobot, makin tinggi prioritas anak dengan alasan itu. Bobot
+        0 berarti alasan tersebut tidak menambah skor. Rentang 0-100.
+      </p>
       <div
         style={{
           display: "grid",
@@ -222,35 +346,55 @@ export default function ScanConfigForm(props: ScanConfigFormProps) {
         <For each={WEIGHT_FIELDS}>
           {(f) => (
             <div class="field">
-              <label for={`scan-weight-${f.key}`}>{f.label}</label>
+              <label for={`scan-weight-${f.key}`}>
+                {f.label}
+                <RequiredMark />
+              </label>
               <input
                 id={`scan-weight-${f.key}`}
                 type="number"
                 min="0"
                 max="100"
+                required
+                aria-invalid={
+                  errorFor(`scan-weight-${f.key}`) ? "true" : undefined
+                }
+                aria-describedby={describedBy(
+                  `scan-weight-${f.key}`,
+                  errorFor(`scan-weight-${f.key}`),
+                )}
                 style={{ "max-width": "160px" }}
                 value={weights()[f.key]}
-                onInput={(e) =>
-                  setWeights({ ...weights(), [f.key]: e.currentTarget.value })
-                }
+                onInput={(e) => {
+                  setWeights({
+                    ...weights(),
+                    [f.key]: e.currentTarget.value,
+                  });
+                  clearError(`scan-weight-${f.key}`);
+                }}
+              />
+              <FieldError
+                id={`scan-weight-${f.key}`}
+                error={errorFor(`scan-weight-${f.key}`)}
               />
             </div>
           )}
         </For>
       </div>
-      <Show when={localError()}>
-        <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>
-          {localError()}
-        </p>
-      </Show>
-      <button
-        type="button"
-        class="btn btn-sm"
-        disabled={props.busy}
-        onClick={save}
-      >
-        Simpan aturan pindaian
-      </button>
-    </div>
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn-sm"
+          disabled={props.busy || !dirty()}
+        >
+          Simpan aturan pindaian
+        </button>
+        <Show when={dirty()}>
+          <span class="dirty-indicator" role="status">
+            Ada perubahan belum disimpan
+          </span>
+        </Show>
+      </div>
+    </form>
   );
 }

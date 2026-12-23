@@ -17,23 +17,26 @@ import {
 import { currentUser } from "../infrastructure/session";
 import { errorResponse, requireUser } from "../infrastructure/http";
 import { isDemoEnabled } from "../infrastructure/env";
+import { peerAddressOf, resolveClientIp } from "../infrastructure/clientIp";
 import { listDemoAccounts } from "../repositories/users";
 
-/** IP client untuk throttle demo-login (di belakang tunnel: CF-Connecting-IP). */
-function clientIp(headers: Record<string, string | undefined>): string {
-  const cf = headers["cf-connecting-ip"]?.trim();
-  if (cf) return cf;
-  const forwarded = headers["x-forwarded-for"]?.split(",")[0]?.trim();
-  return forwarded || "unknown";
+/** IP client untuk throttle: header proxy hanya dari peer tepercaya (UNIDA-511). */
+function clientIp(ctx: {
+  headers: Record<string, string | undefined>;
+  server?: unknown;
+  request: Request;
+}): string {
+  return resolveClientIp(ctx.headers, peerAddressOf(ctx));
 }
 
 export const authRoutes = new Elysia({ prefix: "/api/auth" })
   .post(
     "/login",
-    async ({ body, headers, set }) => {
+    async (ctx) => {
+      const { body, set } = ctx;
       const result = await login(body.username, body.password, {
         remember: body.remember ?? false,
-        ip: clientIp(headers),
+        ip: clientIp(ctx),
       });
       if (!result.ok) {
         if (result.reason === "locked") {
@@ -66,21 +69,21 @@ export const authRoutes = new Elysia({ prefix: "/api/auth" })
   // mode demo hidup di server (bukan dari env build-time frontend).
   .get("/config", () => ({ demo_enabled: isDemoEnabled() }))
 
-  .get("/demo-accounts", ({ set }) => {
+  .get("/demo-accounts", () => {
     if (!isDemoEnabled()) {
-      set.status = 404;
-      return { error: "Mode demo tidak aktif" };
+      return errorResponse(404, "Mode demo tidak aktif");
     }
     return { accounts: listDemoAccounts() };
   })
 
   .post(
     "/demo-login",
-    async ({ body, headers, set }) => {
+    async (ctx) => {
+      const { body, set } = ctx;
       if (!isDemoEnabled()) {
         return errorResponse(403, "Mode demo tidak aktif");
       }
-      const result = await loginDemo(body.username, clientIp(headers));
+      const result = await loginDemo(body.username, clientIp(ctx));
       if (!result.ok) {
         if (result.reason === "locked") {
           set.headers["retry-after"] = String(result.retryAfterSec);
@@ -128,8 +131,9 @@ export const authRoutes = new Elysia({ prefix: "/api/auth" })
     },
   )
 
-  .post("/logout", ({ headers, set }) => {
-    auditLogout(currentUser(headers), clientIp(headers));
+  .post("/logout", (ctx) => {
+    const { headers, set } = ctx;
+    auditLogout(currentUser(headers), clientIp(ctx));
     destroySession(headers);
     set.headers["set-cookie"] = clearSessionCookie();
     return { ok: true };

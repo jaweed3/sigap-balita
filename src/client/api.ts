@@ -29,6 +29,7 @@ export type {
   ImportRunDetail,
   KaderAssignment,
   ManagedUser,
+  PreReminderPreview,
   PreReminderResult,
   ScanConfigPatch,
   ScanWeights,

@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { importErrorLabel } from "../../../lib/format";
 import type { ImportRowView, ImportRowsResult } from "../../../api";
 import Pagination from "../../../components/Pagination";
 import { rowCells, type FileTab } from "./validationTables";
@@ -30,7 +31,7 @@ export default function ValidationTable(props: Props) {
             <tr>
               <th>Baris</th>
               <For each={props.headers}>{(h) => <th>{h}</th>}</For>
-              <th>Verdict</th>
+              <th>Hasil periksa</th>
             </tr>
           </thead>
           <tbody>
@@ -73,7 +74,8 @@ export default function ValidationTable(props: Props) {
                           class="small muted"
                           style={{ "margin-top": "4px" }}
                         >
-                          {row.error_code}: {row.error_message}
+                          {importErrorLabel(row.error_code)}:{" "}
+                          {row.error_message}
                         </div>
                       </Show>
                       <Show

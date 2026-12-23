@@ -1,5 +1,6 @@
 import { createEffect, onCleanup, Show } from "solid-js";
 import AgentFlowPanel from "./AgentFlowPanel";
+import Modal from "../../../components/Modal";
 
 /**
  * Popup "Cara agen menyusun daftar" — penjelasan proses agen atas
@@ -14,46 +15,32 @@ export default function AgentFlowModal(props: {
 }) {
   createEffect(() => {
     if (!props.open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
     onCleanup(() => {
-      window.removeEventListener("keydown", onKeyDown);
       document.getElementById("agent-flow-trigger")?.focus();
     });
   });
 
   return (
     <Show when={props.open}>
-      <div
-        class="modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="agent-flow-title"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) props.onClose();
-        }}
+      <Modal
+        labelledBy="agent-flow-title"
+        cardClass="modal-card modal-wide"
+        onClose={props.onClose}
       >
-        <div class="modal-card modal-wide">
-          <div class="agent-flow-modal-head">
-            <h2 id="agent-flow-title" style={{ margin: 0 }}>
-              Cara agen menyusun daftar
-            </h2>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm"
-              onClick={() => props.onClose()}
-            >
-              Tutup
-            </button>
-          </div>
-          <AgentFlowPanel
-            toolCalls={props.toolCalls}
-            agentRun={props.agentRun}
-          />
+        <div class="agent-flow-modal-head">
+          <h2 id="agent-flow-title" style={{ margin: 0 }}>
+            Cara agen menyusun daftar
+          </h2>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            onClick={() => props.onClose()}
+          >
+            Tutup
+          </button>
         </div>
-      </div>
+        <AgentFlowPanel toolCalls={props.toolCalls} agentRun={props.agentRun} />
+      </Modal>
     </Show>
   );
 }

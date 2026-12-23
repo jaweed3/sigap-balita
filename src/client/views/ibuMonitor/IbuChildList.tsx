@@ -14,6 +14,7 @@ interface Props {
   pagination: any;
   onOpen: (id: string) => void;
   onPage: (page: number) => void;
+  onResetFilters?: () => void;
 }
 
 /** Kartu daftar ibu & balita beserta pagination-nya. */
@@ -100,7 +101,18 @@ export default function IbuChildList(props: Props) {
               width="96"
               height="96"
             />
-            <div class="muted">Tidak ada ibu/balita yang cocok.</div>
+            <div class="muted">
+              Tidak ada ibu/balita yang cocok dengan pencarian/saringan ini.
+            </div>
+            {props.onResetFilters ? (
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={props.onResetFilters}
+              >
+                Hapus pencarian &amp; saringan
+              </button>
+            ) : null}
           </div>
         </Show>
       </div>

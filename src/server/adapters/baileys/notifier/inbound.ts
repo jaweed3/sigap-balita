@@ -1,6 +1,7 @@
 import { loadBaileysModule } from "./loader";
 import { extractInboundWhatsAppMessage, inboundMessageKind } from "../messages";
 import type { NotifierContext } from "./context";
+import { hasActiveRegisterInvite } from "../../../services/parentReply/voiceGate";
 
 /** Teruskan balasan masuk (pesan dari ibu/kader) ke handler workflow. */
 export async function handleMessagesUpsert(
@@ -29,7 +30,20 @@ export async function handleMessagesUpsert(
         `voice note masuk dari •••${inbound.fromPhone.slice(-4)} (${meta.seconds ?? "?"} detik, ${meta.mimetype ?? "audio"}, ptt=${meta.ptt === true ? "ya" : "tidak"})`,
       );
     }
-    if (inbound.audio && inbound.audio.bytes.length === 0) {
+    // Gerbang sebelum unduh (UNIDA-514): voice note terlalu besar atau
+    // dari nomor tanpa undangan pendataan aktif tidak diunduh ke memori
+    // sama sekali; service tetap menerima penandanya untuk log/balasan
+    // sopan tanpa STT.
+    const mayDownload =
+      inbound.audio &&
+      !inbound.audio.oversized &&
+      hasActiveRegisterInvite(inbound.fromPhone);
+    if (inbound.audio && !mayDownload) {
+      ctx.log(
+        `voice note dari •••${inbound.fromPhone.slice(-4)} tidak diunduh (${inbound.audio.oversized ? "melebihi batas ukuran/durasi" : "tanpa undangan pendataan aktif"})`,
+      );
+    }
+    if (inbound.audio && inbound.audio.bytes.length === 0 && mayDownload) {
       try {
         const mod = await loadBaileysModule();
         if (typeof mod.downloadMediaMessage === "function") {

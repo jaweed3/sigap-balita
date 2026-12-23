@@ -12,6 +12,7 @@ import type {
   ImportRunDetail,
   ImportRowsResult,
   ManagedUser,
+  PreReminderPreview,
   PreReminderResult,
   ScanConfigPatch,
 } from "./bidanTypes";
@@ -32,6 +33,11 @@ export const bidanApi = {
     ),
   sendPreReminders: (payload: { posyandu_date: string; offset_days: number }) =>
     typed<PreReminderResult>(api.api["pre-reminders"].post(payload)),
+  previewPreReminders: (payload: {
+    posyandu_date: string;
+    offset_days: number;
+  }) =>
+    typed<PreReminderPreview>(api.api["pre-reminders"].preview.post(payload)),
   updateKaderAssignment: (
     id: string,
     payload: { rt_rw: string; dasawisma: string | null },

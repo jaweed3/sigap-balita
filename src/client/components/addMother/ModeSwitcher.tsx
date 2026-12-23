@@ -6,6 +6,7 @@ export default function ModeSwitcher(props: {
     <div class="filter-row" role="tablist" aria-label="Cara pengisian">
       <button
         type="button"
+        aria-pressed={props.mode === "manual"}
         class={`pill-btn ${props.mode === "manual" ? "active" : ""}`}
         onClick={() => props.onSwitch("manual")}
       >
@@ -13,6 +14,7 @@ export default function ModeSwitcher(props: {
       </button>
       <button
         type="button"
+        aria-pressed={props.mode === "whatsapp"}
         class={`pill-btn ${props.mode === "whatsapp" ? "active" : ""}`}
         onClick={() => props.onSwitch("whatsapp")}
       >

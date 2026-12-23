@@ -164,7 +164,7 @@ export function listTaskOutcomesAcrossLiveTasks(
     SELECT t.id AS task_id, t.status, t.priority_score, t.reason_flags,
            c.child_name, c.child_alias, c.sex, c.mother_name, c.rt_rw, c.date_of_birth,
            sc.period_label,
-           o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.reported_at,
+           o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.weight_kg, o.reported_at,
            u.display_name AS kader_label
     FROM visit_outcomes o
     JOIN visit_tasks t ON t.id = o.task_id

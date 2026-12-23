@@ -59,10 +59,10 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
     {
       query: t.Object({
         scope: t.Optional(t.Union([t.Literal("latest"), t.Literal("history")])),
-        cycle_id: t.Optional(t.String()),
-        q: t.Optional(t.String()),
-        rt: t.Optional(t.String()),
-        status: t.Optional(t.String()),
+        cycle_id: t.Optional(t.String({ maxLength: 64 })),
+        q: t.Optional(t.String({ maxLength: 200 })),
+        rt: t.Optional(t.String({ maxLength: 64 })),
+        status: t.Optional(t.String({ maxLength: 64 })),
       }),
     },
   )
@@ -109,8 +109,8 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
       query: t.Object({
         page: t.Optional(t.Numeric()),
         perPage: t.Optional(t.Numeric()),
-        q: t.Optional(t.String()),
-        rt: t.Optional(t.String()),
+        q: t.Optional(t.String({ maxLength: 200 })),
+        rt: t.Optional(t.String({ maxLength: 64 })),
         status: t.Optional(
           t.Union([t.Literal("all"), t.Literal("attention"), t.Literal("ok")]),
         ),
@@ -159,6 +159,7 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
           {
             absenceReason: body.absence_reason ?? null,
             promisedDate: body.promised_date ?? null,
+            weightKg: body.weight_kg ?? null,
           },
         );
         return { ok: true, ...r };
@@ -192,6 +193,8 @@ export const kaderRoutes = new Elysia({ prefix: "/api" })
           ]),
         ),
         promised_date: t.Optional(t.String({ maxLength: 32 })),
+        // Berat terstruktur kg (UNIDA-518); rentang ditegakkan service.
+        weight_kg: t.Optional(t.Number()),
         client_mutation_id: t.String({ minLength: 1, maxLength: 128 }),
       }),
     },

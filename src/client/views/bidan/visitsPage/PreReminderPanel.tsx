@@ -1,5 +1,15 @@
-import { createEffect, For, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import Modal from "../../../components/Modal";
+import FieldError, { RequiredMark } from "../../../components/FieldError";
+import { describedBy, focusFirstError } from "../../../lib/formValidation";
 import type { PosyanduScheduleRule } from "../../../../shared/posyanduSchedule";
+import { bidanApi, type PreReminderPreview } from "../../../api";
+import {
+  exactRecipientPreviewText,
+  preReminderProviderText,
+  recipientPreviewText,
+  renderPreReminderExample,
+} from "../../../lib/preReminder";
 
 export interface KaderOverload {
   label: string;
@@ -28,15 +38,73 @@ export default function PreReminderPanel(props: {
   preResult: string;
   overloads: KaderOverload[];
   capacity: number;
+  /** Total balita terdaftar: batas atas penerima (saringan persis di server). */
+  childrenTotal?: number | null;
+  /** Template pengingat dari Pengaturan; kosong = template bawaan. */
+  messageTemplate?: string;
 }) {
+  const [dateError, setDateError] = createSignal("");
+  // Pratinjau exact dari server (UNIDA-506); gagal = cadangan batas atas.
+  const [preview, setPreview] = createSignal<PreReminderPreview | null>(null);
+  const [previewState, setPreviewState] = createSignal<
+    "idle" | "loading" | "ok" | "failed"
+  >("idle");
   createEffect(() => {
-    if (!props.showManual) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onToggleManual();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+    const open = props.showManual;
+    const date = props.preDate;
+    const offset = props.preOffset;
+    void props.preResult; // muat ulang sesudah kirim: already_sent berubah
+    if (!open || !date) {
+      setPreview(null);
+      setPreviewState("idle");
+      return;
+    }
+    setPreviewState("loading");
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      bidanApi
+        .previewPreReminders({
+          posyandu_date: date,
+          offset_days: Number(offset),
+        })
+        .then((r) => {
+          if (cancelled) return;
+          setPreview(r);
+          setPreviewState("ok");
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setPreview(null);
+          setPreviewState("failed");
+        });
+    }, 300);
+    onCleanup(() => {
+      cancelled = true;
+      clearTimeout(timer);
+    });
   });
+  const exact = () => (previewState() === "ok" ? preview() : null);
+  const sendDisabled = () =>
+    props.busy ||
+    previewState() === "loading" ||
+    (exact() ? exact()!.recipients === 0 : props.childrenTotal === 0);
+  const sendLabel = () => {
+    const p = exact();
+    if (p) return `Kirim ke ${p.recipients} ibu`;
+    return props.childrenTotal
+      ? `Kirim ke hingga ${props.childrenTotal} ibu`
+      : "Kirim pengingat ke ibu";
+  };
+
+  function send() {
+    if (!props.preDate) {
+      setDateError("Tanggal posyandu wajib diisi.");
+      focusFirstError({ "pre-reminder-date": "x" }, ["pre-reminder-date"]);
+      return;
+    }
+    setDateError("");
+    props.onSendPreReminder();
+  }
 
   return (
     <div class="reminder-wrap">
@@ -85,38 +153,59 @@ export default function PreReminderPanel(props: {
       </div>
 
       <Show when={props.showManual}>
-        <div
-          class="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kirim pengingat manual sekali"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) props.onToggleManual();
-          }}
+        <Modal
+          label="Kirim pengingat manual sekali"
+          onClose={props.onToggleManual}
         >
-          <div class="modal-card">
-            <h2 style={{ margin: "0 0 4px" }}>Kirim pengingat manual sekali</h2>
-            <p class="small muted" style={{ margin: 0 }}>
-              Sekali kirim untuk tanggal pilihan — hanya ke ibu yang nomor
-              WA-nya tercatat. Kegiatan beraturan diatur sekali di Pengaturan
-              agar terkirim otomatis.
-            </p>
+          <h2 style={{ margin: "0 0 4px" }}>Kirim pengingat manual sekali</h2>
+          <p class="small muted" style={{ margin: 0 }}>
+            Sekali kirim untuk tanggal pilihan — hanya ke ibu yang nomor WA-nya
+            tercatat. Kegiatan beraturan diatur sekali di Pengaturan agar
+            terkirim otomatis.
+          </p>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
             <div class="reminder-modal-form">
               <div class="field reminder-field">
-                <label for="pre-reminder-date">Tanggal posyandu</label>
+                <label for="pre-reminder-date">
+                  Tanggal posyandu
+                  <RequiredMark />
+                </label>
                 <input
                   id="pre-reminder-date"
                   type="date"
                   lang="id-ID"
                   value={props.preDate}
                   min={props.todayIso}
-                  onInput={(e) => props.onPreDateChange(e.currentTarget.value)}
+                  required
+                  aria-invalid={dateError() ? "true" : undefined}
+                  aria-describedby={describedBy(
+                    "pre-reminder-date",
+                    dateError() || undefined,
+                  )}
+                  onInput={(e) => {
+                    props.onPreDateChange(e.currentTarget.value);
+                    if (dateError()) setDateError("");
+                  }}
+                />
+                <FieldError
+                  id="pre-reminder-date"
+                  error={dateError() || undefined}
                 />
               </div>
               <div class="field reminder-field">
-                <label for="pre-reminder-offset">Kirim sebagai</label>
+                <label for="pre-reminder-offset">
+                  Kirim sebagai
+                  <RequiredMark />
+                </label>
                 <select
                   id="pre-reminder-offset"
+                  required
                   value={props.preOffset}
                   onChange={(e) =>
                     props.onPreOffsetChange(e.currentTarget.value)
@@ -128,19 +217,61 @@ export default function PreReminderPanel(props: {
                 </select>
               </div>
             </div>
+            <div
+              class="small"
+              role="status"
+              aria-label="Pratinjau penerima dan isi pesan"
+              style={{
+                "margin-top": "12px",
+                padding: "10px 12px",
+                border: "1px solid var(--line)",
+                "border-radius": "10px",
+                background: "var(--surface-alt)",
+              }}
+            >
+              <b>Sebelum kirim, periksa dulu.</b>{" "}
+              <Show when={previewState() === "loading"}>
+                Menghitung penerima persis…
+              </Show>
+              <Show when={exact()}>
+                {(p) => (
+                  <>
+                    {exactRecipientPreviewText(p())}{" "}
+                    {preReminderProviderText(p().provider)}
+                  </>
+                )}
+              </Show>
+              <Show when={previewState() === "failed"}>
+                Pratinjau persis belum bisa dimuat dari server, jadi ini
+                perkiraan batas atas.{" "}
+                {recipientPreviewText(props.childrenTotal)}
+              </Show>
+              <Show when={previewState() === "idle"}>
+                {recipientPreviewText(props.childrenTotal)}
+              </Show>
+              <div style={{ "margin-top": "8px" }}>
+                <span class="muted">
+                  {exact()?.example_message
+                    ? "Contoh isi pesan (penerima pertama):"
+                    : "Contoh isi pesan:"}
+                </span>
+                <blockquote style={{ margin: "4px 0 0" }}>
+                  {exact()?.example_message ??
+                    renderPreReminderExample(
+                      props.messageTemplate ?? "",
+                      props.preDate,
+                    )}
+                </blockquote>
+              </div>
+            </div>
             <Show when={props.preResult}>
-              <div class="small" style={{ "margin-top": "10px" }}>
+              <div class="small" role="status" style={{ "margin-top": "10px" }}>
                 {props.preResult}
               </div>
             </Show>
             <div class="reminder-modal-actions">
-              <button
-                type="button"
-                class="btn"
-                disabled={props.busy || !props.preDate}
-                onClick={props.onSendPreReminder}
-              >
-                Kirim pengingat ke ibu
+              <button type="submit" class="btn" disabled={sendDisabled()}>
+                {sendLabel()}
               </button>
               <button
                 type="button"
@@ -150,8 +281,8 @@ export default function PreReminderPanel(props: {
                 Batal
               </button>
             </div>
-          </div>
-        </div>
+          </form>
+        </Modal>
       </Show>
 
       <For each={props.overloads}>

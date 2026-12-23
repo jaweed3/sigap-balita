@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS visit_outcomes (
   notes TEXT,
   absence_reason TEXT,
   promised_date TEXT,
+  weight_kg REAL,
   client_mutation_id TEXT NOT NULL UNIQUE,
   reported_at TEXT NOT NULL DEFAULT (datetime('now')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))

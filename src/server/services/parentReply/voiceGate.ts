@@ -7,6 +7,8 @@ import { getConversation } from "../../repositories/whatsapp";
 import { buildVoiceNoInviteText } from "../../domain/parentBot";
 import { maskPhone } from "../../domain/phone";
 import { findPosyandu } from "../../repositories/posyandus";
+import { isVoiceNoteWithinLimits } from "../../domain/voiceNote";
+import { normalizePhone } from "../../domain/phone";
 import type { Transcriber } from "../../ports/transcriber";
 import type { ParentReplyResult } from "../registerFlow";
 import type { ConvDraft, ParentReplyInput } from "./context";
@@ -16,6 +18,14 @@ export interface EarlyConversation {
   earlyDraft: ConvDraft | null;
   invitedRecently: boolean;
   registerActive: boolean;
+}
+
+/**
+ * Gerbang undangan untuk adapter transport: audio hanya boleh diunduh
+ * bila nomor ini sedang dalam undangan/draf pendataan aktif (UNIDA-514).
+ */
+export function hasActiveRegisterInvite(rawPhone: string): boolean {
+  return readEarlyConversation(normalizePhone(rawPhone)).registerActive;
 }
 
 /** Baca draf sesi awal: status undangan register untuk nomor pengirim. */
@@ -97,7 +107,20 @@ export async function transcribeVoiceNote(args: {
 }): Promise<string> {
   const { transcriber, input, phone } = args;
   let bodyText = args.bodyText;
-  if (!bodyText.trim() && input.audio?.bytes?.length && transcriber) {
+  const withinLimits =
+    input.audio &&
+    !input.audio.oversized &&
+    isVoiceNoteWithinLimits({
+      seconds: input.audio.seconds,
+      fileLength: input.audio.fileLength,
+      byteLength: input.audio.bytes?.length,
+    });
+  if (
+    !bodyText.trim() &&
+    input.audio?.bytes?.length &&
+    transcriber &&
+    withinLimits
+  ) {
     bodyText =
       (await transcriber
         .transcribe(input.audio.bytes, input.audio.mimeType)

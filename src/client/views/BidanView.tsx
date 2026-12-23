@@ -1,12 +1,25 @@
-import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
 import Sidebar from "../components/Sidebar";
+import {
+  loadSidebarCollapsed,
+  saveSidebarCollapsed,
+} from "../lib/sidebarPreference";
 import OnboardingFlow from "../components/OnboardingFlow";
 import LoadingOverlay from "../components/LoadingOverlay";
+import { PanelLoading } from "../components/Alert";
 import ErrorPage from "../components/ErrorPage";
 import FeedbackPopup from "../components/FeedbackPopup";
 import WorkReminder from "../components/WorkReminder";
 import type { PublicUser } from "../../shared/types";
 import { useOnboarding } from "../lib/useOnboarding";
+import { titleForAppPage } from "../lib/documentTitle";
 import { countTasks, filterTasks, pageTitleFor } from "./bidan/selectors";
 import { useBidanData } from "./bidan/useBidanData";
 import { useHashPageTab } from "./bidan/useHashPageTab";
@@ -47,8 +60,17 @@ export default function BidanView(props: {
 
   const [filter, setFilter] = createSignal<QueueFilter>("all");
   const [query, setQuery] = createSignal("");
-  // Sidebar default terlipat (icon rail) supaya konten yang bersih di depan.
-  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(true);
+  // Sidebar default terbuka (label/badge/demo terlihat); pilihan lipat
+  // pengguna diingat per peran (UNIDA-502).
+  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(
+    loadSidebarCollapsed("BIDAN"),
+  );
+  const toggleSidebar = () => {
+    setSidebarCollapsed((c) => {
+      saveSidebarCollapsed("BIDAN", !c);
+      return !c;
+    });
+  };
   const [detailTaskId, setDetailTaskId] = createSignal<string | null>(null);
   const [approveTaskId, setApproveTaskId] = createSignal<string | null>(null);
   const {
@@ -56,7 +78,7 @@ export default function BidanView(props: {
     reopened: reopenedOnboarding,
     close: closeOnboarding,
     reopen: reopenOnboarding,
-  } = useOnboarding("sigap_onboarded_bidan_v3");
+  } = useOnboarding("sigap_onboarded_bidan_v3", props.user.id);
 
   function closeDetail() {
     setDetailTaskId(null);
@@ -120,6 +142,14 @@ export default function BidanView(props: {
   const pageTitle = () =>
     pageTitleFor(page(), data()?.cycle?.period_label ?? undefined);
 
+  createEffect(() => {
+    document.title = titleForAppPage({
+      pageTitle: pageTitle(),
+      posyanduName: data()?.posyandu?.name,
+      isDemo: props.user.is_demo,
+    });
+  });
+
   const pageSubtitle = () =>
     page() === "agent"
       ? "Jalankan analisis cepat dari data kunjungan untuk menemukan anak yang perlu perhatian lebih."
@@ -144,10 +174,8 @@ export default function BidanView(props: {
       }
     >
       <div class={`app-shell ${sidebarCollapsed() ? "collapsed" : ""}`}>
-        <LoadingOverlay
-          show={busy() || (!data() && !err())}
-          message={busy() ? "Sebentar ya, lagi diproses…" : undefined}
-        />
+        {/* Overlay penuh hanya muat awal; aksi kecil cukup indikator panel. */}
+        <LoadingOverlay show={!data() && !err()} />
         <FeedbackPopup
           feedback={feedback()}
           onClose={() => setFeedback(null)}
@@ -158,12 +186,13 @@ export default function BidanView(props: {
           items={navItems()}
           activeId={page()}
           collapsed={sidebarCollapsed()}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onToggleCollapse={toggleSidebar}
           onSelect={(id) => goToPage(id as PageTab)}
           onLogout={props.onLogout}
         />
 
-        <main class="main-area">
+        <main class="main-area" aria-busy={busy()}>
+          <PanelLoading show={busy() && !!data()} />
           <BidanPageHeader
             title={pageTitle()}
             periodLabel={

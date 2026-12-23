@@ -1,6 +1,12 @@
 import { createSignal, For, Show } from "solid-js";
 import { bidanApi, type BidanSettings, type KaderAssignment } from "../../api";
 import type { ActFn } from "./types";
+import FieldError, { RequiredMark } from "../../components/FieldError";
+import {
+  describedBy,
+  focusFirstError,
+  type FieldErrors,
+} from "../../lib/formValidation";
 
 interface KaderAssignmentsFormProps {
   initial: KaderAssignment[];
@@ -27,15 +33,45 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
     ),
   );
 
+  const [errors, setErrors] = createSignal<FieldErrors>({});
+  const [saved, setSaved] = createSignal<
+    Record<string, { rt_rw: string; dasawisma: string }>
+  >(
+    Object.fromEntries(
+      props.initial.map((a) => [
+        a.id,
+        { rt_rw: a.rt_rw, dasawisma: a.dasawisma ?? "" },
+      ]),
+    ),
+  );
+  const isDirty = (a: KaderAssignment) => {
+    const d = drafts()[a.id];
+    const base = saved()[a.id];
+    return (
+      !!d &&
+      !!base &&
+      (d.rt_rw !== base.rt_rw || d.dasawisma !== base.dasawisma)
+    );
+  };
+
   function save(a: KaderAssignment) {
     const d = drafts()[a.id];
     if (!d) return;
+    const id = `assign-rt-${a.id}`;
+    if (!d.rt_rw.trim()) {
+      const errs = { [id]: "RT/RW wajib diisi." };
+      setErrors(errs);
+      focusFirstError(errs, [id]);
+      return;
+    }
+    setErrors({});
     void props.act(
       async () => {
         const next = await bidanApi.updateKaderAssignment(a.id, {
           rt_rw: d.rt_rw.trim(),
           dasawisma: d.dasawisma.trim() || null,
         });
+        setSaved({ ...saved(), [a.id]: { ...d } });
         props.onSaved(next);
         return next;
       },
@@ -56,7 +92,12 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
       >
         <For each={props.initial}>
           {(a) => (
-            <div
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(a);
+              }}
               style={{
                 "border-bottom": "1px solid var(--line)",
                 padding: "10px 0",
@@ -64,10 +105,21 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
             >
               <strong>{cleanLabel(a.kader_label)}</strong>
               <div class="field" style={{ "margin-top": "8px" }}>
-                <label for={`assign-rt-${a.id}`}>RT/RW</label>
+                <label for={`assign-rt-${a.id}`}>
+                  RT/RW
+                  <RequiredMark />
+                </label>
                 <input
                   id={`assign-rt-${a.id}`}
                   type="text"
+                  required
+                  aria-invalid={
+                    errors()[`assign-rt-${a.id}`] ? "true" : undefined
+                  }
+                  aria-describedby={describedBy(
+                    `assign-rt-${a.id}`,
+                    errors()[`assign-rt-${a.id}`] || undefined,
+                  )}
                   value={drafts()[a.id]?.rt_rw ?? ""}
                   onInput={(e) =>
                     setDrafts({
@@ -78,6 +130,10 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
                       },
                     })
                   }
+                />
+                <FieldError
+                  id={`assign-rt-${a.id}`}
+                  error={errors()[`assign-rt-${a.id}`] || undefined}
                 />
               </div>
               <div class="field">
@@ -97,15 +153,21 @@ export default function KaderAssignmentsForm(props: KaderAssignmentsFormProps) {
                   }
                 />
               </div>
-              <button
-                type="button"
-                class="btn btn-sm"
-                disabled={props.busy}
-                onClick={() => save(a)}
-              >
-                Simpan penugasan
-              </button>
-            </div>
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  class="btn btn-sm"
+                  disabled={props.busy || !isDirty(a)}
+                >
+                  Simpan penugasan
+                </button>
+                <Show when={isDirty(a)}>
+                  <span class="dirty-indicator" role="status">
+                    Ada perubahan belum disimpan
+                  </span>
+                </Show>
+              </div>
+            </form>
           )}
         </For>
       </Show>

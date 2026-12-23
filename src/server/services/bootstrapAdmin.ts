@@ -8,9 +8,10 @@ import {
 import { insertUser } from "../repositories/users";
 import { audit } from "../repositories/audit";
 import { PASSWORD_MIN_LENGTH } from "./authService";
-import { isBlocklistedSeedPassword } from "./demoPassword";
+import { isBlocklistedSeedPassword } from "./passwordBlocklist";
 import { defaultScanConfigJson, defaultTemplatesJson } from "./seedService";
 import { DomainError } from "./workflowService";
+import { isProductionEnv } from "../infrastructure/env";
 
 /**
  * Bootstrap satu-satunya akun asli: posyandu `kind='real'` + bidan pertama.
@@ -56,10 +57,7 @@ export async function createRealPosyanduWithAdmin(
       `Kata sandi bidan minimal ${PASSWORD_MIN_LENGTH} karakter.`,
     );
   }
-  if (
-    env.NODE_ENV === "production" &&
-    isBlocklistedSeedPassword(input.password)
-  ) {
+  if (isProductionEnv(env) && isBlocklistedSeedPassword(input.password)) {
     throw new DomainError(
       400,
       "Kata sandi bidan termasuk sandi umum — pakai sandi kuat yang unik.",

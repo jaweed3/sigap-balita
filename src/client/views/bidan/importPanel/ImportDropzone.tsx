@@ -40,6 +40,7 @@ export default function ImportDropzone(props: Props) {
         Pilih File
         <input
           type="file"
+          aria-label="Pilih file impor (satu register, atau tiga file sekaligus)"
           style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"
           multiple
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheetml"
@@ -56,7 +57,7 @@ export default function ImportDropzone(props: Props) {
         aria-hidden="true"
       />
       <Show when={props.detectNote}>
-        <div class="small muted" style={{ "margin-top": "8px" }}>
+        <div class="small muted" role="status" style={{ "margin-top": "8px" }}>
           {props.detectNote}
         </div>
       </Show>

@@ -27,6 +27,8 @@ export interface ImportPanelActionsDeps {
   setLocalError: Setter<string>;
   setUploading: Setter<boolean>;
   setDetectNote: Setter<string>;
+  /** File yang jenisnya tak dikenali, menunggu bidan menentukannya. */
+  setUnknownFile: Setter<File | null>;
   detail: Accessor<ImportRunDetail | null>;
 }
 
@@ -50,6 +52,7 @@ export function useImportPanelActions(deps: ImportPanelActionsDeps) {
     setLocalError,
     setUploading,
     setDetectNote,
+    setUnknownFile,
     detail,
     onValidated,
   } = deps;
@@ -84,6 +87,7 @@ export function useImportPanelActions(deps: ImportPanelActionsDeps) {
   async function applyFiles(files: File[]): Promise<void> {
     if (files.length === 0) return;
     setLocalError("");
+    setUnknownFile(null);
     const classified: Array<{ file: File; kind: ImportFileKind | null }> = [];
     const periodCandidates: string[] = [];
     for (const f of files) {
@@ -136,13 +140,16 @@ export function useImportPanelActions(deps: ImportPanelActionsDeps) {
       setDetectNote(
         `Terdeteksi: ${labels.join(" + ")}.` +
           (missing.length > 0
-            ? ` Masih kurang: ${missing.join(", ")} — pilih/pakai slot di bawah.`
+            ? ` Masih kurang: ${missing.join(", ")} — tambahkan lewat kotak pilih file yang sama.`
             : " Paket lengkap, siap diunggah."),
       );
       return;
     }
+    // Satu jalur tetap: file tak dikenal tidak dibuang diam-diam, bidan
+    // menentukan jenisnya sekali lewat tombol pemulihan di panel.
+    setUnknownFile(classified[0]?.file ?? null);
     setDetectNote(
-      "File yang dipilih belum dikenali jenisnya. Pilih lewat slot di bawah sesuai isinya (register lengkap, atau Anak/Penimbangan/Imunisasi).",
+      "Jenis file ini belum dikenali dari nama/isinya. Tentukan jenisnya di bawah, atau batalkan dan pilih file lain.",
     );
   }
 
@@ -167,7 +174,7 @@ export function useImportPanelActions(deps: ImportPanelActionsDeps) {
       (!childrenFile() || !measurementsFile() || !immunizationsFile())
     ) {
       setLocalError(
-        "Pilih ketiga file dulu: children.csv, measurements.csv, immunizations.csv.",
+        "Pilih ketiga file dulu lewat kotak di atas: children.csv, measurements.csv, immunizations.csv.",
       );
       return;
     }

@@ -10,10 +10,10 @@ import {
 } from "../../repositories/cycles";
 import {
   getChild,
-  listChildren,
-  listImmunizations,
+  immunizationCountsByChild,
+  listChildrenFiltered,
   listImmunizationsByChild,
-  listMeasurements,
+  listLatestMeasurementsPerChild,
   listMeasurementsByChild,
 } from "../../repositories/children";
 import { findPosyandu } from "../../repositories/posyandus";
@@ -101,6 +101,11 @@ export function getKaderTaskBrief(user: UserRow, taskId: string) {
           dasawisma: child.dasawisma,
           has_kia_book: child.has_kia_book,
           birth_weight_kg: child.birth_weight_kg,
+          // Field kesehatan hanya di brief satu tugas yang dibuka kader,
+          // bukan di daftar semua tugas (minimisasi UNIDA-513).
+          health_history: child.health_history ?? null,
+          allergies: child.allergies ?? null,
+          blood_type: child.blood_type ?? null,
           status: child.status,
         }
       : null,
@@ -133,11 +138,9 @@ export interface KaderChildrenQuery {
  * Bila penugasan kader_assignments kosong, RT diambil dari tugas kader
  * (siklus terakhir + riwayat) agar kader lama tetap bisa memakai halaman ini.
  *
- * Catatan Fase 2C (belum dikerjakan — benchmark dulu): seperti monitor
- * bidan, semua penimbangan/imunisasi posyandu dimuat lalu difilter RT
- * kader di memori. Median seed ±8ms. Bila membesar, filter RT & hitungan
- * didorong ke SQL dan penilaian hanya untuk halaman aktif (lihat
- * childrenMonitoring.ts).
+ * Read path (UNIDA-521): wilayah/q/RT difilter SQL, penimbangan hanya
+ * 2 terakhir per anak wilayah, imunisasi hanya hitungan agregat —
+ * seluruh posyandu tidak lagi dimuat ke memori.
  */
 export function getKaderChildren(
   user: UserRow,
@@ -149,13 +152,7 @@ export function getKaderChildren(
     const own = listKaderTasks(user.id, user.posyandu_id, { scope: "history" });
     rts = [...new Set(own.map((t: any) => t.rt_rw as string).filter(Boolean))];
   }
-  const rtSet = new Set(rts);
 
-  const children = listChildren(user.posyandu_id).filter((c) =>
-    rtSet.has(c.rt_rw),
-  );
-  const measurements = listMeasurements(user.posyandu_id);
-  const immunizations = listImmunizations(user.posyandu_id);
   const cycle = latestCycle(user.posyandu_id);
   const tasks = cycle
     ? listTasksForCycle(cycle.id).filter(
@@ -163,32 +160,40 @@ export function getKaderChildren(
       )
     : [];
   const referrals = cycle ? listReferralsForCycle(cycle.id) : [];
+  const taskByChild = new Map<string, any>();
+  for (const t of tasks) taskByChild.set(t.child_id, t);
+  const refByChild = new Map<string, any>();
+  for (const r of referrals) refByChild.set(r.child_id, r);
+  const posyandu = findPosyandu(user.posyandu_id);
 
+  const wilayah = listChildrenFiltered(user.posyandu_id, { rts });
+  const wilayahIds = wilayah.map((c) => c.id);
+  const measurements = listLatestMeasurementsPerChild(
+    user.posyandu_id,
+    wilayahIds,
+  );
   const measByChild = new Map<string, typeof measurements>();
   for (const m of measurements) {
     const arr = measByChild.get(m.child_id) ?? [];
     arr.push(m);
     measByChild.set(m.child_id, arr);
   }
-  const immByChild = new Map<string, typeof immunizations>();
-  for (const im of immunizations) {
-    const arr = immByChild.get(im.child_id) ?? [];
-    arr.push(im);
-    immByChild.set(im.child_id, arr);
-  }
-  const taskByChild = new Map<string, any>();
-  for (const t of tasks) taskByChild.set(t.child_id, t);
-  const refByChild = new Map<string, any>();
-  for (const r of referrals) refByChild.set(r.child_id, r);
+  const counts = immunizationCountsByChild(user.posyandu_id, wilayahIds);
 
-  const posyandu = findPosyandu(user.posyandu_id);
-  const all = children.map((c) => {
+  const all = wilayah.map((c) => {
     const mList = measByChild.get(c.id) ?? [];
-    const iList = immByChild.get(c.id) ?? [];
+    const childCounts = counts.get(c.id) ?? {
+      given: 0,
+      missed: 0,
+      due: 0,
+      total: 0,
+    };
     const assessed = assessMeasurements(mList);
     const reasons = attentionReasons({
       measurements: mList,
-      immunizations: iList,
+      immunizations: Array.from({ length: childCounts.missed }, () => ({
+        dose_status: "MISSED",
+      })),
       hasActiveTask: taskByChild.has(c.id),
       hasActiveReferral: refByChild.has(c.id),
     });
@@ -208,10 +213,7 @@ export function getKaderChildren(
         assessed.length > 0 ? assessed[assessed.length - 1] : null,
       prev_measurement:
         assessed.length > 1 ? assessed[assessed.length - 2] : null,
-      immunization_counts: immunizationCounts(iList),
-      // Array imunisasi penuh sengaja tidak dikirim di list Wilayah Saya
-      // (dulu ±18 KB/halaman); halaman ini hanya menampilkan hitungan
-      // terlewat — rincian per vaksin ada di brief tugas.
+      immunization_counts: childCounts,
       active_task: activeTask
         ? {
             id: activeTask.id,
@@ -252,7 +254,7 @@ export function getKaderChildren(
       attention: all.filter((c) => c.needs_attention).length,
       ok: all.filter((c) => !c.needs_attention).length,
     },
-    rt_list: [...rtSet].sort(),
+    rt_list: [...new Set(rts)].sort(),
   };
 }
 

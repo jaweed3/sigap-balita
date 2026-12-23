@@ -90,17 +90,17 @@ export default function Sidebar(props: {
               height="36"
             />
           </div>
-          <Show when={!props.collapsed}>
-            <div class="brand-copy">
-              <div class="brand-title">SigapBalita</div>
-              <div class="brand-sub">
-                {props.user.posyandu_name || "Posyandu"}
-              </div>
-              <Show when={props.user.is_demo}>
-                <div class="sidebar-demo-badge">MODE DEMO</div>
-              </Show>
+          {/* Selalu di DOM: MODE DEMO wajib terlihat walau terlipat/mobile;
+              CSS yang menyembunyikan judul secara visual saat terlipat. */}
+          <div class="brand-copy">
+            <div class="brand-title">SigapBalita</div>
+            <div class="brand-sub">
+              {props.user.posyandu_name || "Posyandu"}
             </div>
-          </Show>
+            <Show when={props.user.is_demo}>
+              <div class="sidebar-demo-badge">MODE DEMO</div>
+            </Show>
+          </div>
           <Show when={props.onToggleCollapse}>
             <button
               type="button"
@@ -109,6 +109,7 @@ export default function Sidebar(props: {
               aria-label={
                 props.collapsed ? "Perluas sidebar" : "Kecilkan sidebar"
               }
+              aria-expanded={!props.collapsed}
               onClick={() => props.onToggleCollapse?.()}
             >
               <IconChevron right={props.collapsed} />
@@ -116,16 +117,13 @@ export default function Sidebar(props: {
           </Show>
         </div>
 
-        <Show when={!props.collapsed}>
-          <div class="sidebar-section-label">Menu</div>
-        </Show>
+        <div class="sidebar-section-label">Menu</div>
         <nav class="sidebar-nav" aria-label="Navigasi utama">
           <For each={props.items}>
             {(item, i) => (
               <>
                 <Show
                   when={
-                    !props.collapsed &&
                     item.section &&
                     item.section !== props.items[i() - 1]?.section
                   }
@@ -140,24 +138,24 @@ export default function Sidebar(props: {
                 <button
                   type="button"
                   title={item.label}
-                  aria-label={item.label}
+                  aria-label={
+                    item.badge !== undefined && item.badge > 0
+                      ? `${item.label}, ${item.badge} item perlu perhatian`
+                      : item.label
+                  }
+                  aria-current={props.activeId === item.id ? "page" : undefined}
                   class={`nav-item ${props.activeId === item.id ? "active" : ""}`}
                   onClick={() => props.onSelect(item.id)}
                 >
                   <span class="nav-item-label">
                     <Show when={item.icon}>{item.icon}</Show>
-                    <Show when={!props.collapsed}>
-                      <span>{item.label}</span>
-                    </Show>
+                    <span class="nav-label">{item.label}</span>
                   </span>
-                  <Show
-                    when={
-                      !props.collapsed &&
-                      item.badge !== undefined &&
-                      item.badge > 0
-                    }
-                  >
-                    <span class={`nav-badge num ${item.warn ? "warn" : ""}`}>
+                  <Show when={item.badge !== undefined && item.badge > 0}>
+                    <span
+                      class={`nav-badge num ${item.warn ? "warn" : ""}`}
+                      aria-hidden="true"
+                    >
                       {item.badge}
                     </span>
                   </Show>
@@ -171,16 +169,14 @@ export default function Sidebar(props: {
       <div class="sidebar-footer">
         <div class="user-card" title={displayName()}>
           <div class="user-avatar">{initials()}</div>
-          <Show when={!props.collapsed}>
-            <div>
-              <div class="user-name">{displayName()}</div>
-              <div class="user-role">
-                {props.user.role === "BIDAN"
-                  ? "Penanggung Jawab"
-                  : "Kader Lapangan"}
-              </div>
+          <div class="user-copy">
+            <div class="user-name">{displayName()}</div>
+            <div class="user-role">
+              {props.user.role === "BIDAN"
+                ? "Penanggung Jawab"
+                : "Kader Lapangan"}
             </div>
-          </Show>
+          </div>
         </div>
         <div class="sidebar-footer-btns">
           <button
@@ -191,9 +187,7 @@ export default function Sidebar(props: {
             onClick={props.onLogout}
           >
             <IconLogout />
-            <Show when={!props.collapsed}>
-              <span>Keluar</span>
-            </Show>
+            <span class="nav-label">Keluar</span>
           </button>
         </div>
       </div>

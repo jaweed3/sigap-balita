@@ -3,6 +3,7 @@ import { requireUser } from "../../infrastructure/http";
 import { getCycleExportCsv } from "../../services/cycleExportService";
 import { getWorkflowService } from "../../services/workflowInstance";
 import { handle, handleAsync } from "../handle";
+import { whatsappProviderFromEnv } from "../../adapters/baileysWhatsApp";
 
 const workflow = getWorkflowService();
 
@@ -22,7 +23,7 @@ export const tasksRoutes = new Elysia()
     {
       body: t.Object({
         action: t.Union([t.Literal("APPROVE"), t.Literal("POSTPONE")]),
-        reason: t.Optional(t.String()),
+        reason: t.Optional(t.String({ maxLength: 1000 })),
       }),
     },
   )
@@ -41,7 +42,9 @@ export const tasksRoutes = new Elysia()
       }));
     },
     {
-      body: t.Object({ assigned_kader_id: t.Optional(t.String()) }),
+      body: t.Object({
+        assigned_kader_id: t.Optional(t.String({ maxLength: 64 })),
+      }),
     },
   )
   .post(
@@ -64,6 +67,30 @@ export const tasksRoutes = new Elysia()
       ...(await workflow.dispatchCycle(user, params.id)),
     }));
   })
+  // Preview exact penerima pre-reminder (UNIDA-506): kriteria sama
+  // dengan dispatch asli, scoped posyandu bidan; sesi demo selalu
+  // melaporkan provider simulasi.
+  .post(
+    "/pre-reminders/preview",
+    ({ body, headers }) => {
+      const user = requireUser(headers, "BIDAN");
+      if (user instanceof Response) return user;
+      return handle(() => ({
+        ok: true,
+        provider: user.is_demo === 1 ? "simulated" : whatsappProviderFromEnv(),
+        ...workflow.previewPreReminders(user, {
+          posyanduDate: body.posyandu_date,
+          offsetDays: body.offset_days,
+        }),
+      }));
+    },
+    {
+      body: t.Object({
+        posyandu_date: t.String({ maxLength: 32 }),
+        offset_days: t.Integer(),
+      }),
+    },
+  )
   .post(
     "/pre-reminders",
     async ({ body, headers }) => {
@@ -79,7 +106,7 @@ export const tasksRoutes = new Elysia()
     },
     {
       body: t.Object({
-        posyandu_date: t.String(),
+        posyandu_date: t.String({ maxLength: 32 }),
         offset_days: t.Integer(),
       }),
     },

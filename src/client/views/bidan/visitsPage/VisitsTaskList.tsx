@@ -9,6 +9,7 @@ export default function VisitsTaskList(props: {
   onOpenTask: (taskId: string) => void;
   onApproveRequest: (task: any) => void;
   onPostponeRequest: (task: any) => void;
+  onResetFilters?: () => void;
 }) {
   return (
     <div class="list-card">
@@ -33,7 +34,18 @@ export default function VisitsTaskList(props: {
             width="96"
             height="96"
           />
-          <div class="muted">Tidak ada nama yang cocok.</div>
+          <div class="muted">
+            Tidak ada nama yang cocok dengan pencarian/saringan ini.
+          </div>
+          {props.onResetFilters ? (
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onClick={props.onResetFilters}
+            >
+              Hapus pencarian &amp; saringan
+            </button>
+          ) : null}
         </div>
       </Show>
     </div>

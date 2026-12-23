@@ -19,6 +19,7 @@ export interface NotifierState {
   sawQr: boolean;
   reconnectAttempts: number;
   reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  flushingOutbox: boolean;
 }
 
 /** Deps yang diterima fungsi domain (connection/inbound/send): state + opsi + log instance. */
@@ -41,6 +42,7 @@ export function createNotifierState(): NotifierState {
     sawQr: false,
     reconnectAttempts: 0,
     reconnectTimer: undefined,
+    flushingOutbox: false,
   };
 }
 

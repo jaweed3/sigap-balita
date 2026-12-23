@@ -3,8 +3,10 @@ import mascotHeiyaa from "../assets/mascot-heiyaa.webp"; // semangat — aksi be
 import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — aksi gagal
 import MascotSpeech from "./MascotSpeech";
 import { playError, playSuccess } from "../lib/sfx";
+import { feedbackAutoCloseMs, type FeedbackKind } from "../lib/feedback";
+import { focusableWithin, nextTrapIndex } from "../lib/modalFocus";
 
-export type FeedbackKind = "success" | "error";
+export type { FeedbackKind };
 
 export interface Feedback {
   kind: FeedbackKind;
@@ -29,30 +31,69 @@ const MASCOTS: Record<FeedbackKind, { src: string; alt: string; sub: string }> =
 
 /**
  * Popup feedback tengah layar di atas overlay semi-transparan, dengan
- * mascot. Menutup sendiri setelah beberapa detik (berhasil lebih singkat,
- * gagal lebih lama agar sempat dibaca) — atau klik overlay / tombol ×.
+ * mascot. Sukses menutup sendiri; ERROR tidak auto-tutup (UNIDA-503) —
+ * pengguna membaca lalu menutup lewat tombol Tutup/×/Escape/klik overlay,
+ * dan fokus kembali ke elemen sebelum popup.
  */
 export default function FeedbackPopup(props: {
   feedback: Feedback | null;
   onClose: () => void;
-  /** Override durasi auto-tutup per jenis (default: sukses 2,6 dtk, gagal 4,5 dtk). */
-  durationMs?: Partial<Record<FeedbackKind, number>>;
+  /** Override durasi auto-tutup; null = tidak auto-tutup. */
+  durationMs?: Partial<Record<FeedbackKind, number | null>>;
 }) {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let closeBtn: HTMLButtonElement | undefined;
+  let previouslyFocused: HTMLElement | null = null;
+  let stoleFocus = false;
 
   const durationFor = (kind: FeedbackKind) =>
-    props.durationMs?.[kind] ?? (kind === "success" ? 2600 : 4500);
+    feedbackAutoCloseMs(kind, props.durationMs);
 
   createEffect(() => {
     const fb = props.feedback;
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    if (fb) {
-      // Efek suara mengikuti hasil yang diketahui popup ini — satu titik
-      // untuk semua aksi, bukan ditembak per tombol.
-      if (fb.kind === "success") playSuccess();
-      else playError();
-      timer = setTimeout(() => props.onClose(), durationFor(fb.kind));
+    if (!fb) {
+      if (stoleFocus && previouslyFocused?.isConnected) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
+      stoleFocus = false;
+      previouslyFocused = null;
+      return;
+    }
+    // Efek suara mengikuti hasil yang diketahui popup ini — satu titik
+    // untuk semua aksi, bukan ditembak per tombol.
+    if (fb.kind === "success") playSuccess();
+    else playError();
+    const ms = durationFor(fb.kind);
+    if (ms !== null) timer = setTimeout(() => props.onClose(), ms);
+    if (fb.kind === "error") {
+      previouslyFocused =
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body
+          ? document.activeElement
+          : null;
+      stoleFocus = true;
+      // Tunggu DOM popup terpasang, lalu fokus ke tombol tutup agar
+      // pembaca layar & keyboard langsung sampai ke aksi menutup.
+      requestAnimationFrame(() => closeBtn?.focus({ preventScroll: true }));
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          props.onClose();
+        } else if (e.key === "Tab") {
+          e.preventDefault();
+          const overlay = closeBtn?.closest<HTMLElement>(".feedback-overlay");
+          const items = overlay ? focusableWithin(overlay) : [];
+          const current = items.indexOf(document.activeElement as HTMLElement);
+          items[nextTrapIndex(current, items.length, e.shiftKey)]?.focus({
+            preventScroll: true,
+          });
+        }
+      };
+      document.addEventListener("keydown", onKey, true);
+      onCleanup(() => document.removeEventListener("keydown", onKey, true));
     }
   });
 
@@ -65,7 +106,8 @@ export default function FeedbackPopup(props: {
       {(fb) => (
         <div
           class="feedback-overlay"
-          role={fb.kind === "error" ? "alert" : "status"}
+          data-modal-exempt
+          role={fb.kind === "error" ? "alertdialog" : "status"}
           aria-label={fb.message}
           onClick={(e) => {
             if (e.target === e.currentTarget) props.onClose();
@@ -73,6 +115,7 @@ export default function FeedbackPopup(props: {
         >
           <div class="feedback-card">
             <button
+              ref={closeBtn}
               type="button"
               class="feedback-close"
               aria-label="Tutup"
@@ -87,11 +130,26 @@ export default function FeedbackPopup(props: {
               size="md"
             />
             <p class="feedback-sub">{MASCOTS[fb.kind].sub}</p>
-            <div class="feedback-bar" aria-hidden="true">
-              <span
-                style={{ "animation-duration": `${durationFor(fb.kind)}ms` }}
-              />
-            </div>
+            <Show
+              when={durationFor(fb.kind) !== null}
+              fallback={
+                <button
+                  type="button"
+                  class="btn btn-sm feedback-dismiss"
+                  onClick={() => props.onClose()}
+                >
+                  Tutup
+                </button>
+              }
+            >
+              <div class="feedback-bar" aria-hidden="true">
+                <span
+                  style={{
+                    "animation-duration": `${durationFor(fb.kind)}ms`,
+                  }}
+                />
+              </div>
+            </Show>
           </div>
         </div>
       )}

@@ -1,79 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  isBlocklistedSeedPassword,
-  resolveSeedPasswords,
-} from "../src/server/services/demoPassword";
+import { isBlocklistedSeedPassword } from "../src/server/services/passwordBlocklist";
 
 /**
- * Regresi hardening Fase 0: sandi seed per-akun (unik, tervalidasi di
- * production) + skenario subprocess production (cookie __Host-, token
+ * Regresi hardening Fase 0: blocklist sandi umum + skenario subprocess
+ * production (cookie __Host-, token
  * ter-hash di DB, cookie rusak -> 401, demo/reset 404, paksa-ganti sandi).
  */
-describe("resolveSeedPasswords", () => {
-  test("production tanpa env: tiga sandi generate yang berbeda", () => {
-    const generated = [
-      "gen-bidan-000000001",
-      "gen-kader1-00000002",
-      "gen-kader2-00000003",
-    ];
-    let i = 0;
-    const out = resolveSeedPasswords(
-      { NODE_ENV: "production" },
-      () => generated[i++]!,
-    );
-    expect(out.bidan).toEqual({
-      password: "gen-bidan-000000001",
-      generated: true,
-    });
-    expect(out.kader1.password).toBe("gen-kader1-00000002");
-    expect(out.kader2.password).toBe("gen-kader2-00000003");
-    expect(
-      new Set([out.bidan.password, out.kader1.password, out.kader2.password])
-        .size,
-    ).toBe(3);
-  });
-
-  test("env per-akun menang atas DEMO_PASSWORD bersama", () => {
-    const out = resolveSeedPasswords({
-      NODE_ENV: "production",
-      BIDAN_PASSWORD: "sigap-bidan-uji-1",
-      DEMO_PASSWORD: "shared-kuat-123",
-    });
-    expect(out.bidan).toEqual({
-      password: "sigap-bidan-uji-1",
-      generated: false,
-    });
-    expect(out.kader1.password).toBe("shared-kuat-123");
-    expect(out.kader2.password).toBe("shared-kuat-123");
-  });
-
-  test("production menolak sandi env pendek dan sandi blocklist", () => {
-    expect(() =>
-      resolveSeedPasswords({
-        NODE_ENV: "production",
-        DEMO_PASSWORD: "pendek",
-      }),
-    ).toThrow(/terlalu pendek/);
-    expect(() =>
-      resolveSeedPasswords({
-        NODE_ENV: "production",
-        DEMO_PASSWORD: "demo1234",
-      }),
-    ).toThrow(/daftar sandi umum/);
+describe("blocklist sandi umum", () => {
+  test("sandi umum ditolak, sandi unik lolos", () => {
     expect(isBlocklistedSeedPassword("Demo1234")).toBe(true);
     expect(isBlocklistedSeedPassword("sigap-bidan-uji-1")).toBe(false);
-  });
-
-  test("non-production tanpa env: demo1234 untuk semua akun (demo/CI)", () => {
-    const out = resolveSeedPasswords({});
-    expect(out.bidan.password).toBe("demo1234");
-    expect(out.kader1.password).toBe("demo1234");
-    expect(out.kader2.password).toBe("demo1234");
-    expect(out.bidan.generated).toBe(false);
   });
 });
 
@@ -92,11 +33,10 @@ describe("hardening Fase 0 (subprocess DB temp, production)", () => {
           WHATSAPP_PROVIDER: "simulated",
           LLM_API_KEY: "",
           STT_PROVIDER: "none",
-          DEMO_PASSWORD: "",
           ENABLE_DEMO_RESET: "",
-          BIDAN_PASSWORD: "sigap-bidan-uji-1",
-          KADER1_PASSWORD: "sigap-kader1-uji-1",
-          KADER2_PASSWORD: "sigap-kader2-uji-1",
+          TEST_BIDAN_PASSWORD: `uji-${randomUUID()}`,
+          TEST_KADER1_PASSWORD: `uji-${randomUUID()}`,
+          TEST_KADER2_PASSWORD: `uji-${randomUUID()}`,
         },
         encoding: "utf8",
         timeout: 120_000,

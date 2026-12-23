@@ -1,4 +1,8 @@
 import { jidToPhone } from "../../domain/phone";
+import {
+  isVoiceNoteWithinLimits,
+  parseBaileysFileLength,
+} from "../../domain/voiceNote";
 import type { InboundWhatsAppMessage } from "../../ports/notifier";
 
 /**
@@ -54,6 +58,9 @@ export function extractInboundWhatsAppMessage(
 
   const audioMsg = msg.audioMessage;
   if (audioMsg) {
+    const seconds =
+      typeof audioMsg.seconds === "number" ? audioMsg.seconds : null;
+    const fileLength = parseBaileysFileLength(audioMsg.fileLength);
     return {
       fromPhone,
       body: "",
@@ -64,6 +71,11 @@ export function extractInboundWhatsAppMessage(
           typeof audioMsg.mimetype === "string"
             ? audioMsg.mimetype
             : "audio/ogg",
+        seconds,
+        fileLength,
+        // Metadata melebihi batas: adapter tidak mengunduh, service
+        // tidak mentranskrip (UNIDA-514).
+        oversized: !isVoiceNoteWithinLimits({ seconds, fileLength }),
       },
     };
   }

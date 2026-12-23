@@ -110,6 +110,7 @@ export const importsRoutes = new Elysia()
         payload: t.Record(
           t.String({ maxLength: 128 }),
           t.String({ maxLength: 5000 }),
+          { maxProperties: 64 },
         ),
       }),
     },

@@ -65,3 +65,20 @@ export function draftFollowUpMessage(input: FollowUpDraftInput): string {
       return `${greet} Terima kasih atas kunjungan kader kami untuk${childRef}. Bila ada yang perlu ditanyakan, Ibu dapat membalas pesan ini.`;
   }
 }
+
+/** Batas pesan tindak lanjut — satu sumber untuk validasi client & server. */
+export const FOLLOWUP_MESSAGE_MAX = 1000;
+
+/**
+ * Error validasi draf tindak lanjut, atau null bila layak kirim.
+ * Aturan sama dengan server (sendFollowUp: wajib isi, maks 1000 karakter
+ * setelah trim) supaya bidan tidak kena penolakan server untuk hal yang
+ * bisa dicek di form. Server tetap penjaga akhir.
+ */
+export function validateFollowUpMessage(text: string): string | null {
+  const body = text.trim();
+  if (!body) return "Pesan tindak lanjut wajib diisi.";
+  if (body.length > FOLLOWUP_MESSAGE_MAX)
+    return `Pesan terlalu panjang (maksimal ${FOLLOWUP_MESSAGE_MAX} karakter).`;
+  return null;
+}

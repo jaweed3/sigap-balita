@@ -4,16 +4,14 @@ import {
   listTasksForCycle,
 } from "../../repositories/cycles";
 import {
-  listChildren,
-  listImmunizations,
-  listMeasurements,
+  immunizationCountsByChild,
+  listChildIds,
+  listChildRtList,
+  listChildrenFiltered,
+  listLatestMeasurementsPerChild,
 } from "../../repositories/children";
 import { findPosyandu } from "../../repositories/posyandus";
-import {
-  assessMeasurements,
-  attentionReasons,
-  immunizationCounts,
-} from "../../domain/growth";
+import { assessMeasurements, attentionReasons } from "../../domain/growth";
 import { paginate } from "../../domain/pagination";
 import type { UserRow } from "../../repositories/users";
 import { enrichReferral, parse } from "./shared";
@@ -62,58 +60,82 @@ export interface ChildrenQuery {
  * WA tertunda). Semua itu hanya dikirim `getChildDetail` saat modal
  * detail dibuka. Dulu list membawa semua itu (±13 KB/anak).
  *
- * Catatan Fase 2C (belum dikerjakan — benchmark dulu): fungsi ini memuat
- * seluruh balita+penimbangan+imunisasi posyandu, menilai semuanya, baru
- * memaginasi. Benchmark scripts/bench-api.ts pada 48 balita: median
- * ±6–10ms — belum concerning. Bila skala membesar (ratusan+ balita),
- * rencana pushdown: `attentionReasons` dan penilaian daftar hanya butuh
- * 2 penimbangan terakhir per anak, jadi hitung ringkasan dari agregat
- * SQL (latest-2 + jumlah per dose_status + EXISTS tugas/rujukan),
- * filter/paginasi id-nya, lalu ambil DTO halaman aktif saja.
+ * Read path (UNIDA-521): filter q/RT di SQL, penimbangan hanya 2
+ * terakhir per anak, imunisasi hanya hitungan agregat. Total perhatian
+ * dihitung dari agregat ringan yang sama untuk semua anak.
  */
 export function getChildrenMonitoring(
   user: UserRow,
   query: ChildrenQuery = {},
 ) {
-  const children = listChildren(user.posyandu_id);
-  const measurements = listMeasurements(user.posyandu_id);
-  const immunizations = listImmunizations(user.posyandu_id);
-  const cycle = latestCycle(user.posyandu_id);
+  const posyanduId = user.posyandu_id;
+  const cycle = latestCycle(posyanduId);
   const tasks = cycle
     ? listTasksForCycle(cycle.id).map((t) => ({
         ...t,
         reason_flags: parse(t.reason_flags),
       }))
     : [];
-  const posyandu = findPosyandu(user.posyandu_id);
+  const posyandu = findPosyandu(posyanduId);
   const referrals = cycle ? listReferralsForCycle(cycle.id) : [];
+  const taskByChild = new Map<string, any>();
+  for (const t of tasks) taskByChild.set(t.child_id, t);
+  const refByChild = new Map<string, any>();
+  for (const r of referrals) refByChild.set(r.child_id, r);
 
+  const missedPseudo = (missed: number) =>
+    Array.from({ length: missed }, () => ({ dose_status: "MISSED" }));
+
+  // Total global dari agregat ringan (latest-2 + hitungan imunisasi).
+  const allIds = listChildIds(posyanduId);
+  const allMeas = listLatestMeasurementsPerChild(posyanduId);
+  const measAllByChild = new Map<string, typeof allMeas>();
+  for (const m of allMeas) {
+    const arr = measAllByChild.get(m.child_id) ?? [];
+    arr.push(m);
+    measAllByChild.set(m.child_id, arr);
+  }
+  const countsAll = immunizationCountsByChild(posyanduId);
+  let attentionTotal = 0;
+  for (const id of allIds) {
+    const reasons = attentionReasons({
+      measurements: measAllByChild.get(id) ?? [],
+      immunizations: missedPseudo(countsAll.get(id)?.missed ?? 0),
+      hasActiveTask: taskByChild.has(id),
+      hasActiveReferral: refByChild.has(id),
+    });
+    if (reasons.length > 0) attentionTotal++;
+  }
+
+  // Kandidat halaman: filter q/RT didorong ke SQL.
+  const children = listChildrenFiltered(posyanduId, {
+    q: query.q,
+    rt: query.rt,
+  });
+  const candidateIds = children.map((c) => c.id);
+  const measurements = listLatestMeasurementsPerChild(posyanduId, candidateIds);
   const measByChild = new Map<string, typeof measurements>();
   for (const m of measurements) {
     const arr = measByChild.get(m.child_id) ?? [];
     arr.push(m);
     measByChild.set(m.child_id, arr);
   }
-  const immByChild = new Map<string, typeof immunizations>();
-  for (const im of immunizations) {
-    const arr = immByChild.get(im.child_id) ?? [];
-    arr.push(im);
-    immByChild.set(im.child_id, arr);
-  }
-  const taskByChild = new Map<string, any>();
-  for (const t of tasks) taskByChild.set(t.child_id, t);
-  const refByChild = new Map<string, any>();
-  for (const r of referrals) refByChild.set(r.child_id, r);
+  const counts = immunizationCountsByChild(posyanduId, candidateIds);
 
   const all = children.map((c) => {
     const mList = measByChild.get(c.id) ?? [];
-    const iList = immByChild.get(c.id) ?? [];
+    const childCounts = counts.get(c.id) ?? {
+      given: 0,
+      missed: 0,
+      due: 0,
+      total: 0,
+    };
     const assessed = assessMeasurements(mList);
     const latest = assessed.length > 0 ? assessed[assessed.length - 1] : null;
     const prev = assessed.length > 1 ? assessed[assessed.length - 2] : null;
     const reasons = attentionReasons({
       measurements: mList,
-      immunizations: iList,
+      immunizations: missedPseudo(childCounts.missed),
       hasActiveTask: taskByChild.has(c.id),
       hasActiveReferral: refByChild.has(c.id),
     });
@@ -123,8 +145,8 @@ export function getChildrenMonitoring(
       latest_measurement: latest,
       prev_measurement: prev,
       measurements: assessed,
-      immunizations: iList,
-      immunization_counts: immunizationCounts(iList),
+      immunizations: [],
+      immunization_counts: childCounts,
       active_task: taskByChild.get(c.id) ?? null,
       active_referral: activeRef
         ? enrichReferral(activeRef, posyandu?.puskesmas_name ?? null)
@@ -134,17 +156,11 @@ export function getChildrenMonitoring(
     };
   });
 
-  const q = (query.q ?? "").trim().toLowerCase();
-  const rt = query.rt ?? "ALL";
   const status = query.status ?? "all";
   const filtered = all.filter((c) => {
-    if (rt !== "ALL" && c.rt_rw !== rt) return false;
     if (status === "attention" && !c.needs_attention) return false;
     if (status === "ok" && c.needs_attention) return false;
-    if (!q) return true;
-    return `${c.child_name ?? ""} ${c.mother_name ?? ""} ${c.child_alias ?? ""} ${c.rt_rw ?? ""}`
-      .toLowerCase()
-      .includes(q);
+    return true;
   });
 
   const page = paginate(
@@ -163,10 +179,10 @@ export function getChildrenMonitoring(
       to: page.to,
     },
     totals: {
-      all: all.length,
-      attention: all.filter((c) => c.needs_attention).length,
-      ok: all.filter((c) => !c.needs_attention).length,
+      all: allIds.length,
+      attention: attentionTotal,
+      ok: allIds.length - attentionTotal,
     },
-    rt_list: [...new Set(all.map((c) => c.rt_rw).filter(Boolean))].sort(),
+    rt_list: listChildRtList(posyanduId),
   };
 }

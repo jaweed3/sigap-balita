@@ -1,4 +1,5 @@
-import { onCleanup, onMount, Show } from "solid-js";
+import { onCleanup, onMount, Show, type JSX } from "solid-js";
+import { useModalFocus } from "./Modal";
 import type { Role } from "../../shared/types";
 import { CloseIcon, SearchSparkIcon } from "./agentMode/icons";
 import { AgentHero } from "./agentMode/hero";
@@ -27,6 +28,38 @@ import { createKaderOutcome } from "./agentMode/useKaderOutcome";
  * Pertanyaan bebas dijawab /agent/ask dengan graph langkah Melati
  * (StepGraph: mencari → tool → menyusun → hasil) + efek suara sfx.
  */
+
+/**
+ * Kulit dialog mode agen: trap/inert/return-focus dari Modal bersama.
+ * Escape tetap hierarki AgentMode (popup > dropdown > keluar), dan fokus
+ * awal ke input pencarian diatur reveal, jadi hook tidak merebutnya.
+ */
+function AgentDialog(props: {
+  revealed: boolean;
+  clipPath: string;
+  onClose: () => void;
+  children: JSX.Element;
+}) {
+  let el: HTMLDivElement | undefined;
+  useModalFocus(() => el, props.onClose, {
+    escape: false,
+    initialFocus: "none",
+  });
+  return (
+    <div
+      ref={el}
+      class="agent-mode"
+      classList={{ revealed: props.revealed }}
+      style={{ "clip-path": props.clipPath }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mode Agen"
+      tabIndex={-1}
+    >
+      {props.children}
+    </div>
+  );
+}
 
 export default function AgentMode(props: { userName: string; role: Role }) {
   const reveal = createReveal({
@@ -111,13 +144,10 @@ export default function AgentMode(props: { userName: string; role: Role }) {
       </button>
 
       <Show when={reveal.mounted()}>
-        <div
-          class="agent-mode"
-          classList={{ revealed: reveal.revealed() }}
-          style={{ "clip-path": reveal.clipPath() }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mode Agen"
+        <AgentDialog
+          revealed={reveal.revealed()}
+          clipPath={reveal.clipPath()}
+          onClose={reveal.close}
         >
           <button
             type="button"
@@ -211,7 +241,7 @@ export default function AgentMode(props: { userName: string; role: Role }) {
 
             <AskThread turns={ask.turns} onPickChild={search.pickChild} />
           </main>
-        </div>
+        </AgentDialog>
       </Show>
     </>
   );

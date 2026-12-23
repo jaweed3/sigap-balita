@@ -1,10 +1,11 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import UserProfileCards, {
   cycleProfileLabel,
   type ProfileRow,
 } from "../../components/UserProfileCards";
 import type { PublicUser } from "../../../shared/types";
 import ChangePasswordForm from "../../components/ChangePasswordForm";
+import { playSuccess, setSfxEnabled, sfxEnabled } from "../../lib/sfx";
 
 interface Props {
   user: PublicUser;
@@ -20,6 +21,13 @@ interface Props {
  * ada tombol edit palsu untuk field yang diatur bidan.
  */
 export default function KaderSettingsPage(props: Props) {
+  const [sfxOn, setSfxOn] = createSignal(sfxEnabled());
+  function toggleSfx() {
+    const next = !sfxOn();
+    setSfxOn(next);
+    setSfxEnabled(next);
+    if (next) playSuccess();
+  }
   const assignments = () => props.summary?.assignments ?? [];
   const rts = () => (props.summary?.assignment_rts ?? []) as string[];
 
@@ -64,7 +72,18 @@ export default function KaderSettingsPage(props: Props) {
         >
           Buka Panduan
         </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          aria-pressed={sfxOn()}
+          onClick={toggleSfx}
+        >
+          Suara aksi: {sfxOn() ? "Nyala" : "Mati"}
+        </button>
       </div>
+      <p class="small muted" style={{ "margin-top": "10px" }}>
+        Suara aplikasi mati secara bawaan; nyalakan hanya bila kamu mau.
+      </p>
       <p class="small muted" style={{ "margin-top": "14px" }}>
         <Show
           when={props.user.is_demo}

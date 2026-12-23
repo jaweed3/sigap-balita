@@ -25,9 +25,10 @@ export default function OnboardingFlow(props: {
   // Tersimpan sebagai preferensi; tombol pojok menjeda/menyalakan suara.
   // File yang belum ada (belum direkam) gagal diam-diam — teks tetap jalan.
   const VOICE_KEY = "sigap_voice_enabled";
-  let initialVoiceOn = true;
+  // Default mati (UNIDA-519): suara hanya bila pernah dinyalakan sendiri.
+  let initialVoiceOn = false;
   try {
-    initialVoiceOn = localStorage.getItem(VOICE_KEY) !== "0";
+    initialVoiceOn = localStorage.getItem(VOICE_KEY) === "1";
   } catch {}
   const [voiceOn, setVoiceOn] = createSignal(initialVoiceOn);
   const [playing, setPlaying] = createSignal(false);
@@ -78,7 +79,8 @@ export default function OnboardingFlow(props: {
   createEffect(() => {
     void idx();
     void steps();
-    schedulePrefetch();
+    // Jangan unduh audio yang tidak akan diputar.
+    if (voiceOn()) schedulePrefetch();
   });
 
   onCleanup(() => {
@@ -181,6 +183,7 @@ export default function OnboardingFlow(props: {
         <button
           type="button"
           class="onboard-voice-btn"
+          aria-pressed={voiceOn()}
           aria-label={playing() ? "Jeda suara Melati" : "Putar suara Melati"}
           title={playing() ? "Jeda suara" : "Putar suara Melati"}
           onClick={toggleVoice}

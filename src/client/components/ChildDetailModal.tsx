@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { childDisplayName, fmtDateOnly } from "../lib/format";
 import EditProfileForm from "./childDetail/editProfileForm";
 import HealthWhatsApp from "./childDetail/healthWhatsApp";
@@ -9,6 +9,14 @@ import RegisterUpdate from "./childDetail/registerUpdate";
 import StatusAlerts from "./childDetail/statusAlerts";
 import type { ChildDetailModalProps } from "./childDetail/types";
 import WeightHistory from "./childDetail/weightHistory";
+import Modal from "./Modal";
+import {
+  focusFirstError,
+  isDirtySnapshot,
+  requiredErrors,
+  snapshotOf,
+  type FieldErrors,
+} from "../lib/formValidation";
 
 export type { ChildProfileInput } from "./childDetail/types";
 
@@ -56,6 +64,40 @@ export default function ChildDetailModal(props: ChildDetailModalProps) {
   const [editHealth, setEditHealth] = createSignal("");
   const [editAllergies, setEditAllergies] = createSignal("");
   const [editBlood, setEditBlood] = createSignal("");
+  const [editFieldErrors, setEditFieldErrors] = createSignal<FieldErrors>({});
+  const [editSnapshot, setEditSnapshot] = createSignal("");
+
+  const editValues = () => ({
+    mother: editMother(),
+    phone: editPhone(),
+    child: editChild(),
+    dob: editDob(),
+    sex: editSex(),
+    rt: editRt(),
+    dasawisma: editDasawisma(),
+    health: editHealth(),
+    allergies: editAllergies(),
+    blood: editBlood(),
+  });
+  const editDirty = () =>
+    editing() && isDirtySnapshot(editSnapshot(), editValues());
+
+  function confirmDiscardEdit(): boolean {
+    return (
+      !editDirty() ||
+      window.confirm("Perubahan profil belum disimpan. Buang perubahan ini?")
+    );
+  }
+  function requestClose() {
+    if (confirmDiscardEdit()) props.onClose();
+  }
+  function cancelEdit() {
+    if (confirmDiscardEdit()) setEditing(false);
+  }
+  function clearEditFieldError(id: string) {
+    if (editFieldErrors()[id])
+      setEditFieldErrors({ ...editFieldErrors(), [id]: "" });
+  }
 
   function startEdit() {
     setEditMother(c().mother_name ?? "");
@@ -69,21 +111,30 @@ export default function ChildDetailModal(props: ChildDetailModalProps) {
     setEditAllergies(c().allergies ?? "");
     setEditBlood(c().blood_type ?? "");
     setEditError("");
+    setEditFieldErrors({});
     setEditing(true);
+    setEditSnapshot(snapshotOf(editValues()));
   }
 
   async function submitEdit() {
-    const required: Array<[string, string]> = [
-      [editMother(), "Nama ibu belum diisi"],
-      [editPhone(), "Nomor WhatsApp ibu belum diisi"],
-      [editChild(), "Nama anak belum diisi"],
-      [editDob(), "Tanggal lahir anak belum diisi"],
-      [editSex(), "Jenis kelamin anak belum dipilih"],
-      [editRt(), "RT/RW belum diisi"],
-    ];
-    const missing = required.find(([v]) => !v.trim());
-    if (missing) {
-      setEditError(missing[1]);
+    const errs = requiredErrors([
+      { id: "edit-mother", label: "Nama ibu", value: editMother() },
+      { id: "edit-phone", label: "Nomor WhatsApp ibu", value: editPhone() },
+      { id: "edit-child", label: "Nama anak", value: editChild() },
+      { id: "edit-dob", label: "Tanggal lahir anak", value: editDob() },
+      { id: "edit-sex", label: "Jenis kelamin anak", value: editSex() },
+      { id: "edit-rt", label: "RT/RW", value: editRt() },
+    ]);
+    setEditFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs, [
+        "edit-mother",
+        "edit-phone",
+        "edit-child",
+        "edit-dob",
+        "edit-sex",
+        "edit-rt",
+      ]);
       return;
     }
     if (!props.onSaveProfile) return;
@@ -107,133 +158,139 @@ export default function ChildDetailModal(props: ChildDetailModalProps) {
       );
   }
 
-  // Shortcut Esc untuk menutup popup
-  onMount(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    onCleanup(() => window.removeEventListener("keydown", onKey));
-  });
-
   return (
-    <div
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Detail ${childDisplayName(c())}`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) props.onClose();
-      }}
+    <Modal
+      initialFocus="container"
+      label={`Detail ${childDisplayName(c())}`}
+      cardClass="modal-card modal-wide"
+      onClose={requestClose}
     >
-      <div class="modal-card modal-wide">
-        <ProfileHeader
-          child={c()}
-          editing={editing()}
-          canEdit={!!props.onSaveProfile}
-          onStartEdit={startEdit}
-        />
+      <ProfileHeader
+        child={c()}
+        editing={editing()}
+        canEdit={!!props.onSaveProfile}
+        onStartEdit={startEdit}
+      />
 
-        <Show when={editing()}>
-          <EditProfileForm
-            editMother={editMother()}
-            onEditMotherChange={(value) => setEditMother(value)}
-            editPhone={editPhone()}
-            onEditPhoneChange={(value) => setEditPhone(value)}
-            editChild={editChild()}
-            onEditChildChange={(value) => setEditChild(value)}
-            editDob={editDob()}
-            onEditDobChange={(value) => setEditDob(value)}
-            editSex={editSex()}
-            onEditSexChange={(value) => setEditSex(value)}
-            editRt={editRt()}
-            onEditRtChange={(value) => setEditRt(value)}
-            editDasawisma={editDasawisma()}
-            onEditDasawismaChange={(value) => setEditDasawisma(value)}
-            editBlood={editBlood()}
-            onEditBloodChange={(value) => setEditBlood(value)}
-            editHealth={editHealth()}
-            onEditHealthChange={(value) => setEditHealth(value)}
-            editAllergies={editAllergies()}
-            onEditAllergiesChange={(value) => setEditAllergies(value)}
-            editError={editError()}
-            busy={props.busyRef}
-            onCancel={() => setEditing(false)}
-            onSubmit={() => void submitEdit()}
-          />
-        </Show>
-
-        <StatusAlerts child={c()} />
-
-        <WeightHistory measurements={ms()} />
-
-        <ImmunizationSummary
-          counts={counts()}
-          onOpenVaccines={
-            props.onOpenVaccines ? () => props.onOpenVaccines?.() : undefined
-          }
-        />
-
-        <HealthWhatsApp
-          child={c()}
-          phoneInput={phoneInput()}
-          onPhoneInputChange={(value) => setPhoneInput(value)}
-          busyRef={props.busyRef}
-          onSaveMotherPhone={
-            props.onSaveMotherPhone
-              ? (phone) => props.onSaveMotherPhone?.(c(), phone)
-              : undefined
-          }
-          onSendRegisterInvite={
-            props.onSendRegisterInvite
-              ? () => props.onSendRegisterInvite?.(c())
-              : undefined
-          }
-        />
-
-        <RegisterUpdate
-          child={c()}
-          busyRef={props.busyRef}
-          onDecideRegisterUpdate={
-            props.onDecideRegisterUpdate
-              ? (decision) => props.onDecideRegisterUpdate?.(c(), decision)
-              : undefined
-          }
-        />
-
-        <ReferralSection
-          child={c()}
-          puskesmasName={props.puskesmasName}
-          referralReason={referralReason()}
-          onReferralReasonChange={(value) => setReferralReason(value)}
-          busyRef={props.busyRef}
-          onCreateReferral={(reason) => props.onCreateReferral(c(), reason)}
-          onOpenReferrals={
-            props.onOpenReferrals ? () => props.onOpenReferrals?.() : undefined
-          }
-        />
-
-        <div
-          style={{
-            display: "flex",
-            "justify-content": "flex-end",
-            "align-items": "center",
-            gap: "10px",
-            "margin-top": "16px",
+      <Show when={editing()}>
+        <EditProfileForm
+          editMother={editMother()}
+          onEditMotherChange={(value) => {
+            setEditMother(value);
+            clearEditFieldError("edit-mother");
           }}
+          editPhone={editPhone()}
+          onEditPhoneChange={(value) => {
+            setEditPhone(value);
+            clearEditFieldError("edit-phone");
+          }}
+          editChild={editChild()}
+          onEditChildChange={(value) => {
+            setEditChild(value);
+            clearEditFieldError("edit-child");
+          }}
+          editDob={editDob()}
+          onEditDobChange={(value) => {
+            setEditDob(value);
+            clearEditFieldError("edit-dob");
+          }}
+          editSex={editSex()}
+          onEditSexChange={(value) => {
+            setEditSex(value);
+            clearEditFieldError("edit-sex");
+          }}
+          editRt={editRt()}
+          onEditRtChange={(value) => {
+            setEditRt(value);
+            clearEditFieldError("edit-rt");
+          }}
+          editDasawisma={editDasawisma()}
+          onEditDasawismaChange={(value) => setEditDasawisma(value)}
+          editBlood={editBlood()}
+          onEditBloodChange={(value) => setEditBlood(value)}
+          editHealth={editHealth()}
+          onEditHealthChange={(value) => setEditHealth(value)}
+          editAllergies={editAllergies()}
+          onEditAllergiesChange={(value) => setEditAllergies(value)}
+          editError={editError()}
+          errors={editFieldErrors()}
+          dirty={editDirty()}
+          busy={props.busyRef}
+          onCancel={cancelEdit}
+          onSubmit={() => void submitEdit()}
+        />
+      </Show>
+
+      <StatusAlerts child={c()} />
+
+      <WeightHistory measurements={ms()} />
+
+      <ImmunizationSummary
+        counts={counts()}
+        onOpenVaccines={
+          props.onOpenVaccines ? () => props.onOpenVaccines?.() : undefined
+        }
+      />
+
+      <HealthWhatsApp
+        child={c()}
+        phoneInput={phoneInput()}
+        onPhoneInputChange={(value) => setPhoneInput(value)}
+        busyRef={props.busyRef}
+        onSaveMotherPhone={
+          props.onSaveMotherPhone
+            ? (phone) => props.onSaveMotherPhone?.(c(), phone)
+            : undefined
+        }
+        onSendRegisterInvite={
+          props.onSendRegisterInvite
+            ? () => props.onSendRegisterInvite?.(c())
+            : undefined
+        }
+      />
+
+      <RegisterUpdate
+        child={c()}
+        busyRef={props.busyRef}
+        onDecideRegisterUpdate={
+          props.onDecideRegisterUpdate
+            ? (decision) => props.onDecideRegisterUpdate?.(c(), decision)
+            : undefined
+        }
+      />
+
+      <ReferralSection
+        child={c()}
+        puskesmasName={props.puskesmasName}
+        referralReason={referralReason()}
+        onReferralReasonChange={(value) => setReferralReason(value)}
+        busyRef={props.busyRef}
+        onCreateReferral={(reason) => props.onCreateReferral(c(), reason)}
+        onOpenReferrals={
+          props.onOpenReferrals ? () => props.onOpenReferrals?.() : undefined
+        }
+      />
+
+      <div
+        style={{
+          display: "flex",
+          "justify-content": "flex-end",
+          "align-items": "center",
+          gap: "10px",
+          "margin-top": "16px",
+        }}
+      >
+        <span class="small muted">
+          Tekan <b>Esc</b> untuk menutup
+        </span>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          onClick={requestClose}
         >
-          <span class="small muted">
-            Tekan <b>Esc</b> untuk menutup
-          </span>
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            onClick={() => props.onClose()}
-          >
-            Tutup
-          </button>
-        </div>
+          Tutup
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

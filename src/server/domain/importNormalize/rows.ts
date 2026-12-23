@@ -6,6 +6,48 @@ import { aliasLookup, normalizeHeaderName } from "./headers";
 import { parseLooseNumber } from "./numbers";
 import { looseDoseStatus, looseHasKia, looseMarker, looseSex } from "./values";
 
+/** Batas impor per file (UNIDA-510): skala posyandu, bukan data warehouse. */
+export const IMPORT_MAX_ROWS = 20_000;
+export const IMPORT_MAX_COLUMNS = 500;
+export const IMPORT_MAX_CELL_CHARS = 5_000;
+
+/** Cek murah sebelum parse/DB: jumlah baris dari hitungan newline. */
+export function assertCsvRowLimit(text: string): void {
+  const lineCount = (text.match(/\n/g) ?? []).length + 1;
+  if (lineCount > IMPORT_MAX_ROWS + 1) {
+    throw new Error(
+      `File impor terlalu banyak baris (maksimal ${IMPORT_MAX_ROWS.toLocaleString("id-ID")} baris per file). Bagi file per periode.`,
+    );
+  }
+}
+
+function assertCsvWithinLimits(
+  text: string,
+  parsed: { data: Record<string, string>[]; meta: { fields?: string[] } },
+): void {
+  const lineCount = (text.match(/\n/g) ?? []).length + 1;
+  if (lineCount > IMPORT_MAX_ROWS + 1 || parsed.data.length > IMPORT_MAX_ROWS) {
+    throw new Error(
+      `File impor terlalu banyak baris (maksimal ${IMPORT_MAX_ROWS.toLocaleString("id-ID")} baris per file). Bagi file per periode.`,
+    );
+  }
+  const columns = parsed.meta.fields?.length ?? 0;
+  if (columns > IMPORT_MAX_COLUMNS) {
+    throw new Error(
+      `File impor terlalu banyak kolom (maksimal ${IMPORT_MAX_COLUMNS} kolom). Periksa file ekspornya.`,
+    );
+  }
+  for (const row of parsed.data) {
+    for (const value of Object.values(row)) {
+      if (typeof value === "string" && value.length > IMPORT_MAX_CELL_CHARS) {
+        throw new Error(
+          `Ada sel impor yang terlalu panjang (maksimal ${IMPORT_MAX_CELL_CHARS.toLocaleString("id-ID")} karakter per sel).`,
+        );
+      }
+    }
+  }
+}
+
 /** Pilih delimiter dari baris pertama non-kosong (koma/semikolon/tab/pipa). */
 export function sniffDelimiter(text: string): string {
   const firstLine =
@@ -95,6 +137,7 @@ export function parseImportCsv(
     skipEmptyLines: true,
     delimiter: sniffDelimiter(clean),
   });
+  assertCsvWithinLimits(clean, parsed);
   const lookup = aliasLookup(kind);
   return parsed.data.map((row) =>
     normalizeImportRow(kind, mapRowHeaders(row, lookup)),
@@ -117,6 +160,7 @@ export function mapRegisterCsvText(text: string): string {
     skipEmptyLines: true,
     delimiter: sniffDelimiter(clean),
   });
+  assertCsvWithinLimits(clean, parsed);
   const lookup = aliasLookup("children");
   const canonicalHeader = (raw: string): string => {
     const n = normalizeHeaderName(raw);

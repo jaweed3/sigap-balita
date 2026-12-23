@@ -1,6 +1,7 @@
 import { batch, Show } from "solid-js";
 import VaccinationDetailModal from "../components/VaccinationDetailModal";
 import LoadingOverlay from "../components/LoadingOverlay";
+import { PanelLoading } from "../components/Alert";
 import ErrorPage from "../components/ErrorPage";
 import FeedbackPopup from "../components/FeedbackPopup";
 import mascotSad from "../assets/mascot-sad.webp"; // sedih — gagal memuat data vaksin
@@ -91,9 +92,12 @@ export default function VaksinView() {
 
   return (
     <div>
-      <LoadingOverlay
-        show={loading() || busyImm() !== null}
-        message={busyImm() ? "Sebentar ya, lagi disimpan…" : undefined}
+      <LoadingOverlay show={loading() && children().length === 0} />
+      <PanelLoading
+        show={busyImm() !== null || (loading() && children().length > 0)}
+        message={
+          busyImm() ? "Sebentar ya, lagi disimpan…" : "Memperbarui daftar…"
+        }
       />
       <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
       {/* Gagal muat pertama (belum ada data): overlay ErrorPage custom.
@@ -102,7 +106,7 @@ export default function VaksinView() {
         <ErrorPage embedded detail={err()} onRetry={() => load()} />
       </Show>
       <Show when={err() && children().length > 0}>
-        <div class="alert alert-err">
+        <div class="alert alert-err" role="alert">
           <img
             src={mascotSad}
             alt=""
@@ -118,7 +122,12 @@ export default function VaksinView() {
           >
             Coba lagi
           </button>
-          <button class="alert-close" onClick={() => setErr("")}>
+          <button
+            type="button"
+            aria-label="Tutup pesan"
+            class="alert-close"
+            onClick={() => setErr("")}
+          >
             ×
           </button>
         </div>
@@ -214,6 +223,14 @@ export default function VaksinView() {
         }
         pagination={pagination()}
         onPageChange={(pg) => setPage(pg)}
+        onResetFilters={() =>
+          batch(() => {
+            setQuery("");
+            setFilter("all");
+            setOnlyPending(false);
+            setPage(1);
+          })
+        }
       />
 
       <Show when={vaxDetail()} keyed>

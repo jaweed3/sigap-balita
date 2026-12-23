@@ -19,7 +19,7 @@ describe("auth (subprocess DB temp)", () => {
         cwd: join(import.meta.dir, ".."),
         env: {
           ...process.env,
-          NODE_ENV: "",
+          NODE_ENV: "development",
           DATABASE_PATH: dbPath,
           WHATSAPP_PROVIDER: "simulated",
           LLM_API_KEY: "",

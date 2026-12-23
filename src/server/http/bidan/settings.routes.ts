@@ -30,11 +30,13 @@ export const settingsRoutes = new Elysia()
         {
           absent_months_trigger: t.Optional(t.Number()),
           weekly_visit_capacity_per_kader: t.Optional(t.Number()),
-          posyandu_schedule: t.Optional(t.Union([t.String(), t.Null()])),
+          posyandu_schedule: t.Optional(
+            t.Union([t.String({ maxLength: 64 }), t.Null()]),
+          ),
           posyandu_schedule_rule: t.Optional(
             t.Union([
               t.Object({
-                kind: t.String(),
+                kind: t.String({ maxLength: 32 }),
                 day: t.Optional(t.Number()),
                 weekday: t.Optional(t.Number()),
                 nth: t.Optional(t.Number()),
@@ -92,8 +94,10 @@ export const settingsRoutes = new Elysia()
     },
     {
       body: t.Object({
-        rt_rw: t.String(),
-        dasawisma: t.Optional(t.Union([t.String(), t.Null()])),
+        rt_rw: t.String({ maxLength: 64 }),
+        dasawisma: t.Optional(
+          t.Union([t.String({ maxLength: 200 }), t.Null()]),
+        ),
       }),
     },
   );

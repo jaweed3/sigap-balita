@@ -1,4 +1,5 @@
 import { nowIso, uuid } from "../infrastructure/db";
+import { assertCsvRowLimit } from "../domain/importNormalize";
 import { insertImportRun } from "../repositories/imports";
 import { createBundleContext } from "./importBundle/bundleContext";
 import { importChildren } from "./importBundle/childrenImport";
@@ -36,6 +37,11 @@ export type {
 export async function importBundle(
   input: ImportBundleInput,
 ): Promise<ImportBundleResult> {
+  // Batas baris dicek sebelum run dibuat agar file raksasa tidak
+  // menyisakan import_run yatim berstatus VALIDATING (UNIDA-510).
+  assertCsvRowLimit(input.files.childrenCsv);
+  assertCsvRowLimit(input.files.measurementsCsv);
+  assertCsvRowLimit(input.files.immunizationsCsv);
   const now = nowIso();
   const importRunId = uuid();
   insertImportRun({

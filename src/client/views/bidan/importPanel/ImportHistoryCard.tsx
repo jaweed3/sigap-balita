@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { periodLabelHuman } from "../../../lib/format";
 import { IconClipboard } from "../../../components/Icons";
 import type { ImportRunDetail } from "../../../api";
 import {
@@ -47,9 +48,7 @@ export default function ImportHistoryCard(props: {
         {(r) => (
           <>
             <div class="impor-history-head">
-              <strong>
-                Periode <span class="num">{r().period_label}</span>
-              </strong>
+              <strong>Periode {periodLabelHuman(r().period_label)}</strong>
               <span
                 class={`chip ${IMPORT_STATUS_TONE[r().status] ?? "chip-grey"}`}
               >

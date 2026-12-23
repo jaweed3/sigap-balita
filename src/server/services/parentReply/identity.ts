@@ -10,6 +10,7 @@ import {
   taskChildBelongsToPhone,
 } from "../../domain/parentReply";
 import { tryInsertInbound } from "../../repositories/whatsapp";
+import { findPosyandu } from "../../repositories/posyandus";
 import type { ParentReplyResult } from "../registerFlow";
 import type { ConvDraft, ReplyContext } from "./context";
 
@@ -69,9 +70,17 @@ export function resolveIdentity({
     }
   }
   if (candidates.length === 0 && phone) {
+    // Tanpa scope workspace (transport WA asli): kandidat dari posyandu
+    // demo diabaikan — nomor yang ditanam sesi demo tidak boleh membajak
+    // atau mengambigukan balasan ibu asli (UNIDA-495).
+    const byPhone = listChildrenByMotherPhone(phone).filter(
+      (c) =>
+        resolvedPosyanduId !== null ||
+        findPosyandu(c.posyandu_id)?.kind !== "demo",
+    );
     const resolved = resolvePhoneCandidates({
       posyanduId: resolvedPosyanduId,
-      byPhone: listChildrenByMotherPhone(phone),
+      byPhone,
     });
     candidates = resolved.candidates;
     identityAmbiguous = resolved.ambiguous;

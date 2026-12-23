@@ -27,6 +27,8 @@ interface AntigenBoardProps {
   onPerPageChange: (value: number) => void;
   pagination: any;
   onPageChange: (page: number) => void;
+  /** Pemulihan empty state: hapus pencarian/saringan papan. */
+  onResetFilters?: () => void;
 }
 
 /** Daftar anak per antigen: kartu imunisasi tiap anak + pagination bawah. */
@@ -82,6 +84,15 @@ export default function AntigenBoard(props: AntigenBoardProps) {
               height="96"
             />
             <div class="muted">Tidak ada balita yang cocok.</div>
+            <Show when={props.onResetFilters}>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={() => props.onResetFilters?.()}
+              >
+                Hapus pencarian &amp; saringan
+              </button>
+            </Show>
           </div>
         </Show>
       </div>

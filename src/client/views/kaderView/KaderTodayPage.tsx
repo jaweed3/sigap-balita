@@ -50,7 +50,7 @@ interface Props {
   onNotesChange: (notes: string) => void;
   onAbsenceReasonChange: (code: AbsenceReasonCode | "") => void;
   onPromisedDateChange: (date: string) => void;
-  onSaveOutcome: () => void;
+  onSaveOutcome: (weightKg?: number) => void;
   onSaveMotherPhone: (phone: string) => void;
   onSendParentMessage: (kind: "reminder" | "followup") => void;
 }
@@ -75,7 +75,7 @@ export default function KaderTodayPage(props: Props) {
   return (
     <>
       <Show when={props.err && props.tasks.length > 0}>
-        <div class="alert alert-err">
+        <div class="alert alert-err" role="alert">
           <img
             src={mascotAngry}
             alt=""
@@ -91,7 +91,12 @@ export default function KaderTodayPage(props: Props) {
           >
             Coba lagi
           </button>
-          <button class="alert-close" onClick={props.onClearError}>
+          <button
+            type="button"
+            aria-label="Tutup pesan"
+            class="alert-close"
+            onClick={props.onClearError}
+          >
             ×
           </button>
         </div>
@@ -120,6 +125,14 @@ export default function KaderTodayPage(props: Props) {
                     height="110"
                   />
                   <div class="muted">Belum ada tugas yang dikirim bidan.</div>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    disabled={props.busy}
+                    onClick={props.onRefresh}
+                  >
+                    Muat ulang
+                  </button>
                 </Show>
               </div>
             }

@@ -7,7 +7,11 @@ import {
 } from "solid-js";
 import { api, unwrap } from "../../api";
 import type { Feedback } from "../../components/FeedbackPopup";
-import { childDisplayName, IMMUNIZATION_STATUS_LABEL } from "../../lib/format";
+import {
+  childDisplayName,
+  localTodayIso,
+  IMMUNIZATION_STATUS_LABEL,
+} from "../../lib/format";
 
 interface VaksinCatalogDeps {
   children: Accessor<any[]>;
@@ -37,9 +41,7 @@ export function useVaksinCatalog(deps: VaksinCatalogDeps) {
   const [addStatus, setAddStatus] = createSignal<"GIVEN" | "DUE" | "MISSED">(
     "GIVEN",
   );
-  const [addDate, setAddDate] = createSignal(
-    new Date().toISOString().slice(0, 10),
-  );
+  const [addDate, setAddDate] = createSignal(localTodayIso());
   const [addDueDate, setAddDueDate] = createSignal("");
   const [addPlace, setAddPlace] = createSignal("");
   const [addingVaccine, setAddingVaccine] = createSignal(false);

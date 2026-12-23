@@ -70,3 +70,28 @@ export function updateMeasurementImportFields(
     id,
   );
 }
+
+/**
+ * Dua penimbangan terakhir per balita (UNIDA-521): cukup untuk DTO
+ * daftar (terakhir + tren) tanpa memuat seluruh riwayat posyandu.
+ * Hasil per anak urut naik tanggal.
+ */
+export function listLatestMeasurementsPerChild(
+  posyanduId: string,
+  childIds?: string[],
+): MeasurementRecord[] {
+  if (childIds && childIds.length === 0) return [];
+  const scope = childIds
+    ? `AND child_id IN (${childIds.map(() => "?").join(", ")})`
+    : "";
+  return db
+    .query(
+      `SELECT * FROM (
+         SELECT *, ROW_NUMBER() OVER (
+           PARTITION BY child_id ORDER BY measured_date DESC, created_at DESC
+         ) AS rn
+         FROM measurements WHERE posyandu_id = ? ${scope}
+       ) WHERE rn <= 2 ORDER BY child_id, measured_date`,
+    )
+    .all(posyanduId, ...((childIds ?? []) as never[])) as MeasurementRecord[];
+}

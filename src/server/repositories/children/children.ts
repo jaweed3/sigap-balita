@@ -100,3 +100,57 @@ export function getChild(id: string, posyanduId: string): ChildRecord | null {
       .get(id, posyanduId) as ChildRecord | null) ?? null
   );
 }
+
+/**
+ * Daftar balita terfilter di SQL (UNIDA-521): pencarian/RT/wilayah
+ * didorong ke query, bukan memuat seluruh posyandu lalu filter JS.
+ */
+export function listChildrenFiltered(
+  posyanduId: string,
+  filter: { q?: string; rt?: string; rts?: string[] } = {},
+): ChildRecord[] {
+  const where = ["posyandu_id = ?"];
+  const params: unknown[] = [posyanduId];
+  if (filter.rts) {
+    if (filter.rts.length === 0) return [];
+    where.push(`rt_rw IN (${filter.rts.map(() => "?").join(", ")})`);
+    params.push(...filter.rts);
+  }
+  if (filter.rt && filter.rt !== "ALL") {
+    where.push("rt_rw = ?");
+    params.push(filter.rt);
+  }
+  const q = filter.q?.trim();
+  if (q) {
+    const like = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
+    where.push(
+      "(child_name LIKE ? ESCAPE '\\' OR mother_name LIKE ? ESCAPE '\\' OR child_alias LIKE ? ESCAPE '\\' OR rt_rw LIKE ? ESCAPE '\\')",
+    );
+    params.push(like, like, like, like);
+  }
+  return db
+    .query(
+      `SELECT * FROM children WHERE ${where.join(" AND ")} ORDER BY child_alias`,
+    )
+    .all(...(params as never[])) as ChildRecord[];
+}
+
+/** Daftar RT satu posyandu (agregat SQL, tanpa memuat semua balita). */
+export function listChildRtList(posyanduId: string): string[] {
+  const rows = db
+    .query(
+      `SELECT DISTINCT rt_rw FROM children
+       WHERE posyandu_id = ? AND rt_rw IS NOT NULL AND rt_rw <> ''
+       ORDER BY rt_rw`,
+    )
+    .all(posyanduId) as { rt_rw: string }[];
+  return rows.map((r) => r.rt_rw);
+}
+
+/** ID semua balita satu posyandu (untuk total agregat tanpa baris penuh). */
+export function listChildIds(posyanduId: string): string[] {
+  const rows = db
+    .query(`SELECT id FROM children WHERE posyandu_id = ?`)
+    .all(posyanduId) as { id: string }[];
+  return rows.map((r) => r.id);
+}

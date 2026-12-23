@@ -18,7 +18,7 @@ export default function IbuMonitorAlerts(props: Props) {
         <ErrorPage embedded detail={props.err} onRetry={props.onRetry} />
       </Show>
       <Show when={props.err && props.hasChildren}>
-        <div class="alert alert-err">
+        <div class="alert alert-err" role="alert">
           <img
             src={mascotSad}
             alt=""
@@ -34,7 +34,12 @@ export default function IbuMonitorAlerts(props: Props) {
           >
             Coba lagi
           </button>
-          <button class="alert-close" onClick={props.onDismiss}>
+          <button
+            type="button"
+            aria-label="Tutup pesan"
+            class="alert-close"
+            onClick={props.onDismiss}
+          >
             ×
           </button>
         </div>

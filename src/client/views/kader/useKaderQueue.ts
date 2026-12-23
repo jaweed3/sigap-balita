@@ -39,6 +39,7 @@ export function useKaderQueue(deps: KaderQueueDeps) {
         notes: p.notes || undefined,
         absence_reason: p.absence_reason || undefined,
         promised_date: p.promised_date || undefined,
+        weight_kg: typeof p.weight_kg === "number" ? p.weight_kg : undefined,
         client_mutation_id: p.client_mutation_id,
       });
     } else if (item.kind === "start") {

@@ -17,7 +17,7 @@ import {
 } from "../repositories/users";
 import { normalizeRtRw } from "../domain/parentRegister";
 import { PASSWORD_MIN_LENGTH } from "./authService";
-import { isBlocklistedSeedPassword } from "./demoPassword";
+import { isBlocklistedSeedPassword } from "./passwordBlocklist";
 import { DomainError } from "./workflowService";
 
 /**

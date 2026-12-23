@@ -4,7 +4,7 @@ import { SAJI_SLIDES } from "./topics/SajiTopic";
 import { FUNDAMENTAL_SLIDES } from "./topics/FundamentalTopic";
 import type { HelpSlide } from "./topics/shared";
 import mascotWonder from "../../assets/mascot-wonder.webp"; // berpikir — memantau angka SKDN
-import mascotAnnoyed from "../../assets/mascot-annoyed.png"; // meneliti kesal — kewenangan memutuskan (pengganti mascot-review yang dibuang)
+import mascotAnnoyed from "../../assets/mascot-annoyed.webp"; // meneliti kesal — kewenangan memutuskan (pengganti mascot-review yang dibuang)
 import mascotCook from "../../assets/mascot-cook.webp"; // juru masak — Jelaskan/MPASI pada SAJI
 import mascotAsking from "../../assets/mascot-asking.webp"; // "?" — rumusan masalah
 

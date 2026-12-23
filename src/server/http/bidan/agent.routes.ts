@@ -61,7 +61,11 @@ export const agentRoutes = new Elysia()
         };
       });
     },
-    { body: t.Optional(t.Object({ period: t.Optional(t.String()) })) },
+    {
+      body: t.Optional(
+        t.Object({ period: t.Optional(t.String({ maxLength: 16 })) }),
+      ),
+    },
   )
   // Tanya ke Melati (Mode Agen): pertanyaan bebas dijawab deterministik
   // dari data posyandu (intent di domain/agentAsk.ts). Read-only —
