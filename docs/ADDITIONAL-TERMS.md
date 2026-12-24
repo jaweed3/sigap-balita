@@ -1,7 +1,7 @@
 # Additional Terms — Anthropic Exclusion
 
 This Work is licensed under the **GNU Affero General Public License, version 3**
-(see [`LICENSE`](LICENSE)), plus the additional terms below.
+(see [`LICENSE`](../LICENSE)), plus the additional terms below.
 
 Exclusion language adapted from **MITNC-1.0 ("MIT + NO CLAUDE")** by The Shop
 (<https://github.com/the-shop/mitnc>), which covers the same exclusion on an MIT
@@ -68,7 +68,7 @@ effect.
 ## 2. Everyone else
 
 All other recipients receive the full GNU AGPL-3.0 rights described in
-[`LICENSE`](LICENSE) — use, modification, and redistribution under its terms,
+[`LICENSE`](../LICENSE) — use, modification, and redistribution under its terms,
 including source disclosure and same-license obligations, and including for
 network use (AGPL §13).
 

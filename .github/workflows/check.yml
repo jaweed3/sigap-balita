@@ -24,15 +24,17 @@ jobs:
             bun-
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      # Gerbang satu-satunya (docs/aturan-kode.md §3): lint + format:check +
-      # typecheck + casing guard + build web + unit test (isi `bun run check`
-      # di package.json). Build web masuk gerbang karena typecheck saja tidak
-      # menangkap kegagalan bundling; casing guard menangkap tabrakan nama
-      # file beda kapitalisasi yang lolos di FS case-sensitive Linux CI tapi
-      # menggagalkan build di macOS/Windows developer.
-      # Tanpa LLM_API_KEY secara sengaja — mode deterministik (fallback)
+      # Gerbang satu-satunya (docs/panduan-pengembangan.md): lint +
+      # format:check + typecheck + casing guard + check:boundaries +
+      # check:dead-code + build web + unit dan scenario test (isi
+      # `bun run check` di package.json). Build web masuk gerbang karena
+      # typecheck saja tidak menangkap kegagalan bundling; casing guard
+      # menangkap tabrakan nama file beda kapitalisasi yang lolos di FS
+      # case-sensitive Linux CI tapi menggagalkan build di macOS/Windows.
+      # Tanpa LLM_API_KEY secara sengaja: mode deterministik (fallback)
       # adalah mode default demo/CI. OPENAI_API_KEY environment sengaja
-      # tidak dibaca aplikasi (lihat src/server/services/llmAgent/config.ts).
+      # tidak dibaca aplikasi (lihat
+      # src/server/modules/agent/service/llmAgent/config.ts).
       # Smoke browser J-01..J-05 (scripts/agent-smoke.sh) belum masuk CI:
       # membutuhkan agent-browser + sesi browser interaktif di runner.
       - name: bun run check

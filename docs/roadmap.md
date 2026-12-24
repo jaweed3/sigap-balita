@@ -1,0 +1,36 @@
+# Roadmap dan Timeline Lomba
+
+Sumber kebenaran untuk timeline dan pelacakan kerja. Diperbarui 24 Desember 2026.
+
+## Fase menuju deadline
+
+| Tanggal / fase | Hasil yang ditargetkan | Pelacakan |
+| --- | --- | --- |
+| Kondisi saat ini (24 Desember 2026) | Integrasi PR #22 (audit Linear), UNIDA-529, UNIDA-530, UNIDA-533, dan ADR 0001 dengan 334 tes lulus; sembilan tool agent, HITL `PENDING_MIDWIFE_APPROVAL`, review draf bidan di server, triage dua jalur di server, angka kanonis, fallback deterministik. Sisa scope lock masih terbuka. | Linear UNIDA-528 induk, UNIDA-529 sampai 535 rincian; GitHub issue #23 sampai 30 |
+| Feature freeze, 29 Desember 2026 | Penutupan fitur P0: tool aksi `propose_home_visit_queue` dan `draft_reminder_message` dengan edit/tolak/setujui bidan; UI rencana agent, chip bukti, indikator mode LLM; inovasi A antrean sadar kapasitas kader per RT dengan daftar tunggu; inovasi B triage sadar ketidakpastian; inovasi D ringkasan efisiensi berlabel estimasi simulasi. | Milestone `freeze`; Linear UNIDA-528 sampai 535, GitHub issue #23 sampai 30 |
+| Video demo, 2-3 Januari 2027 | Rekaman demo alur yang sudah membeku, dengan status jujur WhatsApp outbox simulasi dan data demo sintetis. | Milestone `freeze` |
+| Target submit, 5 Januari 2027 | Pengumpulan karya lebih awal dari batas, setelah verifikasi dokumen dan tautan. | Milestone `submit` |
+| Deadline karya, 6 Januari 2027 pukul 23.59 WIB | Batas akhir pengumpulan karya. | Milestone `submit` |
+| App demo aktif sampai 19 Januari 2027 | Aplikasi demo tetap dapat diakses selama periode demo. | |
+| Final online, 17 Januari 2027 (bila lolos) | Presentasi final online bila lolos seleksi. | |
+
+## Progres scope lock
+
+- UNIDA-529 `propose_home_visit_queue` sudah terintegrasi di `feat/refactor-integrasi-stack` lewat merge sungguhan, dengan tes validasi dan scenario DB temp.
+- UNIDA-530 `draft_reminder_message` beserta endpoint lihat, edit, tolak, dan setujui bidan sudah terintegrasi; UI bidan untuk review draf belum dibuat.
+- UNIDA-533 triage verifikasi data terpisah dari antrean kunjungan sudah terintegrasi di server dan `/api/summary.scan_triage`; UI daftar verifikasi belum dibuat.
+- UNIDA-531, UNIDA-532, UNIDA-534, dan UNIDA-535 belum dikerjakan. Untuk inovasi A (UNIDA-532), konfigurasi kapasitas mingguan dan tampilan beban kader sudah ada, tetapi daftar tunggu belum.
+
+## Aturan freeze
+
+- Sejak 29 Desember 2026 tidak ada penambahan fitur baru. Yang diizinkan adalah perbaikan blocking, kejujuran teks dan dokumentasi, serta perbaikan keamanan yang diperlukan.
+- Sebelum penjurian, workspace demo di-reset ke seed sintetis dan dicek menampilkan 48 anak; jangan mengimpor data uji ke workspace demo sesudahnya.
+- Gerbang sebelum submit: `bun run check` lulus penuh dan cek tautan dokumentasi bersih. Perintahnya ada di `docs/panduan-pengembangan.md`.
+- Semua klaim di dokumentasi dan demo harus sesuai kode: WhatsApp tetap outbox simulasi, data sintetis, belum ada validasi lapangan atau dampak terukur.
+
+## Pasca lomba (roadmap, bukan scope sekarang)
+
+- Integrasi API ASIK/SatuSehat menggantikan impor dan ekspor file, lewat adapter sumber data tanpa mengubah domain services.
+- WhatsApp Business API resmi menggantikan outbox simulasi, lewat adapter notifier yang sama.
+
+Keduanya tidak dikerjakan dalam scope lock sekarang dan tidak boleh ditulis sebagai fitur yang sudah ada. Konsep dan batas scope saat ini ada di `docs/konsep-dan-scope.md`, fondasi teknis di `docs/arsitektur.md`.

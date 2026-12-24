@@ -1,6 +1,7 @@
-# Enkripsi snapshot offline kader — evaluasi & desain (UNIDA-513)
+# Enkripsi snapshot offline kader: evaluasi dan desain (UNIDA-513)
 
-Status: **belum diimplementasikan, sengaja.** Dokumen ini mencatat alasan
+Diperbarui 24 Desember 2026. Status: **belum diimplementasikan, sengaja, dan di
+luar scope lock sekarang.** Dokumen ini mencatat alasan
 teknis dan desain yang dibutuhkan bila suatu saat dikerjakan sebagai PR
 tersendiri. Perlindungan yang sudah jalan: minimisasi field sensitif
 (`mother_phone`, `health_history`, `allergies`, `blood_type` dibuang dari

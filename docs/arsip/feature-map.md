@@ -30,7 +30,11 @@ DATABASE_PATH=/tmp/sigap-test.db WHATSAPP_PROVIDER=simulated PORT=4173 bun src/s
 # WAJIB WHATSAPP_PROVIDER=simulated: .env lokal bisa menunjuk Baileys sungguhan.
 ```
 
+<<<<<<<< HEAD:docs/feature-map.md
 Mode luring hanya aktif pada build produksi (`bun run build` lalu `bun start`), bukan Vite dev — service worker sengaja tidak didaftarkan saat HMR. Uji J-14 dengan membuka satu brief, menghentikan server, lalu reload halaman. Detail perilaku, batas, dan cara uji: [`docs/mode-luring-lapangan.md`](mode-luring-lapangan.md).
+========
+Mode luring hanya aktif pada build produksi (`bun run build` lalu `bun start`), bukan Vite dev — service worker sengaja tidak didaftarkan saat HMR. Uji J-14 dengan membuka satu brief, menghentikan server, lalu reload halaman. Detail perilaku, batas, dan cara uji: [`docs/mode-luring-lapangan.md`](../mode-luring-lapangan.md).
+>>>>>>>> origin/docs/konsolidasi-scope:docs/arsip/feature-map.md
 
 Akun demo seed (data sintetis `sample-data/`): `bidan` · `kader1` (Kader Sari) ·
 `kader2` (Kader Rina) masuk **tanpa kata sandi** lewat tombol **Demo** di form
