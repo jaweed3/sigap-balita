@@ -280,6 +280,7 @@ export default function BidanView(props: {
                   onValidated={(id) => goToPage("import-validation", id)}
                   onBackImport={() => goToPage("import")}
                   onOpenAgent={() => goToPage("agent")}
+                  onApproveRequest={requestApprove}
                   onReplayTour={reopenOnboarding}
                   user={props.user}
                   onLogout={props.onLogout}

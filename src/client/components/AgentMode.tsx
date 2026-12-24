@@ -12,6 +12,7 @@ import { createReveal } from "@client/components/agentMode/useReveal";
 import { createAgentSearch } from "@client/components/agentMode/useAgentSearch";
 import { createAskSession } from "@client/components/agentMode/useAskSession";
 import { createKaderOutcome } from "@client/components/agentMode/useKaderOutcome";
+import AgentStatusStrip from "@client/components/agentMode/agentStatus";
 
 /**
  * Mode Agen — mode kedua di samping dashboard normal.
@@ -160,6 +161,7 @@ export default function AgentMode(props: { userName: string; role: Role }) {
           </button>
 
           <main class="agent-mode-main" classList={{ "is-compact": compact() }}>
+            <AgentStatusStrip role={props.role} />
             <AgentHero compact={compact} userName={props.userName} />
 
             <div class="agent-ask-wrap">
