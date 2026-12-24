@@ -23,6 +23,9 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production \
   && rm -rf node_modules/typescript node_modules/bun-types node_modules/@types /root/.bun/install/cache
 COPY --from=build /app/dist ./dist
+# tsconfig membawa alias @server/@shared yang dipakai import server;
+# tanpa file ini Bun runtime tidak bisa menyelesaikan modul alias.
+COPY tsconfig.json ./
 COPY src/server ./src/server
 COPY src/shared ./src/shared
 COPY sample-data ./sample-data
