@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AUDIT_ACTION_LABEL } from "../src/server/services/summary/shared";
+import { AUDIT_ACTION_LABEL } from "@server/modules/summary/service/summary/shared";
 
 /**
  * Setiap action audit yang ditulis server (grep `action: "..."` di
@@ -40,6 +40,9 @@ const SERVER_ACTIONS = [
   "REFERRAL_RESOLVED",
   "REFERRAL_SENT_TO_PUSKESMAS",
   "REGISTER_INVITE_SENT",
+  "REMINDER_DRAFT_APPROVED",
+  "REMINDER_DRAFT_EDITED",
+  "REMINDER_DRAFT_REJECTED",
   "SCAN_COMPLETED",
   "SCAN_CONFIG_UPDATED",
   "TASK_APPROVED",

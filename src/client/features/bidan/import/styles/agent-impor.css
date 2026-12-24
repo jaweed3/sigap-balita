@@ -1,0 +1,197 @@
+/* ── Halaman Impor Data: layout dua kolom, dropzone, stepper alur,
+   kartu riwayat, dan popup riwayat ── */
+.impor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 18px;
+  align-items: start;
+}
+.impor-side {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+.panel h2.impor-card-title {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  color: var(--ink);
+}
+.impor-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--emerald);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+}
+.impor-dropzone {
+  position: relative;
+  border: 1.5px dashed #9dbfa9;
+  border-radius: 12px;
+  padding: 26px 20px;
+  text-align: center;
+  background: #f2f8f3;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.impor-dropzone.is-drag {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+.impor-dropzone-icon {
+  display: grid;
+  justify-items: center;
+  color: var(--emerald-deep);
+  line-height: 1;
+}
+.impor-dropzone-cloud {
+  font-size: 36px;
+  font-weight: 700;
+}
+.impor-dropzone-arrow {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: -6px;
+}
+.impor-dropzone-title {
+  margin: 0;
+  font-size: 16px;
+}
+.impor-dropzone-desc {
+  margin: 0;
+  max-width: 480px;
+}
+.impor-dropzone-btn {
+  background: #e3f2e8;
+  border-color: var(--emerald-border);
+  color: var(--emerald-deep);
+  font-weight: 600;
+  position: relative;
+}
+/* Input file tersembunyi di dalam label: fokus keyboard harus terlihat
+   pada labelnya (UNIDA-508). */
+.impor-dropzone-btn:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.impor-dropzone:focus-within {
+  border-color: var(--emerald);
+}
+.impor-dropzone-mascot {
+  position: absolute;
+  right: 18px;
+  bottom: 10px;
+  height: 96px;
+  width: auto;
+  pointer-events: none;
+}
+.impor-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.impor-stepper {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.impor-step {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  flex: none;
+  width: 84px;
+}
+.impor-step-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.impor-step-dot.is-active {
+  background: var(--emerald-deep);
+  color: #fff;
+}
+.impor-step-line {
+  flex: 1;
+  height: 2px;
+  background: var(--line);
+  margin-top: 17px;
+}
+.impor-step-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.impor-step-label.is-active {
+  color: var(--emerald-deep);
+}
+.impor-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--emerald-deep);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.impor-history-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.impor-history-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.impor-history-file > span:last-child {
+  white-space: nowrap;
+}
+.impor-history-list {
+  display: grid;
+  gap: 12px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+.impor-history-run {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+.impor-history-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 900px) {
+  .impor-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .impor-dropzone-mascot {
+    display: none;
+  }
+}

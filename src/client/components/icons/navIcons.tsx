@@ -1,5 +1,5 @@
 /** Ikon navigasi & UI tetap (brand, menu sidebar, aksi umum) — barrel publik lama. */
-export { BrandLogo } from "./brand";
+export { BrandLogo } from "@client/components/icons/brand";
 export {
   IconAgent,
   IconEval,
@@ -8,8 +8,12 @@ export {
   IconReferral,
   IconVaccine,
   IconVisits,
-} from "./nav";
-export { IconCheckCircle, IconHelp, IconSettings } from "./status";
+} from "@client/components/icons/nav";
+export {
+  IconCheckCircle,
+  IconHelp,
+  IconSettings,
+} from "@client/components/icons/status";
 export {
   IconArrowUpRight,
   IconChevron,
@@ -18,4 +22,4 @@ export {
   IconLogout,
   IconPause,
   IconPlay,
-} from "./misc";
+} from "@client/components/icons/misc";

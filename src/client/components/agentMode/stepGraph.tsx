@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { Accessor } from "solid-js";
-import mascotAsking from "../../assets/mascot-asking.webp";
-import mascotCharming from "../../assets/mascot-charming.webp";
+import mascotAsking from "@client/assets/mascot-asking.webp";
+import mascotCharming from "@client/assets/mascot-charming.webp";
 
 /**
  * Fase progres "Tanya ke Melati" (graph langkah di Mode Agen):

@@ -1,4 +1,4 @@
-import { fmtDateOnly, IMMUNIZATION_STATUS_LABEL } from "../lib/format";
+import { fmtDateOnly, IMMUNIZATION_STATUS_LABEL } from "@client/lib/format";
 
 /**
  * Chip status vaksin per antigen — komponen kecil presentasi murni.

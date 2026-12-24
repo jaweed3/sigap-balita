@@ -1,0 +1,50 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sverweij/dependency-cruiser/main/src/schema/config.schema.json",
+  "options": {
+    "doNotFollow": { "path": "^node_modules" },
+    "tsPreCompilationDeps": true,
+    "tsConfig": { "fileName": "tsconfig.json" }
+  },
+  "forbidden": [
+    {
+      "name": "no-circular",
+      "comment": "Impor melingkar menyebabkan inisialisasi parsial dan bug sulit dilacak.",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true }
+    },
+    {
+      "name": "client-no-server",
+      "comment": "Client hanya boleh mengimpor tipe dari server sementara DTO shared belum diekstraksi.",
+      "severity": "error",
+      "from": { "path": "^src/client" },
+      "to": {
+        "path": "^src/server",
+        "dependencyTypesNot": ["type-only"]
+      }
+    },
+    {
+      "name": "server-no-client",
+      "comment": "Server tidak boleh bergantung pada kode client.",
+      "severity": "error",
+      "from": { "path": "^src/server" },
+      "to": { "path": "^src/client" }
+    },
+    {
+      "name": "domain-no-io",
+      "comment": "Domain murni: tidak boleh mengimpor infra, repositori, adapter, service, atau HTTP.",
+      "severity": "error",
+      "from": { "path": "^src/server/modules/[^/]+/domain" },
+      "to": {
+        "path": "^src/server/(infrastructure|repositories|adapters|services|http)|^src/server/modules/[^/]+/(repository|service|routes|http)"
+      }
+    },
+    {
+      "name": "shared-no-app",
+      "comment": "Shared hanya boleh berisi tipe/logika murni yang dipakai lintas boundary.",
+      "severity": "error",
+      "from": { "path": "^src/shared" },
+      "to": { "path": "^src/(client|server)" }
+    }
+  ]
+}

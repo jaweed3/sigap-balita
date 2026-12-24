@@ -1,5 +1,5 @@
 import { treaty } from "@elysiajs/eden";
-import type { App } from "../../../server/index";
+import type { App } from "@server/index";
 
 /**
  * Cache ETag in-memory untuk GET: endpoint read menjawab 304 bila
@@ -127,13 +127,29 @@ export async function unwrap(
   if (error) {
     if (isTreatyNetworkError(error)) throw new NetworkError();
     const value: unknown = error.value;
-    const message =
+    const baseMessage =
       value &&
       typeof value === "object" &&
       "error" in value &&
       typeof value.error === "string"
         ? value.error
         : "Permintaan gagal. Coba lagi.";
+    const fieldMessages =
+      value &&
+      typeof value === "object" &&
+      "fields" in value &&
+      Array.isArray(value.fields)
+        ? value.fields
+            .map((f) =>
+              f && typeof f === "object" && "message" in f
+                ? String(f.message)
+                : "",
+            )
+            .filter(Boolean)
+        : [];
+    const message = fieldMessages.length
+      ? `${baseMessage}: ${fieldMessages.join("; ")}`
+      : baseMessage;
     throw new Error(message);
   }
   if (data === null || data === undefined)

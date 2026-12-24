@@ -1,6 +1,10 @@
-import { nowIso, uuid } from "../infrastructure/db";
-import { insertMessage } from "../repositories/messages";
-import type { Notifier, OutboundMessage, SendResult } from "../ports/notifier";
+import { nowIso, uuid } from "@server/infrastructure/db";
+import { insertMessage } from "@server/modules/messages/repository/messages";
+import type {
+  Notifier,
+  OutboundMessage,
+  SendResult,
+} from "@server/ports/notifier";
 
 /**
  * Outbox simulasi untuk demo: pesan tercatat (status QUEUED_SIMULATED,

@@ -1,4 +1,4 @@
-import type { ScanFlag } from "../../shared/types";
+import type { DataVerificationItem, ScanFlag } from "@shared/types";
 
 /** Interface orkestrasi agen. Implementasi LLM dan deterministik berbagi kontrak ini. */
 export interface AgentRunInput {
@@ -13,7 +13,11 @@ export interface AgentRunResult {
   agentRunId: string;
   mode: "LLM" | "DETERMINISTIC_FALLBACK";
   flags: ScanFlag[];
-  summary: ReturnType<typeof import("../domain/scan").computeSKDN>;
+  /** Jalur kedua: balita yang datanya perlu diverifikasi bidan sebelum kunjungan. */
+  verification: DataVerificationItem[];
+  summary: ReturnType<
+    typeof import("@server/modules/agent/domain/scan").computeSKDN
+  >;
   /**
    * Keputusan bidan dari siklus sebelumnya yang dibawa ke run ini (UJI-01):
    * persetujuan & tundaan dipertahankan; tugas yang sudah berjalan di kader

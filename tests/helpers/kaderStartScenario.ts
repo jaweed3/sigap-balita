@@ -5,13 +5,13 @@
 import {
   SEED_POSYANDU_ID,
   resetAndSeed,
-} from "../../src/server/services/seedService";
-import { getWorkflowService } from "../../src/server/services/workflowInstance";
-import { listTasksForCycle } from "../../src/server/repositories/cycles";
+} from "@server/modules/demo/service/seedService";
+import { getWorkflowService } from "@server/modules/shared/service/workflowInstance";
+import { listTasksForCycle } from "@server/modules/cycles/repository/cycles";
 import {
   findUserById,
   findUserByRole,
-} from "../../src/server/repositories/users";
+} from "@server/modules/users/repository/users";
 
 function assert(cond: boolean, label: string): void {
   if (!cond) throw new Error(`ASSERT GAGAL: ${label}`);

@@ -6,7 +6,7 @@
  * ber-cookie dan sensitif; snapshot inilah sumber baca saat jaringan mati.
  * Kunci per user + purge saat logout mencegah data kader lain terbaca.
  */
-import type { KaderSummary, KaderTaskList } from "../api/summaryTypes";
+import type { KaderSummary, KaderTaskList } from "@client/lib/api/summaryTypes";
 
 export const SNAPSHOT_VERSION = 1;
 export const SNAPSHOT_PREFIX = "sigap_kader_snapshot_v1";
@@ -71,6 +71,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function readSnapshot(
   userId: string,
   storage: SnapshotStorage | null = defaultStorage(),
+  nowMs: number = Date.now(),
 ): KaderSnapshot | null {
   if (!storage || !userId) return null;
   try {
@@ -82,10 +83,33 @@ export function readSnapshot(
     if (parsed.user_id !== userId) return null;
     if (!Array.isArray(parsed.tasks)) return null;
     if (!isRecord(parsed.briefs)) return null;
+    // Purge otomatis (UNIDA-513): snapshot basi >7 hari dihapus dari
+    // perangkat, bukan hanya ditandai lama — data kesehatan plaintext
+    // tidak boleh menetap tanpa batas di localStorage.
+    if (isSnapshotStale(String(parsed.saved_at ?? ""), nowMs)) {
+      storage.removeItem(snapshotKey(userId));
+      return null;
+    }
     return parsed as unknown as KaderSnapshot;
   } catch {
     return null;
   }
+}
+
+/** Field sensitif yang tidak boleh ikut snapshot daftar tugas. */
+const SENSITIVE_TASK_FIELDS = [
+  "mother_phone",
+  "health_history",
+  "allergies",
+  "blood_type",
+] as const;
+
+function stripSensitiveTaskFields<T extends Record<string, unknown>>(
+  task: T,
+): T {
+  const copy = { ...task };
+  for (const field of SENSITIVE_TASK_FIELDS) delete copy[field];
+  return copy;
 }
 
 function writeSnapshot(
@@ -122,7 +146,9 @@ export function saveTodaySnapshot(
     posyandu_id: input.posyandu_id,
     saved_at: input.saved_at,
     summary: input.summary,
-    tasks: input.tasks,
+    tasks: input.tasks.map((t) =>
+      stripSensitiveTaskFields(t as Record<string, unknown>),
+    ) as KaderTaskList,
     briefs,
   };
   return writeSnapshot(next, storage) ? next : null;

@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
-import WeightChart from "../WeightChart";
-import { fmtDateOnly, fmtDelta } from "../../lib/format";
+import WeightChart from "@client/components/WeightChart";
+import { fmtDateOnly, fmtDelta } from "@client/lib/format";
 
 interface WeightHistoryProps {
   measurements: any[];

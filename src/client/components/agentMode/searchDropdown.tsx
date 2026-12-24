@@ -1,9 +1,12 @@
 import { Show } from "solid-js";
 import type { Accessor } from "solid-js";
-import BabyAvatar from "../BabyAvatar";
-import { ageLabel, childDisplayName, motherLabel } from "../../lib/format";
-import type { AgentActionDef, SearchItem } from "./catalog";
-import { SearchSparkIcon } from "./icons";
+import BabyAvatar from "@client/components/BabyAvatar";
+import { ageLabel, childDisplayName, motherLabel } from "@client/lib/format";
+import type {
+  AgentActionDef,
+  SearchItem,
+} from "@client/components/agentMode/catalog";
+import { SearchSparkIcon } from "@client/components/agentMode/icons";
 
 interface SearchDropdownProps {
   question: Accessor<string>;

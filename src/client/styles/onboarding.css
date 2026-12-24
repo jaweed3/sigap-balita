@@ -128,4 +128,38 @@
   .onboard-copy h1 {
     font-size: 28px;
   }
+  /* Target sentuh 44px (UNIDA-517): tombol dot membesar, titik visual
+     tetap 9px (aktif 28px) lewat ::after di tengah tombol. */
+  .onboard-dots {
+    gap: 0;
+  }
+  .onboard-dot {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+  }
+  .onboard-dot::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+  .onboard-dot.active {
+    width: 44px;
+    background: transparent;
+  }
+  .onboard-dot.active::after {
+    width: 28px;
+    background: var(--terracotta);
+  }
+  .onboard-voice-btn {
+    width: 44px;
+    height: 44px;
+  }
 }

@@ -5,7 +5,7 @@ import {
   validateChildImportRow,
   validateImmunizationImportRow,
   validateMeasurementImportRow,
-} from "../src/server/domain/importValidation";
+} from "@server/modules/imports/domain/importValidation";
 
 const TODAY = "2026-12-11";
 
@@ -130,7 +130,7 @@ describe("validateImmunizationImportRow", () => {
   });
 });
 
-import { evaluateImportThreshold } from "../src/server/domain/importValidation";
+import { evaluateImportThreshold } from "@server/modules/imports/domain/importValidation";
 
 describe("evaluateImportThreshold", () => {
   const files = (o: {

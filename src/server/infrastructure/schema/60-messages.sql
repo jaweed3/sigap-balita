@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS messages (
   recipient_type TEXT NOT NULL CHECK (recipient_type IN ('KADER','PARENT')),
   recipient_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
   recipient_pseudonym TEXT,
+  recipient_phone TEXT,
   channel TEXT NOT NULL DEFAULT 'SIMULATED_WHATSAPP',
   template_code TEXT NOT NULL,
   rendered_body TEXT,

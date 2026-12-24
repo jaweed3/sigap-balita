@@ -4,11 +4,11 @@ import {
   matchCatalogAntigen,
   normalizeAntigenList,
   resolveAntigenCatalog,
-} from "../src/shared/vaccineCatalog";
+} from "@shared/vaccineCatalog";
 import {
   normalizeBloodType,
   sanitizeOptionalHealthText,
-} from "../src/shared/healthProfile";
+} from "@shared/healthProfile";
 
 describe("katalog antigen", () => {
   test("daftar bawaan mengikuti antigen register yang ada", () => {

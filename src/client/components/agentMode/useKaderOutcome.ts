@@ -1,14 +1,14 @@
 import { createEffect, createSignal } from "solid-js";
 import type { Accessor } from "solid-js";
-import { kaderApi } from "../../api";
-import { childDisplayName } from "../../lib/format";
-import type { AbsenceReasonCode, OutcomeCode } from "../../../shared/types";
+import { kaderApi } from "@client/api";
+import { childDisplayName } from "@client/lib/format";
+import type { AbsenceReasonCode, OutcomeCode } from "@shared/types";
 import {
   enqueueQueued,
   isNetworkError,
   type QueuedMutation,
-} from "../../lib/kaderOfflineQueue";
-import { playError, playSlide, playSuccess } from "../../lib/sfx";
+} from "@client/lib/kaderOfflineQueue";
+import { playError, playSlide, playSuccess } from "@client/lib/sfx";
 
 /**
  * Draf hasil kunjungan kader dari popup (mulai kunjungan + catat hasil).
@@ -119,7 +119,7 @@ export function createKaderOutcome(
     }
   }
 
-  async function saveAmOutcome(taskId: string, child: any) {
+  async function saveAmOutcome(taskId: string, child: any, weightKg?: number) {
     if (amOutcome() === "DANGER_SIGN" && !amDanger()) {
       setAmDanger(true);
       return;
@@ -128,6 +128,7 @@ export function createKaderOutcome(
       taskId,
       outcome_code: amOutcome(),
       notes: amNotes().trim() || undefined,
+      weight_kg: weightKg,
       absence_reason: amAbsence() || undefined,
       promised_date: amPromised() || undefined,
       client_mutation_id: amMutationId(),

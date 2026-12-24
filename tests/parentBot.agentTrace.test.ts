@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { describeToolCall } from "../src/server/domain/agentTrace";
+import { describeToolCall } from "@server/modules/agent/domain/agentTrace";
 
 describe("describeToolCall — langkah agen LLM", () => {
   test("compute_skn & llm_orchestration punya penjelasan manusiawi", () => {

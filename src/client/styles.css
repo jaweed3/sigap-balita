@@ -1,33 +1,34 @@
 /* Stylesheet aplikasi SigapBalita (diimpor main.tsx).
    Urutan @import di bawah adalah urutan cascade asli — jangan diurutkan ulang.
-   Isi per area UI ada di folder styles/. */
+   stylesheet global ada di styles/, sisanya colocated di tiap feature. */
 
 @import "./styles/base.css";
 @import "./styles/shell.css";
-@import "./styles/dashboard.css";
-@import "./styles/dashboard-tasks.css";
-@import "./styles/dashboard-profile.css";
+@import "./features/bidan/shell/styles/dashboard.css";
+@import "./features/bidan/visits/styles/dashboard-tasks.css";
+@import "./features/bidan/settings/styles/dashboard-profile.css";
 @import "./styles/controls.css";
-@import "./styles/controls-login.css";
-@import "./styles/controls-login-demo.css";
+@import "./features/auth/styles/controls-login.css";
+@import "./features/auth/styles/controls-login-demo.css";
 @import "./styles/controls-alerts.css";
-@import "./styles/kader.css";
-@import "./styles/kader-today.css";
-@import "./styles/agent.css";
-@import "./styles/agent-status.css";
-@import "./styles/agent-page.css";
-@import "./styles/agent-breakdown.css";
-@import "./styles/agent-evaluasi.css";
-@import "./styles/agent-impor.css";
+@import "./features/kader/today/styles/kader.css";
+@import "./features/kader/today/styles/kader-today.css";
+@import "./features/bidan/agent-trace/styles/agent.css";
+@import "./features/bidan/agent-trace/styles/agent-status.css";
+@import "./features/bidan/agent-trace/styles/agent-page.css";
+@import "./features/bidan/agent-trace/styles/agent-breakdown.css";
+@import "./features/bidan/eval/styles/agent-evaluasi.css";
+@import "./features/bidan/import/styles/agent-impor.css";
 @import "./styles/avatar.css";
 @import "./styles/onboarding.css";
-@import "./styles/monitor.css";
-@import "./styles/vaksin.css";
-@import "./styles/stepper.css";
+@import "./features/ibu-monitor/styles/monitor.css";
+@import "./features/vaksin/styles/vaksin.css";
+@import "./features/referrals/styles/stepper.css";
 @import "./styles/responsive.css";
 @import "./styles/overlays.css";
 @import "./styles/error.css";
 @import "./styles/feedback.css";
-@import "./styles/whatsapp.css";
-@import "./styles/panduan.css";
-@import "./styles/agent-mode.css";
+@import "./features/bidan/visits/styles/whatsapp.css";
+@import "./features/panduan/styles/panduan.css";
+@import "./components/agentMode/styles/agent-mode.css";
+@import "./features/bidan/agent-trace/styles/agent-demo.css";

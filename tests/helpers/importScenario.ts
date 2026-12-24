@@ -6,15 +6,15 @@
 import {
   SEED_POSYANDU_ID,
   resetAndSeed,
-} from "../../src/server/services/seedService";
-import { importBundle } from "../../src/server/services/importService";
+} from "@server/modules/demo/service/seedService";
+import { importBundle } from "@server/modules/imports/service/importService";
 import {
   exportRejectedRowsCsv,
   fixImportRow,
-} from "../../src/server/services/importApiService";
-import { listImportRows } from "../../src/server/repositories/imports";
-import { listChildren } from "../../src/server/repositories/children";
-import { findUserByRole } from "../../src/server/repositories/users";
+} from "@server/modules/imports/service/importApiService";
+import { listImportRows } from "@server/modules/imports/repository/imports";
+import { listChildren } from "@server/modules/children/repository/children";
+import { findUserByRole } from "@server/modules/users/repository/users";
 
 function assert(cond: boolean, label: string): void {
   if (!cond) throw new Error(`ASSERT GAGAL: ${label}`);

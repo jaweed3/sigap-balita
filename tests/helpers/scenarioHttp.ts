@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import type { createApp } from "../../src/server/app";
-import { db } from "../../src/server/infrastructure/db";
+import type { createApp } from "@server/app";
+import { db } from "@server/infrastructure/db";
 
 /** Helper HTTP bersama skenario subprocess (assert/cookie/token sesi). */
 export function assert(cond: boolean, label: string): void {

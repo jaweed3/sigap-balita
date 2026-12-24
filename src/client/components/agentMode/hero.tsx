@@ -1,6 +1,6 @@
 import type { Accessor } from "solid-js";
-import mascotWonder from "../../assets/mascot-wonder.webp";
-import { greetingName } from "./helpers";
+import mascotWonder from "@client/assets/mascot-wonder.webp";
+import { greetingName } from "@client/components/agentMode/helpers";
 
 export function AgentHero(props: {
   compact: Accessor<boolean>;

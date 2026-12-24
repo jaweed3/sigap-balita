@@ -58,10 +58,10 @@
     <rect x="56" y="947" width="728" height="113" rx="22" fill="#dff1e4"/>
     <text x="82" y="986" fill="#276652" font-size="14" font-weight="700" letter-spacing="2">LALU, KADER MENJALANKAN TUGAS</text>
     <text x="82" y="1020" fill="#193b3e" font-size="19" font-weight="600">Brief rumah tangga → kunjungan → catat hasil → tindak lanjut.</text>
-    <text x="82" y="1044" fill="#61716b" font-size="15">Balasan WhatsApp tercatat. Temuan penting diteruskan ke bidan.</text>
+    <text x="82" y="1044" fill="#61716b" font-size="15">Balasan WhatsApp tercatat (simulasi di demo; adaptor Baileys siap dipairing).</text>
 
     <text x="62" y="1110" fill="#193b3e" font-size="20" font-weight="750">Dari angka SKDN menjadi daftar nama.</text>
-    <text x="62" y="1142" fill="#61716b" font-size="13">Data demo sintetis · Status gizi diverifikasi bidan · Bukan pengganti keputusan klinis</text>
+    <text x="62" y="1142" fill="#61716b" font-size="13">Data demo sintetis · WhatsApp demo = simulasi, belum terkirim nyata · Bukan pengganti keputusan klinis</text>
     <text x="778" y="1168" text-anchor="end" fill="#276652" font-size="13" font-weight="700" letter-spacing="1">GDGOC IPB · TECH LEAGUE 2026</text>
   </g>
 </svg>

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import type { createApp } from "../../../src/server/app";
-import { db } from "../../../src/server/infrastructure/db";
+import type { createApp } from "@server/app";
+import { db } from "@server/infrastructure/db";
 import {
   assert,
   cookieOf,
@@ -38,12 +38,12 @@ export async function checkCookiesAndHeaders(ctx: SecurityPhaseCtx) {
   ]) {
     assert(setCookie.includes(attr), `cookie memuat ${attr}`);
   }
-  // Security header (Fase 3 ditarik ke Fase 2): CSP Report-Only + hardening lain.
-  const cspRo = login.headers.get("content-security-policy-report-only") ?? "";
-  assert(cspRo.includes("default-src 'self'"), "CSP-RO default-src self");
+  // Security header (Fase 3 ditarik ke Fase 2): CSP enforce + hardening lain (UNIDA-496).
+  const cspRo = login.headers.get("content-security-policy") ?? "";
+  assert(cspRo.includes("default-src 'self'"), "CSP enforce default-src self");
   assert(
     cspRo.includes("frame-ancestors 'none'"),
-    "CSP-RO frame-ancestors none",
+    "CSP enforce frame-ancestors none",
   );
   assert(
     login.headers.get("x-content-type-options") === "nosniff",
@@ -105,8 +105,17 @@ export async function checkCookiesAndHeaders(ctx: SecurityPhaseCtx) {
       headers: { cookie: `sid=${manualToken}` },
     }),
   );
-  assert(meManual.status === 200, "cookie sid polos tetap diterima");
+  // UNIDA-511: production hanya __Host-sid; sid polos ditolak walau
+  // tokennya valid (cookie polos bisa ditanam subdomain lain).
+  assert(meManual.status === 401, "cookie sid polos ditolak di production");
   await meManual.arrayBuffer();
+  const meHost = await app.handle(
+    new Request("http://localhost/api/auth/me", {
+      headers: { cookie: `__Host-sid=${manualToken}` },
+    }),
+  );
+  assert(meHost.status === 200, "cookie __Host-sid diterima di production");
+  await meHost.arrayBuffer();
   db.query(`DELETE FROM sessions WHERE token_hash = ?`).run(manualHash);
 
   // --- Demo/reset mati di production.

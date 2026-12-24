@@ -7,30 +7,30 @@
 import {
   SEED_POSYANDU_ID,
   resetAndSeed,
-} from "../../src/server/services/seedService";
-import { importBundle } from "../../src/server/services/importService";
-import { DeterministicAgentOrchestrator } from "../../src/server/services/agentService";
-import { getWorkflowService } from "../../src/server/services/workflowInstance";
-import { listTasksForCycle } from "../../src/server/repositories/cycles";
+} from "@server/modules/demo/service/seedService";
+import { importBundle } from "@server/modules/imports/service/importService";
+import { DeterministicAgentOrchestrator } from "@server/modules/agent/service/agentService";
+import { getWorkflowService } from "@server/modules/shared/service/workflowInstance";
+import { listTasksForCycle } from "@server/modules/cycles/repository/cycles";
 import {
   createRerunImportRun,
   getImportRun,
-} from "../../src/server/repositories/imports";
-import { listChildren } from "../../src/server/repositories/children";
+} from "@server/modules/imports/repository/imports";
+import { listChildren } from "@server/modules/children/repository/children";
 import {
   findUserById,
   findUserByRole,
-} from "../../src/server/repositories/users";
+} from "@server/modules/users/repository/users";
 import {
   getEvaluation,
   getSummary,
-} from "../../src/server/services/summaryService";
+} from "@server/modules/summary/service/summaryService";
 import {
   withLiveEvaluation,
   withLiveTasks,
-} from "../../src/server/services/evaluation/bidanWorkspace";
-import { countTasks } from "../../src/client/views/bidan/selectors";
-import { createApp } from "../../src/server/app";
+} from "@server/modules/cycles/service/evaluation/bidanWorkspace";
+import { countTasks } from "@client/features/bidan/shared/selectors";
+import { createApp } from "@server/app";
 
 function assert(cond: boolean, label: string): void {
   if (!cond) throw new Error(`ASSERT GAGAL: ${label}`);

@@ -6,7 +6,7 @@ import {
   llmParseConfigFromEnv,
   mergeDrafts,
   type LlmParseConfig,
-} from "../src/server/adapters/llmParse";
+} from "@server/adapters/llmParse";
 
 const CFG: LlmParseConfig = {
   apiKey: "k",

@@ -1,18 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import {
+  LlmAgentOrchestrator,
   runAgentToolLoop,
   type ChatFn,
-} from "../src/server/services/llmAgentService";
+} from "@server/modules/agent/service/llmAgentService";
+import type { AgentOrchestrator } from "@server/ports/agent";
 import {
   computeSkdnTool,
   scanAll,
   type AgentToolDataset,
-} from "../src/server/domain/agentTools";
+} from "@server/modules/agent/domain/agentTools";
 import type {
   ChildInput,
   ImmunizationInput,
   MeasurementInput,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const PERIOD = "2026-11";
 
@@ -238,5 +240,100 @@ describe("runAgentToolLoop", () => {
         maxIterations: 3,
       }),
     ).rejects.toThrow(/tool inti/);
+  });
+
+  test("propose_home_visit_queue tampil di jejak, hasil pending, flag kanonis tak berubah", async () => {
+    const ds = dataset();
+    const seen: any[][] = [];
+    let step = 0;
+    const callChat: ChatFn = async (messages) => {
+      seen.push(messages as any[]);
+      step++;
+      if (step === 1)
+        return toolResp([
+          ["compute_skdn", { period: PERIOD }],
+          ["scan_missing_services", { period: PERIOD }],
+        ]);
+      if (step === 2)
+        return toolResp([
+          [
+            "propose_home_visit_queue",
+            {
+              period: PERIOD,
+              items: [
+                { child_alias: "BAL-002", reason: "Karangan model" },
+                { child_alias: "BAL-002" },
+                { child_alias: "BAL-999" },
+                { child_alias: "BAL-001" },
+              ],
+            },
+          ],
+        ]);
+      return textResp("Ringkasan untuk bidan.");
+    };
+
+    const r = await runAgentToolLoop({
+      dataset: ds,
+      period: PERIOD,
+      callChat,
+      maxIterations: 5,
+    });
+    expect(r.flags).toEqual(scanAll(ds, PERIOD));
+    const proposeStep = r.steps.find(
+      (s) => s.name === "propose_home_visit_queue",
+    );
+    expect(proposeStep?.input).toEqual({
+      period: PERIOD,
+      proposed: 4,
+      child_aliases: "BAL-001,BAL-002",
+    });
+    expect(proposeStep?.output).toEqual({
+      period: PERIOD,
+      accepted: 2,
+      rejected: 2,
+      status: "PENDING_MIDWIFE_APPROVAL",
+    });
+    const proposalMessage = seen[2].find(
+      (m: any) => m.role === "tool" && m.content.includes('"queue"'),
+    );
+    if (!proposalMessage)
+      throw new Error("hasil propose tidak dikembalikan ke model");
+    const proposal = JSON.parse(proposalMessage.content);
+    expect(proposal.queue.map((q: any) => q.child_alias)).toEqual([
+      "BAL-001",
+      "BAL-002",
+    ]);
+    expect(proposal.rejected.map((x: any) => x.code)).toEqual([
+      "DUPLICATE_ALIAS",
+      "UNKNOWN_ALIAS",
+    ]);
+    expect(proposalMessage.content).not.toContain("Karangan model");
+  });
+
+  test("tanpa konfigurasi LLM, orkestrator memakai fallback deterministik", async () => {
+    const ds = dataset();
+    let fallbackCalls = 0;
+    const fallback: AgentOrchestrator = {
+      async runScan(input) {
+        fallbackCalls++;
+        return {
+          cycleId: "cycle-1",
+          agentRunId: "run-1",
+          mode: "DETERMINISTIC_FALLBACK",
+          flags: scanAll(ds, input.period),
+          verification: [],
+          summary: computeSkdnTool(ds, input.period),
+        };
+      },
+    };
+    const result = await new LlmAgentOrchestrator(null, fallback).runScan({
+      posyanduId: "P1",
+      importRunId: "I1",
+      period: PERIOD,
+      triggeredByUserId: "U1",
+    });
+    expect(fallbackCalls).toBe(1);
+    expect(result.mode).toBe("DETERMINISTIC_FALLBACK");
+    expect(result.flags).toEqual(scanAll(ds, PERIOD));
   });
 });

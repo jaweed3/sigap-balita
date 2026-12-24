@@ -1,4 +1,4 @@
-import type { MotherBotContext } from "../../src/server/domain/parentBot";
+import type { MotherBotContext } from "@server/modules/messages/domain/parentBot";
 
 export const baseCtx: MotherBotContext = {
   motherName: "Sari",

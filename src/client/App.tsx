@@ -1,31 +1,40 @@
 import {
+  createEffect,
   createSignal,
   ErrorBoundary,
+  lazy,
   onCleanup,
   onMount,
   Show,
+  Suspense,
 } from "solid-js";
-import { api, typed } from "./api";
-import type { PublicUser } from "../shared/types";
+import { api, typed } from "@client/api";
+import type { PublicUser } from "@shared/types";
 import {
   clearCachedUser,
   isCachedSessionUsable,
   readCachedUser,
   saveCachedUser,
-} from "./lib/offline/session";
-import { clearAllSnapshots } from "./lib/offline/snapshot";
-import BidanView from "./views/BidanView";
-import KaderView from "./views/KaderView";
-import LandingView from "./views/LandingView";
-import LoadingOverlay from "./components/LoadingOverlay";
-import ErrorPage from "./components/ErrorPage";
-import EarlyAccessModal from "./components/EarlyAccessModal";
-import MaintenancePage from "./components/MaintenancePage";
-import CreditPage from "./components/CreditPage";
-import ChangePasswordForm from "./components/ChangePasswordForm";
-import AgentMode from "./components/AgentMode";
-import LoginView from "./views/auth/LoginView";
-import DemoLoginView from "./views/auth/DemoLoginView";
+} from "@client/lib/offline/session";
+import { clearAllSnapshots } from "@client/lib/offline/snapshot";
+const BidanView = lazy(() => import("@client/features/bidan/shell/BidanView"));
+const KaderView = lazy(() => import("@client/features/kader/today/KaderView"));
+import LandingView from "@client/features/landing/LandingView";
+import LoadingOverlay from "@client/components/LoadingOverlay";
+import ErrorPage from "@client/components/ErrorPage";
+import EarlyAccessModal from "@client/components/EarlyAccessModal";
+import MaintenancePage from "@client/components/MaintenancePage";
+import CreditPage from "@client/components/CreditPage";
+import ChangePasswordForm from "@client/components/ChangePasswordForm";
+import AgentMode from "@client/components/AgentMode";
+import LoginView from "@client/features/auth/LoginView";
+import DemoLoginView from "@client/features/auth/DemoLoginView";
+import {
+  EARLY_ACCESS_KEY,
+  earlyAccessSeen,
+  titleForAppPage,
+  titleForAuthScreen,
+} from "@client/lib/documentTitle";
 
 export default function App() {
   const initialMaintenance =
@@ -48,6 +57,40 @@ export default function App() {
   const [user, setUser] = createSignal<PublicUser | null>(null);
   const [checking, setChecking] = createSignal(true);
   const [bootError, setBootError] = createSignal<string | null>(null);
+
+  // Judul tab mengikuti layar; halaman dalam aplikasi menimpanya dengan
+  // judul halaman + nama posyandu (BidanView/KaderView).
+  createEffect(() => {
+    const u = user();
+    document.title = u
+      ? titleForAppPage({
+          pageTitle: u.role === "BIDAN" ? "Dashboard Bidan" : "Dashboard Kader",
+          isDemo: u.is_demo,
+        })
+      : titleForAuthScreen(authScreen());
+  });
+
+  function goToScreen(screen: "landing" | "login" | "demo") {
+    setAuthScreen(screen);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  /** Coba Dulu = demo sungguhan; modal Early Access hanya sekali. */
+  function tryDemo() {
+    if (earlyAccessSeen((k) => localStorage.getItem(k))) {
+      goToScreen("demo");
+    } else {
+      setEarlyAccessOpen(true);
+    }
+  }
+
+  function rememberEarlyAccess() {
+    try {
+      localStorage.setItem(EARLY_ACCESS_KEY, "1");
+    } catch {
+      // penyimpanan tidak tersedia — modal bisa muncul lagi, alur tetap jalan
+    }
+  }
 
   /** Satu pintu masuk sesi: simpan identitas & buang snapshot pemakai lain. */
   function adoptUser(next: PublicUser) {
@@ -183,19 +226,19 @@ export default function App() {
                       when={authScreen() === "demo"}
                       fallback={
                         <>
-                          <LandingView
-                            onTryDemo={() => setEarlyAccessOpen(true)}
-                          />
+                          <LandingView onTryDemo={tryDemo} />
                           <EarlyAccessModal
                             open={earlyAccessOpen()}
                             onClose={() => setEarlyAccessOpen(false)}
                             onContinue={() => {
+                              rememberEarlyAccess();
                               setEarlyAccessOpen(false);
-                              setAuthScreen("login");
-                              window.scrollTo({
-                                top: 0,
-                                behavior: "instant",
-                              });
+                              goToScreen("demo");
+                            }}
+                            onLogin={() => {
+                              rememberEarlyAccess();
+                              setEarlyAccessOpen(false);
+                              goToScreen("login");
                             }}
                           />
                         </>
@@ -232,11 +275,13 @@ export default function App() {
                     when={u().must_change_password}
                     fallback={
                       <>
-                        {u().role === "BIDAN" ? (
-                          <BidanView user={u()} onLogout={logout} />
-                        ) : (
-                          <KaderView user={u()} onLogout={logout} />
-                        )}
+                        <Suspense fallback={<LoadingOverlay show={true} />}>
+                          {u().role === "BIDAN" ? (
+                            <BidanView user={u()} onLogout={logout} />
+                          ) : (
+                            <KaderView user={u()} onLogout={logout} />
+                          )}
+                        </Suspense>
                         {/* Mode Agen (dashboard agen kosong) — tombol circle
                             pojok kanan bawah, untuk kedua peran. */}
                         <AgentMode

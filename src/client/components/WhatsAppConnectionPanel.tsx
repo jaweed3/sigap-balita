@@ -1,11 +1,11 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
-import { api, unwrap } from "../api";
-import { fmtDateOnly } from "../lib/format";
-import mascotHello from "../assets/mascot-hello.webp"; // melambai — belum terhubung
-import mascotAsking from "../assets/mascot-asking.webp"; // "?" — menunggu pindai QR
-import mascotExcited from "../assets/mascot-excited.webp"; // senang — terhubung
-import mascotSad from "../assets/mascot-sad.webp"; // sedih — error
-import mascotWonder from "../assets/mascot-wonder.webp"; // berpikir — sedang menghubungi
+import { api, unwrap } from "@client/api";
+import { fmtDateOnly } from "@client/lib/format";
+import mascotHello from "@client/assets/mascot-hello.webp"; // melambai — belum terhubung
+import mascotAsking from "@client/assets/mascot-asking.webp"; // "?" — menunggu pindai QR
+import mascotExcited from "@client/assets/mascot-excited.webp"; // senang — terhubung
+import mascotSad from "@client/assets/mascot-sad.webp"; // sedih — error
+import mascotWonder from "@client/assets/mascot-wonder.webp"; // berpikir — sedang menghubungi
 
 interface WaStatus {
   provider: string;

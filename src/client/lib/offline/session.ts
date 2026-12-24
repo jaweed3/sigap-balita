@@ -5,7 +5,7 @@
  * HttpOnly dan tidak pernah disalin. Cache dipakai hanya bila perangkat pernah
  * login dan belum logout; 30 hari adalah batas wajar sebelum wajib online lagi.
  */
-import type { PublicUser } from "../../../shared/types";
+import type { PublicUser } from "@shared/types";
 
 export const SESSION_CACHE_KEY = "sigap_session_user_v1";
 export const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;

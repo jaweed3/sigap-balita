@@ -52,6 +52,161 @@ export interface ScanFlag {
   needs_midwife_review: boolean;
 }
 
+/**
+ * Kode masalah kualitas data register (UNIDA-533). Ini penilaian kelengkapan
+ * dan konsistensi catatan, bukan diagnosis maupun penilaian akurasi klinis.
+ */
+export const DATA_QUALITY_ISSUE_CODES = [
+  "KEY_FIELD_MISSING",
+  "INVALID_DATE_OF_BIRTH",
+  "DUPLICATE_CHILD_ALIAS",
+  "NO_MEASUREMENT",
+  "INVALID_MEASUREMENT_DATE",
+  "INVALID_MEASUREMENT_PERIOD",
+  "DATE_PERIOD_MISMATCH",
+  "MEASUREMENT_AFTER_PERIOD",
+  "MEASUREMENT_BEFORE_BIRTH",
+  "INVALID_WEIGHT",
+  "INVALID_HEIGHT",
+  "IMPLAUSIBLE_WEIGHT_CHANGE",
+  "STALE_LATEST_MEASUREMENT",
+  "DUPLICATE_MEASUREMENT_PERIOD",
+  "CONFLICTING_MEASUREMENT",
+  "IMMUNIZATION_MISSING_DATE",
+  "INVALID_IMMUNIZATION_STATUS",
+  "EMPTY_IMMUNIZATION_ANTIGEN",
+  "DUPLICATE_IMMUNIZATION",
+  "CONFLICTING_IMMUNIZATION",
+] as const;
+
+export type DataQualityIssueCode = (typeof DATA_QUALITY_ISSUE_CODES)[number];
+
+/** Satu balita yang datanya perlu diverifikasi bidan sebelum diputuskan kunjungan. */
+export interface DataVerificationItem {
+  child_id: string;
+  child_alias: string;
+  rt_rw: string;
+  issue_codes: DataQualityIssueCode[];
+  /** Alasan data yang kurang atau bertentangan, bahasa Indonesia untuk bidan. */
+  reasons: string[];
+}
+
+/** Ringkasan dua jalur hasil pindaian. */
+export interface ScanTriageSummary {
+  needs_visit: number;
+  needs_verification: number;
+}
+
+/** Kontrak bersama server dan UI untuk pembagian dua jalur hasil scan. */
+export interface ScanTriage extends ScanTriageSummary {
+  period: string;
+  needs_visit_flags: ScanFlag[];
+  needs_verification_items: DataVerificationItem[];
+}
+
+/**
+ * Status antrean sadar kapasitas (UNIDA-532). Hanya antrean aktif yang boleh
+ * menjadi tugas menunggu persetujuan bidan. Waitlist tidak pernah menjadi
+ * tugas aktif sampai kapasitas dibuka atau bidan menyetujui.
+ */
+export const CAPACITY_QUEUE_ITEM_STATUSES = [
+  "ACTIVE_PENDING_MIDWIFE_APPROVAL",
+  "WAITLISTED_NO_TASK",
+] as const;
+
+export type CapacityQueueItemStatus =
+  (typeof CAPACITY_QUEUE_ITEM_STATUSES)[number];
+
+export interface CapacityQueueItem {
+  /** Posisi 1..N di antrean aktif atau 1..M di daftar tunggu, mengikuti skor kanonis. */
+  queue_position: number;
+  child_alias: string;
+  rt_rw: string;
+  /** Kader wilayah yang memegang slot; null bila data penugasan kader belum tersedia. */
+  kader_user_id: string | null;
+  kader_label: string | null;
+  priority_score: number;
+  codes: string[];
+  /** Alasan kunjungan sekaligus alasan urutan dan kapasitas untuk bidan, tanpa PII. */
+  reason: string;
+  status: CapacityQueueItemStatus;
+}
+
+export interface CapacityRtGroup {
+  rt_rw: string;
+  kader_user_id: string | null;
+  kader_label: string | null;
+  /** Total slot pada RT ini (kapasitas kader wilayah, atau asumsi satu kader per RT). */
+  capacity: number;
+  active_count: number;
+  waitlist_count: number;
+  active_aliases: string[];
+  waitlist_aliases: string[];
+}
+
+export interface CapacityQueueSummary {
+  /** Bawaan 6 kunjungan per kader per minggu, diatur di scan_config bidan. */
+  capacity_per_kader: number;
+  total_capacity: number;
+  /** Jumlah flag jalur perlu kunjungan yang sah jadi tugas (tanpa BGM saja). */
+  eligible: number;
+  active_count: number;
+  waitlist_count: number;
+  kader_count: number;
+  rt_count: number;
+  /** Asumsi eksplisit bila data kader tidak lengkap, null bila lengkap. */
+  assumption: string | null;
+  /** Ringkasan kapasitas bahasa Indonesia; menegaskan waitlist tanpa tugas aktif. */
+  notes: string[];
+}
+
+/** Kontrak bersama server dan UI untuk antrean kunjungan sadar kapasitas per RT. */
+export interface CapacityQueue {
+  period: string;
+  active_queue: CapacityQueueItem[];
+  waitlist: CapacityQueueItem[];
+  groups_per_rt: CapacityRtGroup[];
+  summary: CapacityQueueSummary;
+}
+
+/**
+ * Label jujur wajib pada ringkasan efisiensi (UNIDA-534): membedakan
+ * perbandingan skenario simulasi dari dampak lapangan yang terukur.
+ */
+export const EFFICIENCY_SIMULATION_LABEL =
+  "Estimasi simulasi dari data sintetis, bukan dampak terukur di lapangan";
+
+/**
+ * Kontrak bersama server dan UI untuk ringkasan efisiensi transparan
+ * (UNIDA-534). Seluruh angka dihitung server dari capacity_queue dan register
+ * yang ada; UI hanya menampilkan, tanpa menghitung ulang atau menambah klaim.
+ */
+export interface EfficiencySummary {
+  period: string;
+  /** Label simulasi bahasa Indonesia yang menyertai setiap tampilan angka. */
+  simulation_label: string;
+  /** Asumsi menit per kunjungan kader yang dipakai estimasi jam. */
+  minutes_per_visit: number;
+  /** Definisi tepat populasi kunjungan menyeluruh dari data register yang ada. */
+  blanket_definition: string;
+  /** Jumlah kunjungan terarah dari antrean aktif capacity_queue. */
+  targeted_visits: number;
+  /** Jumlah kunjungan menyeluruh ke semua anak terdaftar pada periode. */
+  blanket_visits: number;
+  /** blanket_visits dikurangi targeted_visits. */
+  visits_saved: number;
+  /** Persentase penghematan kunjungan 0-100, ditetapkan 0 bila blanket_visits 0. */
+  savings_percent: number;
+  /** targeted_visits dikali minutes_per_visit dibagi 60. */
+  targeted_hours: number;
+  /** blanket_visits dikali minutes_per_visit dibagi 60. */
+  blanket_hours: number;
+  /** visits_saved dikali minutes_per_visit dibagi 60. */
+  hours_saved: number;
+  /** Seluruh asumsi dan batas simulasi bahasa Indonesia untuk bidan. */
+  assumptions: string[];
+}
+
 export const OUTCOME_CODES = [
   "VISITED_BRING_CHILD",
   "VISITED_IMMUNIZATION_SCHEDULE",
@@ -136,3 +291,38 @@ export const OUTCOME_LABELS: Record<OutcomeCode, string> = {
   CHILD_SICK: "Anak sakit — terjadwal ulang",
   RESCHEDULE_PARENT_CHOICE: "Orang tua memilih jadwal lain",
 };
+
+/**
+ * Draf pengingat yang disiapkan agen dan ditinjau bidan (UNIDA-530).
+ * Semua nilai label sudah bahasa Indonesia siap tampil; tidak ada kode
+ * teknis mentah atau status pengiriman yang mengklaim pesan terkirim.
+ */
+export interface ReminderDraftView {
+  task_id: string;
+  child_alias: string;
+  draf: string;
+  alasan_tindak_lanjut: string;
+  status: string;
+  sumber: string;
+  prioritas: number;
+  diedit_oleh: string | null;
+  diedit_pada: string | null;
+  alasan_penolakan: string | null;
+  pengiriman: string;
+}
+
+export interface ReminderDraftActionResponse {
+  ok: boolean;
+  draf: ReminderDraftView;
+}
+
+export interface ReminderDraftApproveResponse {
+  ok: boolean;
+  draf: ReminderDraftView;
+  delivered: number;
+  queued: number;
+  /** "simulated" atau "baileys". */
+  provider: string;
+  /** Label jujur, mis. "Tercatat di outbox simulasi, belum terkirim ke WhatsApp". */
+  pengiriman_label: string;
+}

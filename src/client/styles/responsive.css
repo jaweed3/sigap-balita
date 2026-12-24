@@ -115,7 +115,7 @@
     display: none;
   }
   .nav-item {
-    min-height: 40px;
+    min-height: 44px;
     align-items: center;
   }
   .sidebar-footer {
@@ -126,28 +126,87 @@
     display: none;
   }
   .sidebar-footer-btns .btn {
-    min-height: 40px;
-    min-width: 40px;
+    min-height: 44px;
+    min-width: 44px;
   }
   .page-header h1 {
     font-size: 24px;
   }
   /* Target sentuh jempol di layar kecil */
   .btn-sm {
-    min-height: 40px;
+    min-height: 44px;
   }
   .pill-btn {
-    min-height: 40px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
   .vax-chip {
-    min-height: 36px;
+    min-height: 44px;
     padding: 8px 12px;
   }
   .saji-check {
-    min-height: 40px;
+    min-height: 44px;
+  }
+  .nav-item,
+  .kader-filter-chip,
+  .chip button {
+    min-height: 44px;
+  }
+  select.imm-select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  /* Sisa target sentuh kecil (UNIDA-517): chip yang bisa diklik adalah
+     <button class="chip">, bukan .chip button — aturan lama tidak kena.
+     min-width/min-height dipakai agar menang atas width/height basis
+     yang diimpor sesudah responsive.css (feedback/whatsapp/agent-mode). */
+  button.chip,
+  .wa-filter-chip,
+  .quick-chip {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+  .pagination-num {
+    min-width: 44px;
+  }
+  .sidebar-footer-btns .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .password-eye-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .password-wrap input {
+    padding-right: 56px;
+  }
+  .login-demo-btn {
+    min-height: 44px;
+  }
+  .login-remember {
+    min-height: 44px;
+  }
+  .feedback-close,
+  .agent-child-close,
+  .agent-mode-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .feedback-close {
+    display: grid;
+    place-items: center;
+  }
+  .impor-link-btn,
+  .agent-ask-title-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Ruang bawah supaya FAB agen tidak menutup tombol terakhir halaman. */
+  .main-area {
+    padding-bottom: 96px;
   }
   .outcome-btn {
     min-height: 48px;
@@ -220,5 +279,51 @@
   .modal-wide,
   .modal-wide-form {
     max-height: calc(100dvh - 20px);
+  }
+}
+
+/* UNIDA-502: di mobile sidebar tidak pernah ikon-saja, apa pun preferensi
+   lipat desktopnya: label, badge, dan MODE DEMO selalu terlihat. */
+@media (max-width: 900px) {
+  .sidebar.collapsed .nav-label,
+  .sidebar.collapsed .brand-title,
+  .sidebar.collapsed .user-copy {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .sidebar.collapsed .brand-sub {
+    display: none;
+  }
+  .sidebar.collapsed .brand-copy {
+    text-align: left;
+  }
+  .sidebar.collapsed .sidebar-demo-badge {
+    margin-top: 4px;
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  .sidebar.collapsed .nav-item {
+    justify-content: space-between;
+    padding: 8px 12px;
+  }
+  .sidebar.collapsed .nav-badge {
+    position: static;
+    min-width: 0;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    line-height: normal;
+  }
+  .sidebar.collapsed .sidebar-brand {
+    flex-direction: row;
+    gap: 10px;
+    padding: 2px 2px 6px;
+  }
+  .sidebar.collapsed .user-card {
+    padding: 0;
+    justify-content: flex-start;
   }
 }
