@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   registerTemplateHeader,
   wideRegisterToTidy,
-} from "../src/server/domain/registerWide";
+} from "@server/modules/shared/domain/registerWide";
 
 const HEADER = [
   "child_alias",

@@ -4,7 +4,7 @@ import {
   demoAccountInitial,
   demoAccountLabel,
   type DemoAccount,
-} from "../src/client/lib/demoAccounts";
+} from "@client/lib/demoAccounts";
 
 const bidan: DemoAccount = {
   username: "bidan",

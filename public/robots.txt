@@ -2,7 +2,7 @@
 #
 # Anthropic/Claude dikecualikan dari seluruh penggunaan codebase ini
 # (crawling, training, evaluasi, dsb). Ketentuan hukumnya ada di
-# ADDITIONAL-TERMS.md; robots.txt ini hanya sinyal tambahan yang
+# docs/ADDITIONAL-TERMS.md; robots.txt ini hanya sinyal tambahan yang
 # machine-readable untuk crawler, bukan pengganti lisensi.
 #
 # TDM reservation: ai-train=no (lihat juga Content-Signal di bawah).

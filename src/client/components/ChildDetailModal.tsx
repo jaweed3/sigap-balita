@@ -1,16 +1,16 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
-import { childDisplayName, fmtDateOnly } from "../lib/format";
-import EditProfileForm from "./childDetail/editProfileForm";
-import HealthWhatsApp from "./childDetail/healthWhatsApp";
-import ImmunizationSummary from "./childDetail/immunizationSummary";
-import ProfileHeader from "./childDetail/profileHeader";
-import ReferralSection from "./childDetail/referralSection";
-import RegisterUpdate from "./childDetail/registerUpdate";
-import StatusAlerts from "./childDetail/statusAlerts";
-import type { ChildDetailModalProps } from "./childDetail/types";
-import WeightHistory from "./childDetail/weightHistory";
+import { childDisplayName, fmtDateOnly } from "@client/lib/format";
+import EditProfileForm from "@client/components/childDetail/editProfileForm";
+import HealthWhatsApp from "@client/components/childDetail/healthWhatsApp";
+import ImmunizationSummary from "@client/components/childDetail/immunizationSummary";
+import ProfileHeader from "@client/components/childDetail/profileHeader";
+import ReferralSection from "@client/components/childDetail/referralSection";
+import RegisterUpdate from "@client/components/childDetail/registerUpdate";
+import StatusAlerts from "@client/components/childDetail/statusAlerts";
+import type { ChildDetailModalProps } from "@client/components/childDetail/types";
+import WeightHistory from "@client/components/childDetail/weightHistory";
 
-export type { ChildProfileInput } from "./childDetail/types";
+export type { ChildProfileInput } from "@client/components/childDetail/types";
 
 /**
  * Popup profil ibu & balita — satu-satunya tampilan profil anak:

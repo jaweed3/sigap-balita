@@ -6,10 +6,10 @@ import {
   onMount,
   Show,
 } from "solid-js";
-import type { Role } from "../../shared/types";
-import { playSlide } from "../lib/sfx";
-import { IconPause, IconPlay } from "./Icons";
-import { BIDAN_STEPS, KADER_STEPS } from "./onboardingSteps";
+import type { Role } from "@shared/types";
+import { playSlide } from "@client/lib/sfx";
+import { IconPause, IconPlay } from "@client/components/Icons";
+import { BIDAN_STEPS, KADER_STEPS } from "@client/components/onboardingSteps";
 
 export default function OnboardingFlow(props: {
   role: Role;

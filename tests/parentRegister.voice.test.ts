@@ -3,7 +3,7 @@ import {
   createHttpTranscriber,
   createTranscriberFromEnv,
   type SttConfig,
-} from "../src/server/adapters/stt";
+} from "@server/adapters/stt";
 
 describe("createHttpTranscriber", () => {
   const cfg: SttConfig = {

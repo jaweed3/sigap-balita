@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, Show } from "solid-js";
-import mascotAsking from "../assets/mascot-asking.webp";
-import "../landing.css";
+import mascotAsking from "@client/assets/mascot-asking.webp";
+import "@client/features/landing/styles/landing.css";
 
 /**
  * Overlay modal untuk menginformasikan status Early Access sebelum

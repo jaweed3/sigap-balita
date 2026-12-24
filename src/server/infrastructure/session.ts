@@ -1,6 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
-import { db } from "./db";
-import { findUserById, type UserRow } from "../repositories/users";
+import { db } from "@server/infrastructure/db";
+import {
+  findUserById,
+  type UserRow,
+} from "@server/modules/users/repository/users";
 
 /**
  * Sesi tersimpan di DB — bukan Map in-memory per proses. Dulu sesi hanya

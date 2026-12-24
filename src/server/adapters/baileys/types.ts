@@ -1,5 +1,5 @@
 /** Tipe status & opsi koneksi adapter Baileys. */
-import type { InboundWhatsAppMessage } from "../../ports/notifier";
+import type { InboundWhatsAppMessage } from "@server/ports/notifier";
 
 export interface BaileysOptions {
   /** Folder sesi auth Baileys (creds hasil pairing QR). Default env BAILEYS_AUTH_DIR atau data/baileys-auth. */

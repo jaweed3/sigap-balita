@@ -1,6 +1,6 @@
-import type { InboundWhatsAppMessage, Notifier } from "../../ports/notifier";
-import { SimulatedWhatsAppNotifier } from "../simulatedWhatsApp";
-import { BaileysWhatsAppNotifier } from "./notifier";
+import type { InboundWhatsAppMessage, Notifier } from "@server/ports/notifier";
+import { SimulatedWhatsAppNotifier } from "@server/adapters/simulatedWhatsApp";
+import { BaileysWhatsAppNotifier } from "@server/adapters/baileys/notifier";
 
 let singleton: BaileysWhatsAppNotifier | null = null;
 

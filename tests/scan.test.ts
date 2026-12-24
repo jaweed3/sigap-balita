@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { computeSKDN, scanMissingServices } from "../src/server/domain/scan";
+import {
+  computeSKDN,
+  scanMissingServices,
+} from "@server/modules/agent/domain/scan";
 import type {
   ChildInput,
   ImmunizationInput,
   MeasurementInput,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const child = (id: string, dob: string): ChildInput => ({
   id,

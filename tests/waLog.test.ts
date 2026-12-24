@@ -6,7 +6,7 @@ import {
   groupWaMessagesByDay,
   templateLabel,
   type WaLogMessage,
-} from "../src/client/views/bidan/waLog";
+} from "@client/features/bidan/visits/waLog";
 
 const msg = (over: Partial<WaLogMessage> = {}): WaLogMessage => ({
   id: "m1",

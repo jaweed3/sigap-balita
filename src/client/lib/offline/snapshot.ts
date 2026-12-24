@@ -6,7 +6,7 @@
  * ber-cookie dan sensitif; snapshot inilah sumber baca saat jaringan mati.
  * Kunci per user + purge saat logout mencegah data kader lain terbaca.
  */
-import type { KaderSummary, KaderTaskList } from "../api/summaryTypes";
+import type { KaderSummary, KaderTaskList } from "@client/lib/api/summaryTypes";
 
 export const SNAPSHOT_VERSION = 1;
 export const SNAPSHOT_PREFIX = "sigap_kader_snapshot_v1";

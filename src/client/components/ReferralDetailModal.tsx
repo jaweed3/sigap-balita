@@ -1,6 +1,6 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
-import ReferralStepper from "./ReferralStepper";
-import BabyAvatar from "./BabyAvatar";
+import ReferralStepper from "@client/components/ReferralStepper";
+import BabyAvatar from "@client/components/BabyAvatar";
 import {
   ageLabel,
   childDisplayName,
@@ -8,7 +8,7 @@ import {
   motherLabel,
   REFERRAL_STATUS_LABEL,
   REFERRAL_STATUS_TONE,
-} from "../lib/format";
+} from "@client/lib/format";
 
 /** Label status ringkas untuk chip (label panjang ada di REFERRAL_STATUS_LABEL). */
 export const REFERRAL_STATUS_SHORT: Record<string, string> = {

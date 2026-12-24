@@ -1,8 +1,8 @@
-import { resetAndSeed } from "../../src/server/services/seedService";
-import { createRealPosyanduWithAdmin } from "../../src/server/services/bootstrapAdmin";
-import { insertUser } from "../../src/server/repositories/users";
-import { db, nowIso, uuid } from "../../src/server/infrastructure/db";
-import { createApp } from "../../src/server/app";
+import { resetAndSeed } from "@server/modules/demo/service/seedService";
+import { createRealPosyanduWithAdmin } from "@server/modules/demo/service/bootstrapAdmin";
+import { insertUser } from "@server/modules/users/repository/users";
+import { db, nowIso, uuid } from "@server/infrastructure/db";
+import { createApp } from "@server/app";
 
 /**
  * Skenario integrasi auth (subprocess DB temp, pola readPathScenario):

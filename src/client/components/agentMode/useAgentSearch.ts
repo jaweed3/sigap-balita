@@ -1,15 +1,15 @@
 import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import type { Accessor } from "solid-js";
-import { api, bidanApi, kaderApi, unwrap } from "../../api";
-import { playSlide } from "../../lib/sfx";
-import type { Role } from "../../../shared/types";
+import { api, bidanApi, kaderApi, unwrap } from "@client/api";
+import { playSlide } from "@client/lib/sfx";
+import type { Role } from "@shared/types";
 import {
   ACTION_CATALOG,
   actionScore,
   type AgentActionDef,
   type SearchItem,
-} from "./catalog";
-import { prefersReducedMotion } from "./helpers";
+} from "@client/components/agentMode/catalog";
+import { prefersReducedMotion } from "@client/components/agentMode/helpers";
 
 interface AgentSearchOptions {
   role: Accessor<Role>;

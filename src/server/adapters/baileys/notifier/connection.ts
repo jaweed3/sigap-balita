@@ -1,16 +1,16 @@
 import { rmSync } from "node:fs";
 import QRCode from "qrcode";
 import pino from "pino";
-import { nowIso } from "../../../infrastructure/db";
-import { normalizePhone } from "../../../domain/phone";
-import type { BaileysStatus } from "../types";
-import { loadBaileysModule } from "./loader";
+import { nowIso } from "@server/infrastructure/db";
+import { normalizePhone } from "@server/modules/children/domain/phone";
+import type { BaileysStatus } from "@server/adapters/baileys/types";
+import { loadBaileysModule } from "@server/adapters/baileys/notifier/loader";
 import {
   notifierStatus,
   resolveAuthDir,
   type NotifierContext,
-} from "./context";
-import { handleMessagesUpsert } from "./inbound";
+} from "@server/adapters/baileys/notifier/context";
+import { handleMessagesUpsert } from "@server/adapters/baileys/notifier/inbound";
 
 /**
  * Mulai koneksi Baileys (idempoten). Resolve segera setelah socket

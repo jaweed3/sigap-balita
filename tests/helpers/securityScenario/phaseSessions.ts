@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { db } from "../../../src/server/infrastructure/db";
+import { db } from "@server/infrastructure/db";
 import {
   createSession,
   SESSION_MAX_PER_USER,
-} from "../../../src/server/infrastructure/session";
+} from "@server/infrastructure/session";
 import { assert, insertSessionRow, meStatus } from "../scenarioHttp";
 import type { SecurityPhaseCtx } from "./phaseCookies";
 

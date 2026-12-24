@@ -11,19 +11,19 @@ import {
   snapshotKey,
   SNAPSHOT_MAX_AGE_MS,
   type SnapshotStorage,
-} from "../src/client/lib/offline/snapshot";
+} from "@client/lib/offline/snapshot";
 import {
   NETWORK_DEADLINE_MS,
   withDeadline,
-} from "../src/client/lib/offline/deadline";
+} from "@client/lib/offline/deadline";
 import {
   clearCachedUser,
   isCachedSessionUsable,
   readCachedUser,
   saveCachedUser,
   type SessionStorage,
-} from "../src/client/lib/offline/session";
-import type { PublicUser } from "../src/shared/types";
+} from "@client/lib/offline/session";
+import type { PublicUser } from "@shared/types";
 
 class FakeStorage implements SnapshotStorage, SessionStorage {
   private map = new Map<string, string>();

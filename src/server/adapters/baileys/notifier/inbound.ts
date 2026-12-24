@@ -1,6 +1,9 @@
-import { loadBaileysModule } from "./loader";
-import { extractInboundWhatsAppMessage, inboundMessageKind } from "../messages";
-import type { NotifierContext } from "./context";
+import { loadBaileysModule } from "@server/adapters/baileys/notifier/loader";
+import {
+  extractInboundWhatsAppMessage,
+  inboundMessageKind,
+} from "@server/adapters/baileys/messages";
+import type { NotifierContext } from "@server/adapters/baileys/notifier/context";
 
 /** Teruskan balasan masuk (pesan dari ibu/kader) ke handler workflow. */
 export async function handleMessagesUpsert(

@@ -11,17 +11,27 @@ Proyek ini dibangun untuk cabang **Software Development — Tech League GDGoC IP
 - Demo publik: <https://sigap.wedjaw.my.id> (lokal: `http://localhost:3000`)
 - Proposal teknis: [`docs/proposal-teknis.md`](docs/proposal-teknis.md)
 - Catatan uji demo sebagai juri (lokal + tautan publik): [`docs/uji-demo-juri.md`](docs/uji-demo-juri.md)
-- Peta fitur & protokol pengujian: [`feature-map.md`](feature-map.md)
+- Peta fitur & protokol pengujian: [`feature-map.md`](docs/feature-map.md)
 
 ## Alur dalam satu siklus
 
 1. Bidan mengimpor ekspor data balita (CSV mengikuti format register Posyandu/e-PPGBM/ASIK).
 2. Agen memindai layanan yang terlewat per anak: absen penimbangan, berat tidak naik, imunisasi tertinggal — setiap tanda disertai alasannya.
 3. Bidan menyetujui/menunda antrean kunjungan (gerbang human-in-the-loop); kandidat rujukan diputuskan terpisah.
-4. Kader menerima tugas per RT di dashboard Hari Ini (ringkasan, cari/filter RT & status, badge balasan WA ibu), membuka brief rumah tangga (riwayat berat/imunisasi, checklist SAJI interaktif), dan mencatat hasil kunjungan dalam tiga ketukan — termasuk kunjungan ulang untuk tugas Jadwal Ulang dan antrian offline yang tersinkron otomatis. Halaman Wilayah Saya (read-only) dan Riwayat melengkapi perannya; detail implementasi di [`rencana-role-kader.md`](rencana-role-kader.md).
+4. Kader menerima tugas per RT di dashboard Hari Ini (ringkasan, cari/filter RT & status, badge balasan WA ibu), membuka brief rumah tangga (riwayat berat/imunisasi, checklist SAJI interaktif), dan mencatat hasil kunjungan dalam tiga ketukan — termasuk kunjungan ulang untuk tugas Jadwal Ulang dan antrian offline yang tersinkron otomatis. Halaman Wilayah Saya (read-only) dan Riwayat melengkapi perannya; detail implementasi di [`rencana-role-kader.md`](docs/rencana-role-kader.md).
 5. Bidan mengevaluasi hasil, menutup siklus, dan mengekspor hasilnya kembali.
 
 Fitur yang sengaja **tidak** dibangun: aplikasi orang tua terpisah (orang tua cukup menerima pesan WhatsApp simulasi), integrasi API ASIK langsung (impor/ekspor CSV), dan klasifikasi gizi baru (status diambil dari sumber, diverifikasi bidan).
+
+## Struktur kode
+
+- `src/client/features/` — SPA SolidJS, satu folder per fitur (komponen + hook + CSS colocated). Lihat [`src/client/README.md`](src/client/README.md).
+- `src/server/modules/` — API Elysia, vertical slice per fitur (`routes`/`domain`/`repository`/`service`). Lihat [`src/server/README.md`](src/server/README.md).
+- `src/shared/` — tipe & logika murni lintas client/server.
+- `tests/` — unit & scenario test terpusat; `tests/helpers/` berisi scenario builder.
+- `docs/adr/` — keputusan arsitektur, mulai dari [`ADR 0001`](docs/adr/0001-struktur-feature-modul.md).
+
+Boundary dijaga otomatis oleh `bun run check` (Biome + dependency-cruiser + knip) dan dijalankan di CI. Import antar-area memakai alias `@client/*`, `@server/*`, `@shared/*`.
 
 ## Menjalankan secara lokal
 
@@ -182,12 +192,12 @@ Wrangler/Worker dengan sengaja TIDAK dipakai untuk jalur ini karena kode server 
 
 ## Validasi pengguna
 
-Status bukti lapangan (umpan balik bidan/kader dari posyandu), hipotesis target pengguna, dan panduan wawancara lanjutan ada di [`validasi-pengguna.md`](validasi-pengguna.md) — keputusan target pengguna ditulis di dokumen itu setelah wawancara dilakukan, bukan diasumsikan.
+Status bukti lapangan (umpan balik bidan/kader dari posyandu), hipotesis target pengguna, dan panduan wawancara lanjutan ada di [`validasi-pengguna.md`](docs/validasi-pengguna.md) — keputusan target pengguna ditulis di dokumen itu setelah wawancara dilakukan, bukan diasumsikan.
 
 ## Lisensi
 
 AGPL-3.0 — lihat [LICENSE](LICENSE), ditambah batasan penggunaan untuk
-Anthropic di [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) (Anthropic tidak diberi
+Anthropic di [ADDITIONAL-TERMS.md](docs/ADDITIONAL-TERMS.md) (Anthropic tidak diberi
 izin untuk crawling, pelatihan/fine-tuning model, atau penggunaan apa pun).
 Catatan jujur: batasan tambahan itu membuat proyek ini tidak lagi dianggap
 open source OSI, dan sesuai AGPL §7/§10 kekuatannya secara hukum terbatas.

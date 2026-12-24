@@ -3,7 +3,7 @@ import {
   buildMotherReply,
   buildNotRegisteredReply,
   buildSelectChildReply,
-} from "../src/server/domain/parentBot";
+} from "@server/modules/messages/domain/parentBot";
 import { baseCtx } from "./helpers/parentBotContext";
 
 describe("buildMotherReply — konfirmasi, tanda bahaya & handoff", () => {

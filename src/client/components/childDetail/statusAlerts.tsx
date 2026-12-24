@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { parseJson, taskStatusLabel, taskStatusTone } from "../../lib/format";
+import { parseJson, taskStatusLabel, taskStatusTone } from "@client/lib/format";
 
 interface StatusAlertsProps {
   child: any;

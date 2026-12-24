@@ -60,6 +60,90 @@
     {
       "includes": ["src/server/adapters/**"],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    },
+    {
+      "includes": ["src/client/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "warn",
+              "options": {
+                "patterns": [{ "group": ["**/server/**", "@server/*"] }]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [{ "group": ["**/client/**", "@client/*"] }]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/infrastructure/**",
+                      "**/repositories/**",
+                      "**/adapters/**",
+                      "**/services/**",
+                      "**/http/**",
+                      "@server/infrastructure/*",
+                      "@server/repositories/*",
+                      "@server/adapters/*",
+                      "@server/services/*",
+                      "@server/http/*"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/client/**",
+                      "**/server/**",
+                      "@client/*",
+                      "@server/*"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

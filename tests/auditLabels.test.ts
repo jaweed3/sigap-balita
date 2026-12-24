@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AUDIT_ACTION_LABEL } from "../src/server/services/summary/shared";
+import { AUDIT_ACTION_LABEL } from "@server/modules/summary/service/summary/shared";
 
 /**
  * Setiap action audit yang ditulis server (grep `action: "..."` di

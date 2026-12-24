@@ -3,11 +3,11 @@ import type {
   NewMotherInput,
   WaDraftResult,
   WaRegisterDraft,
-} from "./addMother/types";
-import ModeSwitcher from "./addMother/ModeSwitcher";
-import ModalFooter from "./addMother/ModalFooter";
-import MotherChildFields from "./addMother/MotherChildFields";
-import WhatsAppInviteSection from "./addMother/WhatsAppInviteSection";
+} from "@client/components/addMother/types";
+import ModeSwitcher from "@client/components/addMother/ModeSwitcher";
+import ModalFooter from "@client/components/addMother/ModalFooter";
+import MotherChildFields from "@client/components/addMother/MotherChildFields";
+import WhatsAppInviteSection from "@client/components/addMother/WhatsAppInviteSection";
 
 export type { NewMotherInput, WaDraftResult, WaRegisterDraft };
 

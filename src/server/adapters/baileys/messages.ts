@@ -1,5 +1,5 @@
-import { jidToPhone } from "../../domain/phone";
-import type { InboundWhatsAppMessage } from "../../ports/notifier";
+import { jidToPhone } from "@server/modules/children/domain/phone";
+import type { InboundWhatsAppMessage } from "@server/ports/notifier";
 
 /**
  * Baileys sering membungkus isi pesan (pesan sementara / sekali lihat),

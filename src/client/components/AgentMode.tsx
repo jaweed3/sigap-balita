@@ -1,16 +1,16 @@
 import { onCleanup, onMount, Show } from "solid-js";
-import type { Role } from "../../shared/types";
-import { CloseIcon, SearchSparkIcon } from "./agentMode/icons";
-import { AgentHero } from "./agentMode/hero";
-import { AgentComposer } from "./agentMode/composer";
-import { SearchDropdown } from "./agentMode/searchDropdown";
-import { ChildPopup } from "./agentMode/childPopup";
-import { AskThread } from "./agentMode/askTurn";
-import { StepGraph } from "./agentMode/stepGraph";
-import { createReveal } from "./agentMode/useReveal";
-import { createAgentSearch } from "./agentMode/useAgentSearch";
-import { createAskSession } from "./agentMode/useAskSession";
-import { createKaderOutcome } from "./agentMode/useKaderOutcome";
+import type { Role } from "@shared/types";
+import { CloseIcon, SearchSparkIcon } from "@client/components/agentMode/icons";
+import { AgentHero } from "@client/components/agentMode/hero";
+import { AgentComposer } from "@client/components/agentMode/composer";
+import { SearchDropdown } from "@client/components/agentMode/searchDropdown";
+import { ChildPopup } from "@client/components/agentMode/childPopup";
+import { AskThread } from "@client/components/agentMode/askTurn";
+import { StepGraph } from "@client/components/agentMode/stepGraph";
+import { createReveal } from "@client/components/agentMode/useReveal";
+import { createAgentSearch } from "@client/components/agentMode/useAgentSearch";
+import { createAskSession } from "@client/components/agentMode/useAskSession";
+import { createKaderOutcome } from "@client/components/agentMode/useKaderOutcome";
 
 /**
  * Mode Agen — mode kedua di samping dashboard normal.

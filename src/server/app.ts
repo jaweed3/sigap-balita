@@ -1,17 +1,17 @@
 import { Elysia } from "elysia";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
-import { nowIso } from "./infrastructure/db";
-import { compressMapResponse } from "./infrastructure/compression";
+import { nowIso } from "@server/infrastructure/db";
+import { compressMapResponse } from "@server/infrastructure/compression";
 import {
   csrfGuard,
   securityHeadersMapResponse,
-} from "./infrastructure/securityHeaders";
-import { registerTemplateHeader } from "./domain/registerWide";
-import { logger } from "./infrastructure/logger";
-import { authRoutes } from "./http/auth.routes";
-import { bidanRoutes } from "./http/bidan.routes";
-import { kaderRoutes } from "./http/kader.routes";
+} from "@server/infrastructure/securityHeaders";
+import { registerTemplateHeader } from "@server/modules/shared/domain/registerWide";
+import { logger } from "@server/infrastructure/logger";
+import { authRoutes } from "@server/modules/auth/routes";
+import { bidanRoutes } from "@server/modules/bidan/routes";
+import { kaderRoutes } from "@server/modules/kader/routes";
 
 export function createApp() {
   const app = new Elysia()

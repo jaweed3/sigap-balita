@@ -1,9 +1,9 @@
 import { createSignal } from "solid-js";
-import { api, unwrap } from "../../api";
-import { playError, playStep, playSuccess } from "../../lib/sfx";
-import type { AskTurn } from "./askTurn";
-import type { AgentPhase } from "./stepGraph";
-import { prefersReducedMotion } from "./helpers";
+import { api, unwrap } from "@client/api";
+import { playError, playStep, playSuccess } from "@client/lib/sfx";
+import type { AskTurn } from "@client/components/agentMode/askTurn";
+import type { AgentPhase } from "@client/components/agentMode/stepGraph";
+import { prefersReducedMotion } from "@client/components/agentMode/helpers";
 
 const delay = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));

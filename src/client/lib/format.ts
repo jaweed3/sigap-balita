@@ -1,5 +1,5 @@
-import type { OutcomeCode } from "../../shared/types";
-import { OUTCOME_LABELS } from "../../shared/types";
+import type { OutcomeCode } from "@shared/types";
+import { OUTCOME_LABELS } from "@shared/types";
 
 export function parseJson(v: unknown): any {
   if (typeof v !== "string") return v;

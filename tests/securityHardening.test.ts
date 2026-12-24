@@ -6,7 +6,7 @@ import { join } from "node:path";
 import {
   isBlocklistedSeedPassword,
   resolveSeedPasswords,
-} from "../src/server/services/demoPassword";
+} from "@server/modules/demo/service/demoPassword";
 
 /**
  * Regresi hardening Fase 0: sandi seed per-akun (unik, tervalidasi di

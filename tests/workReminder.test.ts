@@ -4,7 +4,7 @@ import {
   localDayKey,
   WORK_LIMIT_MS,
   workStartStorageKey,
-} from "../src/client/lib/workReminder";
+} from "@client/lib/workReminder";
 
 describe("localDayKey/workStartStorageKey", () => {
   test("kunci per hari lokal", () => {

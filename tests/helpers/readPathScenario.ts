@@ -6,9 +6,9 @@
 import {
   SEED_POSYANDU_ID,
   resetAndSeed,
-} from "../../src/server/services/seedService";
-import { findUserByRole } from "../../src/server/repositories/users";
-import { listChildren } from "../../src/server/repositories/children";
+} from "@server/modules/demo/service/seedService";
+import { findUserByRole } from "@server/modules/users/repository/users";
+import { listChildren } from "@server/modules/children/repository/children";
 import {
   getAgentTrace,
   getAuditTrail,
@@ -17,9 +17,9 @@ import {
   getSummary,
   getVaccinationBoard,
   getWaMessages,
-} from "../../src/server/services/summaryService";
-import { getKaderChildren } from "../../src/server/services/summary/kaderSummary";
-import { createApp } from "../../src/server/app";
+} from "@server/modules/summary/service/summaryService";
+import { getKaderChildren } from "@server/modules/summary/service/summary/kaderSummary";
+import { createApp } from "@server/app";
 
 function assert(cond: boolean, label: string): void {
   if (!cond) throw new Error(`ASSERT GAGAL: ${label}`);

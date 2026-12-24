@@ -1,8 +1,8 @@
 import { createEffect, onCleanup, Show } from "solid-js";
-import mascotHeiyaa from "../assets/mascot-heiyaa.webp"; // semangat — aksi berhasil
-import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — aksi gagal
-import MascotSpeech from "./MascotSpeech";
-import { playError, playSuccess } from "../lib/sfx";
+import mascotHeiyaa from "@client/assets/mascot-heiyaa.webp"; // semangat — aksi berhasil
+import mascotSad from "@client/assets/mascot-sad.webp"; // sedih menangis — aksi gagal
+import MascotSpeech from "@client/components/MascotSpeech";
+import { playError, playSuccess } from "@client/lib/sfx";
 
 export type FeedbackKind = "success" | "error";
 

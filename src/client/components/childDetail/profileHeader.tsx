@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
-import BabyAvatar from "../BabyAvatar";
-import { ageLabel, childDisplayName, motherLabel } from "../../lib/format";
+import BabyAvatar from "@client/components/BabyAvatar";
+import { ageLabel, childDisplayName, motherLabel } from "@client/lib/format";
 
 interface ProfileHeaderProps {
   child: any;

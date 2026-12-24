@@ -10,8 +10,8 @@ import {
   IconSettings,
   IconVaccine,
   IconVisits,
-} from "../icons/navIcons";
-import { normalizeForSearch } from "./helpers";
+} from "@client/components/icons/navIcons";
+import { normalizeForSearch } from "@client/components/agentMode/helpers";
 
 export interface AgentActionDef {
   id: string;

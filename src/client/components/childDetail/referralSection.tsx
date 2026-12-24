@@ -1,6 +1,9 @@
 import { Show } from "solid-js";
-import ReferralStepper from "../ReferralStepper";
-import { REFERRAL_STATUS_LABEL, REFERRAL_STATUS_TONE } from "../../lib/format";
+import ReferralStepper from "@client/components/ReferralStepper";
+import {
+  REFERRAL_STATUS_LABEL,
+  REFERRAL_STATUS_TONE,
+} from "@client/lib/format";
 
 interface ReferralSectionProps {
   child: any;

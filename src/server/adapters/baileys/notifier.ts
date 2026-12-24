@@ -3,16 +3,22 @@ import type {
   Notifier,
   OutboundMessage,
   SendResult,
-} from "../../ports/notifier";
-import type { BaileysOptions, BaileysStatus } from "./types";
-import { connectNotifier, disconnectNotifier } from "./notifier/connection";
+} from "@server/ports/notifier";
+import type {
+  BaileysOptions,
+  BaileysStatus,
+} from "@server/adapters/baileys/types";
+import {
+  connectNotifier,
+  disconnectNotifier,
+} from "@server/adapters/baileys/notifier/connection";
 import {
   createNotifierState,
   notifierStatus,
   type NotifierContext,
   type NotifierState,
-} from "./notifier/context";
-import { sendViaBaileys } from "./notifier/send";
+} from "@server/adapters/baileys/notifier/context";
+import { sendViaBaileys } from "@server/adapters/baileys/notifier/send";
 
 /**
  * Adapter WhatsApp memakai Baileys (WA Web unofficial — secara teknis

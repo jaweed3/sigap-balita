@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { resetAndSeed } from "../../src/server/services/seedService";
-import { createApp } from "../../src/server/app";
+import { resetAndSeed } from "@server/modules/demo/service/seedService";
+import { createApp } from "@server/app";
 
 /**
  * Skenario endpoint riwayat impor (subprocess DB temp, pola authScenario):

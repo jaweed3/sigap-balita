@@ -1,5 +1,5 @@
 import type { Accessor } from "solid-js";
-import { SendIcon } from "./icons";
+import { SendIcon } from "@client/components/agentMode/icons";
 
 interface AgentComposerProps {
   question: Accessor<string>;

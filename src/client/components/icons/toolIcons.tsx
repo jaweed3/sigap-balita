@@ -1,5 +1,5 @@
 /** Ikon berukuran fleksibel per tool agen & per kode pindaian (flow Pindaian Agen + chip alasan). */
-import { IconVaccine } from "./navIcons";
+import { IconVaccine } from "@client/components/icons/navIcons";
 
 const svgProps = (size = 18) => ({
   width: size,

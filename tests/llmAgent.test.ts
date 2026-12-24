@@ -2,17 +2,17 @@ import { describe, expect, test } from "bun:test";
 import {
   runAgentToolLoop,
   type ChatFn,
-} from "../src/server/services/llmAgentService";
+} from "@server/modules/agent/service/llmAgentService";
 import {
   computeSkdnTool,
   scanAll,
   type AgentToolDataset,
-} from "../src/server/domain/agentTools";
+} from "@server/modules/agent/domain/agentTools";
 import type {
   ChildInput,
   ImmunizationInput,
   MeasurementInput,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const PERIOD = "2026-11";
 

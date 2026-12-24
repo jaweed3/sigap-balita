@@ -1,21 +1,20 @@
 import { Show } from "solid-js";
 import type { Accessor } from "solid-js";
-import BabyAvatar from "../BabyAvatar";
+import BabyAvatar from "@client/components/BabyAvatar";
 import {
   ageLabel,
   childDisplayName,
   motherLabel,
   taskStatusLabel,
-} from "../../lib/format";
-import type {
-  AbsenceReasonCode,
-  OutcomeCode,
-  Role,
-} from "../../../shared/types";
-import KaderOutcomeForm from "../../views/kader/KaderOutcomeForm";
-import { isActionableStatus } from "../../views/kader/outcomes";
-import { CloseIcon } from "./icons";
-import { biodataRows, childActions } from "./childData";
+} from "@client/lib/format";
+import type { AbsenceReasonCode, OutcomeCode, Role } from "@shared/types";
+import KaderOutcomeForm from "@client/features/kader/task-detail/KaderOutcomeForm";
+import { isActionableStatus } from "@client/features/kader/task-detail/outcomes";
+import { CloseIcon } from "@client/components/agentMode/icons";
+import {
+  biodataRows,
+  childActions,
+} from "@client/components/agentMode/childData";
 
 interface ChildPopupProps {
   child: any;

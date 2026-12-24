@@ -6,14 +6,14 @@ import {
   onMount,
   Show,
 } from "solid-js";
-import BabyAvatar from "./BabyAvatar";
+import BabyAvatar from "@client/components/BabyAvatar";
 import {
   ageLabel,
   childDisplayName,
   fmtDateOnly,
   IMMUNIZATION_STATUS_LABEL,
   motherLabel,
-} from "../lib/format";
+} from "@client/lib/format";
 
 function statusTone(status: string): string {
   return status === "GIVEN" ? "green" : status === "MISSED" ? "red" : "grey";

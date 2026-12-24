@@ -1,4 +1,4 @@
-import { api, typed } from "./transport";
+import { api, typed } from "@client/lib/api/transport";
 import type {
   AgentTrace,
   AuditTrail,
@@ -6,7 +6,7 @@ import type {
   BidanSummary,
   ChildDetail,
   WaMessages,
-} from "./summaryTypes";
+} from "@client/lib/api/summaryTypes";
 import type {
   BidanSettings,
   ImportRunDetail,
@@ -14,7 +14,7 @@ import type {
   ManagedUser,
   PreReminderResult,
   ScanConfigPatch,
-} from "./bidanTypes";
+} from "@client/lib/api/bidanTypes";
 
 export const bidanApi = {
   summary: () => typed<BidanSummary>(api.api.summary.get()),

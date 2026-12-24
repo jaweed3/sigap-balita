@@ -9,12 +9,12 @@ import {
   scanAll,
   scanView,
   type AgentToolDataset,
-} from "../src/server/domain/agentTools";
+} from "@server/modules/agent/domain/agentTools";
 import type {
   ChildInput,
   ImmunizationInput,
   MeasurementInput,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const PERIOD = "2026-11";
 

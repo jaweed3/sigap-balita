@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   normalizeRtRw,
   parseRegisterData,
-} from "../src/server/domain/parentRegister";
+} from "@server/modules/messages/domain/parentRegister";
 
 describe("validasi nilai tidak masuk akal", () => {
   test("RT/RW di luar rentang 1–99 ditolak", () => {

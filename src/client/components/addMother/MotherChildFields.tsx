@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { ageFromDob } from "./ageFromDob";
+import { ageFromDob } from "@client/components/addMother/ageFromDob";
 
 interface MotherChildFieldsProps {
   motherName: string;

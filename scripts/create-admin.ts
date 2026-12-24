@@ -8,7 +8,7 @@
  * Nilai flag mengalahkan env INITIAL_*; tanpa flag dibaca dari env.
  * Kredensial tidak pernah ditulis ke file/log oleh script ini.
  */
-import { createRealPosyanduWithAdmin } from "../src/server/services/bootstrapAdmin";
+import { createRealPosyanduWithAdmin } from "../src/server/modules/demo/service/bootstrapAdmin";
 
 function flag(name: string): string | undefined {
   const args = process.argv.slice(2);

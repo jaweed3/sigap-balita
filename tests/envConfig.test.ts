@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { llmParseConfigFromEnv } from "../src/server/adapters/llmParse";
-import { sttConfigFromEnv } from "../src/server/adapters/stt";
-import { llmConfigFromEnv } from "../src/server/services/llmAgent/config";
-import { resolveSeedPassword } from "../src/server/services/demoPassword";
+import { llmParseConfigFromEnv } from "@server/adapters/llmParse";
+import { sttConfigFromEnv } from "@server/adapters/stt";
+import { llmConfigFromEnv } from "@server/modules/agent/service/llmAgent/config";
+import { resolveSeedPassword } from "@server/modules/demo/service/demoPassword";
 
 /**
  * OPENAI_API_KEY dari environment TIDAK boleh diam-diam mengaktifkan

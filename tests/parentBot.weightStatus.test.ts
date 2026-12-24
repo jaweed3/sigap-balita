@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildMotherReply } from "../src/server/domain/parentBot";
+import { buildMotherReply } from "@server/modules/messages/domain/parentBot";
 import { baseCtx } from "./helpers/parentBotContext";
 
 describe("buildMotherReply — berat, jadwal & status", () => {

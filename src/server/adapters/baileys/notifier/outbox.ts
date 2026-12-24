@@ -1,6 +1,6 @@
-import { nowIso, uuid } from "../../../infrastructure/db";
-import { insertMessage } from "../../../repositories/messages";
-import type { OutboundMessage, SendResult } from "../../../ports/notifier";
+import { nowIso, uuid } from "@server/infrastructure/db";
+import { insertMessage } from "@server/modules/messages/repository/messages";
+import type { OutboundMessage, SendResult } from "@server/ports/notifier";
 
 /**
  * Catat pesan di outbox dan nyatakan dengan jujur: belum terkirim ke WA mana pun.

@@ -7,12 +7,12 @@ import {
   posyanduDateInMonth,
   scheduleRuleLabel,
   validateScheduleRule,
-} from "../src/shared/posyanduSchedule";
+} from "@shared/posyanduSchedule";
 import {
   mergeScanConfigPatch,
   parseScanConfig,
   validateScanConfigPatch,
-} from "../src/server/domain/bidanSettings";
+} from "@server/modules/settings/domain/bidanSettings";
 
 describe("posyanduSchedule — kalkulasi tanggal", () => {
   test("tanggal tetap tiap bulan", () => {

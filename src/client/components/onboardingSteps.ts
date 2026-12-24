@@ -3,12 +3,12 @@
 // lalu membawakan kemampuannya satu per satu (bidan & kader).
 // Naskah rekaman voice-over per step: docs/onboarding-voice-script.md
 // (desc di bawah harus selalu sama dengan teks rekaman di dokumen itu).
-import mascotHello from "../assets/mascot-hello.webp"; // melambai — salam Melati
-import mascotCharming from "../assets/mascot-charming.webp"; // pegang tablet — memeriksa daftar
-import mascotWonder from "../assets/mascot-wonder.webp"; // berpikir — memantau & mencari
-import mascotExcited from "../assets/mascot-excited.webp"; // senang — selesai/berhasil
-import mascotLetsgoo from "../assets/mascot-letsgoo.webp"; // berlari — siap berkunjung
-import mascotCook from "../assets/mascot-cook.webp"; // juru masak — Jelaskan/MPASI pada SAJI
+import mascotHello from "@client/assets/mascot-hello.webp"; // melambai — salam Melati
+import mascotCharming from "@client/assets/mascot-charming.webp"; // pegang tablet — memeriksa daftar
+import mascotWonder from "@client/assets/mascot-wonder.webp"; // berpikir — memantau & mencari
+import mascotExcited from "@client/assets/mascot-excited.webp"; // senang — selesai/berhasil
+import mascotLetsgoo from "@client/assets/mascot-letsgoo.webp"; // berlari — siap berkunjung
+import mascotCook from "@client/assets/mascot-cook.webp"; // juru masak — Jelaskan/MPASI pada SAJI
 
 export interface Step {
   tag: string;

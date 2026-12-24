@@ -1,9 +1,9 @@
 import { render } from "solid-js/web";
 import { ErrorBoundary } from "solid-js";
-import App from "./App";
-import ErrorPage from "./components/ErrorPage";
-import { registerOfflineShell } from "./lib/offline/swRegister";
-import "./styles.css";
+import App from "@client/App";
+import ErrorPage from "@client/components/ErrorPage";
+import { registerOfflineShell } from "@client/lib/offline/swRegister";
+import "@client/styles.css";
 
 // Jaring pengaman terakhir: crash saat render (di App sendiri) tetap
 // menampilkan halaman error bermascot, bukan layar kosong.

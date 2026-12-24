@@ -1,8 +1,8 @@
 import { Show } from "solid-js";
-import mascotSad from "../assets/mascot-sad.webp"; // sedih menangis — error umum / gagal memuat
-import mascotAngry from "../assets/mascot-angry.webp"; // kesal — aksi ditolak server
-import mascotAsking from "../assets/mascot-asking.webp"; // "?" — halaman tidak ditemukan
-import MascotSpeech from "./MascotSpeech";
+import mascotSad from "@client/assets/mascot-sad.webp"; // sedih menangis — error umum / gagal memuat
+import mascotAngry from "@client/assets/mascot-angry.webp"; // kesal — aksi ditolak server
+import mascotAsking from "@client/assets/mascot-asking.webp"; // "?" — halaman tidak ditemukan
+import MascotSpeech from "@client/components/MascotSpeech";
 
 const MASCOTS = {
   sad: {

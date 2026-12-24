@@ -1,5 +1,5 @@
 import { For, Show, type JSX } from "solid-js";
-import type { PublicUser } from "../../shared/types";
+import type { PublicUser } from "@shared/types";
 
 export interface ProfileRow {
   label: string;

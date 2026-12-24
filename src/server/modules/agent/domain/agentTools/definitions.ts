@@ -1,0 +1,143 @@
+import type { ResolvedScanConfig } from "@server/modules/settings/domain/bidanSettings";
+import type {
+  ChildInput,
+  ImmunizationInput,
+  MeasurementInput,
+} from "@shared/types";
+
+/**
+ * Tool registry agen (domain murni, tanpa DB/LLM) — satu-satunya jalur
+ * yang boleh dipanggil model bahasa. Setiap tool read-only dan
+ * deterministik: angka yang dilihat model adalah output fungsi ini,
+ * bukan karangan model. Nama anak tidak pernah keluar dari sini —
+ * model hanya menerima `child_alias` (kode register) sebagai referensi.
+ */
+export interface AgentChild extends ChildInput {
+  has_kia_book?: number | boolean;
+  child_name?: string | null;
+}
+
+export interface KaderAssignmentInput {
+  kader_user_id: string;
+  kader_label?: string | null;
+  rt_rw: string;
+  dasawisma?: string | null;
+}
+
+export interface AgentToolDataset {
+  children: AgentChild[];
+  measurements: MeasurementInput[];
+  immunizations: ImmunizationInput[];
+  kaderAssignments?: KaderAssignmentInput[];
+  /** Aturan pindaian bidan (bobot + ambang) — dipakai scan kanonis agar run berikutnya mengikuti pengaturan terbaru. */
+  scanConfig?: ResolvedScanConfig;
+}
+
+export const AGENT_TOOL_NAMES = [
+  "get_register_overview",
+  "compute_skdn",
+  "scan_missing_services",
+  "get_child_history",
+  "get_coverage_by_rt",
+  "get_kader_workload",
+  "draft_household_brief",
+] as const;
+
+const fn = (
+  name: string,
+  description: string,
+  properties: Record<string, unknown>,
+  required: string[] = [],
+) => ({
+  type: "function",
+  function: {
+    name,
+    description,
+    parameters: {
+      type: "object",
+      properties,
+      additionalProperties: false,
+      required,
+    },
+  },
+});
+const periodProp = (description: string) =>
+  ({
+    type: "string",
+    description,
+    pattern: "^\\d{4}-(0[1-9]|1[0-2])$",
+  }) as Record<string, unknown>;
+
+/** Skema tool OpenAI-compatible untuk loop orkestrasi LLM. */
+export const AGENT_TOOLS = [
+  fn(
+    "get_register_overview",
+    "Orientasi awal: jumlah balita aktif, catatan timbang/imunisasi, periode tersedia, dan sebaran per RT. Panggil pertama sebelum tool lain.",
+    {
+      period: periodProp("Periode pindaian yyyy-mm"),
+    },
+    ["period"],
+  ),
+  fn(
+    "compute_skdn",
+    "Hitung SKDN (S/K/D/N) dan rasionya untuk periode dari data register.",
+    {
+      period: periodProp("Periode yyyy-mm"),
+    },
+    ["period"],
+  ),
+  fn(
+    "scan_missing_services",
+    "Pindai layanan terlewat per balita: belum ditimbang, absen beruntun, berat tidak naik, imunisasi terlewat, penanda BGM dari sumber. Kembalikan daftar terurut prioritas (alias, alasan, skor).",
+    {
+      period: periodProp("Periode yyyy-mm"),
+      min_priority: {
+        type: "number",
+        description: "Saring skor prioritas minimum 0-100 (default 0 = semua)",
+      },
+      limit: {
+        type: "integer",
+        description: "Maksimum anak yang dikembalikan, 1-50 (default 30)",
+      },
+    },
+    ["period"],
+  ),
+  fn(
+    "get_child_history",
+    "Telusuri satu balita berdasarkan child_alias dari hasil scan: riwayat timbang, imunisasi terlewat/terjadwal, dan alasan masuk daftar untuk periode ini. Pakai untuk memeriksa anak prioritas tertinggi sebelum menyimpulkan.",
+    {
+      child_alias: {
+        type: "string",
+        description:
+          "Kode register anak, mis. BAL-004 (persis dari output scan)",
+      },
+      period: periodProp("Periode yyyy-mm"),
+    },
+    ["child_alias", "period"],
+  ),
+  fn(
+    "get_coverage_by_rt",
+    "Cakupan per RT: jumlah balita, anak terflag, skor tertinggi, imunisasi terlewat, dan kader wilayahnya. Pakai untuk melihat beban per wilayah.",
+    {
+      period: periodProp("Periode yyyy-mm"),
+    },
+    ["period"],
+  ),
+  fn(
+    "get_kader_workload",
+    "Daftar kader dan wilayah RT penugasannya. Pakai untuk menilai distribusi tugas sebelum antrean disetujui bidan.",
+    {},
+  ),
+  fn(
+    "draft_household_brief",
+    "Susun brief kunjungan rumah tangga SAJI untuk satu anak: alasan kunjungan, riwayat timbang terakhir, imunisasi tertinggal, checklist konseling. Teks dibuat dari data terstruktur — tanpa kesimpulan diagnosis.",
+    {
+      child_alias: {
+        type: "string",
+        description: "Kode register anak (persis dari output scan)",
+      },
+      period: periodProp("Periode yyyy-mm"),
+    },
+    ["child_alias", "period"],
+  ),
+];

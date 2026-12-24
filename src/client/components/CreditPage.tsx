@@ -1,7 +1,7 @@
 import { For, onMount } from "solid-js";
-import { DEVELOPER } from "../lib/developer";
-import developerPhoto from "../assets/developer-photo.webp";
-import "../landing.css";
+import { DEVELOPER } from "@client/lib/developer";
+import developerPhoto from "@client/assets/developer-photo.webp";
+import "@client/features/landing/styles/landing.css";
 
 /**
  * Halaman kredit profil pengembang (/kredit) — publik, tanpa login.

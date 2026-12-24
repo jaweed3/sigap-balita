@@ -5,27 +5,27 @@ import {
   onMount,
   Show,
 } from "solid-js";
-import { api, typed } from "./api";
-import type { PublicUser } from "../shared/types";
+import { api, typed } from "@client/api";
+import type { PublicUser } from "@shared/types";
 import {
   clearCachedUser,
   isCachedSessionUsable,
   readCachedUser,
   saveCachedUser,
-} from "./lib/offline/session";
-import { clearAllSnapshots } from "./lib/offline/snapshot";
-import BidanView from "./views/BidanView";
-import KaderView from "./views/KaderView";
-import LandingView from "./views/LandingView";
-import LoadingOverlay from "./components/LoadingOverlay";
-import ErrorPage from "./components/ErrorPage";
-import EarlyAccessModal from "./components/EarlyAccessModal";
-import MaintenancePage from "./components/MaintenancePage";
-import CreditPage from "./components/CreditPage";
-import ChangePasswordForm from "./components/ChangePasswordForm";
-import AgentMode from "./components/AgentMode";
-import LoginView from "./views/auth/LoginView";
-import DemoLoginView from "./views/auth/DemoLoginView";
+} from "@client/lib/offline/session";
+import { clearAllSnapshots } from "@client/lib/offline/snapshot";
+import BidanView from "@client/features/bidan/shell/BidanView";
+import KaderView from "@client/features/kader/today/KaderView";
+import LandingView from "@client/features/landing/LandingView";
+import LoadingOverlay from "@client/components/LoadingOverlay";
+import ErrorPage from "@client/components/ErrorPage";
+import EarlyAccessModal from "@client/components/EarlyAccessModal";
+import MaintenancePage from "@client/components/MaintenancePage";
+import CreditPage from "@client/components/CreditPage";
+import ChangePasswordForm from "@client/components/ChangePasswordForm";
+import AgentMode from "@client/components/AgentMode";
+import LoginView from "@client/features/auth/LoginView";
+import DemoLoginView from "@client/features/auth/DemoLoginView";
 
 export default function App() {
   const initialMaintenance =

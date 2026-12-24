@@ -1,11 +1,11 @@
-import type { AbsenceReasonCode, OutcomeCode } from "../../../shared/types";
-import { api, typed } from "./transport";
+import type { AbsenceReasonCode, OutcomeCode } from "@shared/types";
+import { api, typed } from "@client/lib/api/transport";
 import type {
   KaderChildren,
   KaderSummary,
   KaderTaskBrief,
   KaderTaskList,
-} from "./summaryTypes";
+} from "@client/lib/api/summaryTypes";
 
 export interface KaderTaskQuery {
   scope?: "latest" | "history";

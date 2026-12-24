@@ -6,9 +6,9 @@ import {
   Show,
   type JSX,
 } from "solid-js";
-import type { PublicUser } from "../../shared/types";
-import { IconChevron, IconLogout } from "./Icons";
-import mascotHello from "../assets/mascot-hello.webp";
+import type { PublicUser } from "@shared/types";
+import { IconChevron, IconLogout } from "@client/components/Icons";
+import mascotHello from "@client/assets/mascot-hello.webp";
 
 export interface NavItem {
   id: string;

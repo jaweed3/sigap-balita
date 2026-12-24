@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
-import mascotTired from "../assets/mascot-tired.webp";
-import "../landing.css";
+import mascotTired from "@client/assets/mascot-tired.webp";
+import "@client/features/landing/styles/landing.css";
 
 /**
  * Halaman penuh saat mode perbaikan sistem (maintenance) aktif.

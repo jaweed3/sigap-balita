@@ -4,7 +4,7 @@ import type {
   BaileysConnectionStatus,
   BaileysOptions,
   BaileysStatus,
-} from "../types";
+} from "@server/adapters/baileys/types";
 
 /** Keadaan mutable satu instance notifier — dipegang kelas fasad, dimutasi fungsi per domain. */
 export interface NotifierState {

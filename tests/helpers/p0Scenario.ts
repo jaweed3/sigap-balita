@@ -6,29 +6,29 @@
 import {
   SEED_POSYANDU_ID,
   resetAndSeed,
-} from "../../src/server/services/seedService";
-import { importBundle } from "../../src/server/services/importService";
-import { DeterministicAgentOrchestrator } from "../../src/server/services/agentService";
-import { getWorkflowService } from "../../src/server/services/workflowInstance";
+} from "@server/modules/demo/service/seedService";
+import { importBundle } from "@server/modules/imports/service/importService";
+import { DeterministicAgentOrchestrator } from "@server/modules/agent/service/agentService";
+import { getWorkflowService } from "@server/modules/shared/service/workflowInstance";
 import {
   listTasksForCycle,
   listKaderTasks,
-} from "../../src/server/repositories/cycles";
+} from "@server/modules/cycles/repository/cycles";
 import {
   createRerunImportRun,
   getImportRun,
   listImportRows,
-} from "../../src/server/repositories/imports";
+} from "@server/modules/imports/repository/imports";
 import {
   listChildren,
   listImmunizationsByChild,
   updateChildMotherPhone,
   getChild,
-} from "../../src/server/repositories/children";
+} from "@server/modules/children/repository/children";
 import {
   findUserByRole,
   listKaderAssignmentsWithLabel,
-} from "../../src/server/repositories/users";
+} from "@server/modules/users/repository/users";
 
 function assert(cond: boolean, label: string): void {
   if (!cond) throw new Error(`ASSERT GAGAL: ${label}`);

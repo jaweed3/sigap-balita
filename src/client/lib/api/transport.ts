@@ -1,5 +1,5 @@
 import { treaty } from "@elysiajs/eden";
-import type { App } from "../../../server/index";
+import type { App } from "@server/index";
 
 /**
  * Cache ETag in-memory untuk GET: endpoint read menjawab 304 bila

@@ -1,5 +1,5 @@
-import type { OutcomeCode } from "./types";
-import type { ReasonFlagLike } from "./agentContext";
+import type { OutcomeCode } from "@shared/types";
+import type { ReasonFlagLike } from "@shared/agentContext";
 
 /**
  * Draf pesan tindak lanjut WhatsApp per hasil kunjungan kader — disiapkan

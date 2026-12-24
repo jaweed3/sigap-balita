@@ -3,13 +3,13 @@ import {
   parentChildDisplayName,
   resolvePhoneCandidates,
   taskChildBelongsToPhone,
-} from "../src/server/domain/parentReply";
+} from "@server/modules/messages/domain/parentReply";
 import {
   buildIdentityAmbiguousReply,
   buildMotherReply,
   buildSelectChildReply,
   type MotherBotContext,
-} from "../src/server/domain/parentBot";
+} from "@server/modules/messages/domain/parentBot";
 import { baseCtx } from "./helpers/parentBotContext";
 
 describe("identitas pengirim & nama anak (anti-bocor, anti-alias)", () => {

@@ -1,11 +1,11 @@
-import { createApp } from "./app";
-import { countPosyandus } from "./repositories/posyandus";
-import { ensureDemoSeeded } from "./services/seedService";
-import { bootstrapRealAdminFromEnv } from "./services/bootstrapAdmin";
-import { getWorkflowService } from "./services/workflowInstance";
-import { logger } from "./infrastructure/logger";
-import { isDemoEnabled } from "./infrastructure/env";
-import { purgeExpiredSessions } from "./infrastructure/session";
+import { createApp } from "@server/app";
+import { countPosyandus } from "@server/modules/shared/repository/posyandus";
+import { ensureDemoSeeded } from "@server/modules/demo/service/seedService";
+import { bootstrapRealAdminFromEnv } from "@server/modules/demo/service/bootstrapAdmin";
+import { getWorkflowService } from "@server/modules/shared/service/workflowInstance";
+import { logger } from "@server/infrastructure/logger";
+import { isDemoEnabled } from "@server/infrastructure/env";
+import { purgeExpiredSessions } from "@server/infrastructure/session";
 
 // Boot pertama: workspace demo (bila mode demo hidup) dan posyandu asli
 // dari env INITIAL_ADMIN_* — dua-duanya tidak saling menimpa. Tanpa env

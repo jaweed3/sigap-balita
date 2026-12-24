@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { avatarKindFor } from "../src/client/lib/avatarKind";
+import { avatarKindFor } from "@client/lib/avatarKind";
 
 describe("avatarKindFor (issue #10)", () => {
   test("sex dari data menentukan gender avatar", () => {

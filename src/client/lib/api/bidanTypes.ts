@@ -1,4 +1,4 @@
-import type { PosyanduScheduleRule } from "../../../shared/posyanduSchedule";
+import type { PosyanduScheduleRule } from "@shared/posyanduSchedule";
 
 /** Laporan impor Tahap 1 (unggah 3 CSV → laporan → konfirmasi bidan). */
 export interface ImportFileReport {
