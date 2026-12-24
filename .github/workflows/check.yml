@@ -16,7 +16,7 @@ jobs:
         with:
           bun-version: latest
       - name: Cache Bun package cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
           key: bun-${{ hashFiles('bun.lock') }}
