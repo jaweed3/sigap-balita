@@ -19,6 +19,11 @@ export { scanAll, scanTriage, scanView } from "./agentTools/scanning";
 export { getChildHistory } from "./agentTools/childHistory";
 export { getCoverageByRt, getKaderWorkload } from "./agentTools/coverage";
 export { SAJI_CHECKLIST, draftHouseholdBrief } from "./agentTools/brief";
+export { buildCapacityQueue } from "./capacityQueue";
+export type {
+  CapacityKaderAssignment,
+  CapacityQueueInput,
+} from "./capacityQueue";
 export { proposeHomeVisitQueue } from "./agentTools/queue";
 export type {
   ProposedQueueItem,

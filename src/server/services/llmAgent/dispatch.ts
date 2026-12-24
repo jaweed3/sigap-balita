@@ -19,6 +19,7 @@ import {
   getKaderWorkload,
 } from "../../domain/agentTools/coverage";
 import { draftHouseholdBrief } from "../../domain/agentTools/brief";
+import { buildCapacityQueue } from "../../domain/capacityQueue";
 import { proposeHomeVisitQueue } from "../../domain/agentTools/queue";
 import {
   draftReminderMessage,
@@ -92,6 +93,13 @@ export function executeAgentTool(
     case "scan_missing_services": {
       const triage = scanTriage(ds, period);
       flags = triage.needs_visit_flags; // kanonis: scan penuh, tak peduli saringan model
+      const capacity = buildCapacityQueue({
+        period,
+        flags,
+        children: ds.children,
+        kaderAssignments: ds.kaderAssignments,
+        capacityPerKader: ds.scanConfig?.weeklyVisitCapacityPerKader,
+      });
       const limit = numArg(args.limit);
       const view = scanView(flags, {
         minPriority: numArg(args.min_priority),
@@ -105,7 +113,8 @@ export function executeAgentTool(
           needs_visit: triage.needs_visit,
           needs_verification: triage.needs_verification,
         },
-        ringkasan: `${triage.needs_visit} anak perlu kunjungan atau review bidan; ${triage.needs_verification} anak perlu verifikasi data sebelum menentukan kunjungan.`,
+        capacity: capacity.summary,
+        ringkasan: `${triage.needs_visit} anak perlu kunjungan atau review bidan; ${triage.needs_verification} anak perlu verifikasi data sebelum menentukan kunjungan. Kapasitas ${capacity.summary.capacity_per_kader} kunjungan per kader: ${capacity.summary.active_count} muat antrean aktif, ${capacity.summary.waitlist_count} masuk daftar tunggu terprioritas tanpa tugas aktif.`,
         shown: view.map((f) => ({
           child_alias:
             ds.children.find((c) => c.id === f.child_id)?.child_alias ??
@@ -136,6 +145,10 @@ export function executeAgentTool(
           needs_visit: triage.needs_visit,
           needs_verification: triage.needs_verification,
           shown: view.length,
+          capacity_per_kader: capacity.summary.capacity_per_kader,
+          active_count: capacity.summary.active_count,
+          waitlist_count: capacity.summary.waitlist_count,
+          assumption: capacity.summary.assumption,
         },
       });
       break;

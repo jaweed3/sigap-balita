@@ -1,5 +1,9 @@
 import { computeSKDN } from "../../domain/scan";
 import { assembleScanTriage } from "../../domain/triage";
+import { buildCapacityQueue } from "../../domain/capacityQueue";
+import { parseScanConfig } from "../../domain/bidanSettings";
+import { findPosyandu } from "../../repositories/posyandus";
+import { listKaderAssignmentsWithLabel } from "../../repositories/users";
 import type {
   AgentOrchestrator,
   AgentRunInput,
@@ -10,8 +14,6 @@ import {
   listImmunizations,
   listMeasurements,
 } from "../../repositories/children";
-import { findPosyandu } from "../../repositories/posyandus";
-import { parseScanConfig } from "../../domain/bidanSettings";
 import { persistScanRun } from "./scanRun";
 
 /**
@@ -42,6 +44,15 @@ export class DeterministicAgentOrchestrator implements AgentOrchestrator {
       absentMonthsTrigger: scanConfig.absentMonthsTrigger,
     });
     const flags = triage.needs_visit_flags;
+    const capacity = buildCapacityQueue({
+      period: input.period,
+      flags,
+      children,
+      kaderAssignments: listKaderAssignmentsWithLabel(input.posyanduId),
+      capacityPerKader: parseScanConfig(
+        findPosyandu(input.posyanduId)?.scan_config,
+      ).weeklyVisitCapacityPerKader,
+    });
 
     return persistScanRun(input, summary, flags, {
       mode: "DETERMINISTIC_FALLBACK",
@@ -76,6 +87,10 @@ export class DeterministicAgentOrchestrator implements AgentOrchestrator {
             flags: flags.length,
             needs_visit: triage.needs_visit,
             needs_verification: triage.needs_verification,
+            capacity_per_kader: capacity.summary.capacity_per_kader,
+            active_count: capacity.summary.active_count,
+            waitlist_count: capacity.summary.waitlist_count,
+            assumption: capacity.summary.assumption,
           },
         },
       ],
