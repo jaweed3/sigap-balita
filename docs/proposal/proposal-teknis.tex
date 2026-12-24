@@ -113,18 +113,21 @@ Lima fitur utama:
   mendeteksi jenis file dan periode otomatis, menormalkan delimiter, header
   sinonim Indonesia, tanggal, dan angka; menyimpan verdict tiap baris serta
   ambang tolak utuh sebelum konfirmasi bidan.
-  \item \textbf{Pindaian Agen dengan Gerbang Persetujuan}: agen menjalankan
-  tujuh tool domain read-only untuk menghitung SKDN, memindai layanan
-  terlewat, menyusun prioritas, dan membuat brief rumah tangga; seluruh hasil
-  berstatus \texttt{PENDING\_MIDWIFE\_APPROVAL} sampai bidan menyetujui atau
-  menunda tiap antrean.
+  \item \textbf{Pindaian Agen, Triage, dan Gerbang Persetujuan}: agen
+  menjalankan sembilan tool domain untuk menghitung SKDN, memindai layanan
+  terlewat, memisahkan jalur verifikasi data dari jalur kunjungan,
+  menyusun antrean sadar kapasitas kader, serta membuat draf brief dan
+  pengingat; seluruh hasil berstatus \texttt{PENDING\_MIDWIFE\_APPROVAL}
+  sampai bidan menyetujui, menolak, atau menunda tiap antrean.
   \item \textbf{Penugasan Kader \& Dashboard Hari Ini}: bidan menetapkan
   kader per RT; kader membuka daftar tugas, brief SAJI interaktif, dan
   mencatat hasil kunjungan dalam tiga ketukan.
-  \item \textbf{Evaluasi \& Komunikasi WhatsApp}: pesan pengingat dan tugas
-  hanya dikirim setelah persetujuan bidan; balasan ibu (termasuk kata kunci
-  tanda bahaya dan permintaan jadwal ulang) tercatat untuk ditindaklanjuti
-  bidan, bukan diputuskan agen.
+  \item \textbf{Evaluasi \& Komunikasi WhatsApp}: draf pengingat ditinjau,
+  diedit, atau ditolak bidan sebelum pengiriman; balasan ibu (termasuk kata
+  kunci tanda bahaya dan permintaan jadwal ulang) tercatat untuk
+  ditindaklanjuti bidan, bukan diputuskan agen. Untuk scope lomba, notifikasi
+  berjalan di outbox simulasi dengan adapter Baileys tersedia sebagai opsi
+  konfigurasi.
   \item \textbf{Tutup Siklus \& Ekspor Hasil}: hasil kunjungan diekspor ke
   CSV deterministik memakai alias anak (tanpa NIK maupun nomor telepon)
   untuk dicatat kembali ke register sumber.
@@ -166,13 +169,20 @@ runtime Bun, domain murni, port/adapter, dan repositori data.}
 \end{figure}
 
 Satu proses Bun menyajikan API Elysia sekaligus frontend statis dari origin
-yang sama. Lapisan \texttt{src/shared/} berisi tipe bersama tanpa dependensi
-runtime; \texttt{src/server/domain/} berisi aturan murni yang dapat diuji
-unit; \texttt{src/server/services/} mengorkestrasi kasus penggunaan;
-\texttt{ports/} mendefinisikan kontrak \texttt{AgentOrchestrator},
+yang sama. Struktur \textbf{feature-based client} dan \textbf{vertical slice
+server} memakai alias \texttt{@client/*}, \texttt{@server/*}, dan
+\texttt{@shared/*}: \texttt{src/client/features/} menempatkan komponen, hook,
+dan CSS per fitur secara colocated; \texttt{src/server/modules/} memecah
+API menjadi irisan per domain (auth, bidan, kader, agent, children, cycles,
+imports, messages, referrals, settings, summary, users, demo, shared) yang
+masing-masing memuat \texttt{routes/domain/repository/service} seperlunya.
+\texttt{src/server/ports/} mendefinisikan kontrak \texttt{AgentOrchestrator},
 \texttt{Notifier}, \texttt{Transcriber}, dan \texttt{RegisterExtractor};
-\texttt{adapters/} menyediakan implementasinya; \texttt{repositories/}
-mengasingkan akses data per agregat.
+\texttt{src/server/adapters/} dan \texttt{infrastructure/} merangkai
+implementasinya di \texttt{app.ts} (composition root). Aturan
+\texttt{domain-no-io} ditegakkan otomatis agar modul domain murni tidak
+mengimpor infrastruktur, adapter, atau repository, sehingga aturan pindaian
+dapat diuji unit tanpa IO.
 
 % ---------------------------------------------------------------------
 \subsection{D.2 Alur Kerja Pengguna dan Interaksi Agen}
@@ -189,8 +199,10 @@ jenis file dan periode, lalu normalisasi dan validasi menghasilkan verdict per
 baris. Gerbang pertama mensyaratkan konfirmasi bidan sebelum data masuk;
 impor dengan lebih dari 10\% baris ditolak, lebih dari 20\% pada satu file,
 atau nol anak diterima ditolak utuh (HTTP 409). Setelah terkonfirmasi, agen
-menjalankan loop tool secara otonom dan menghasilkan antrean berstatus
-menunggu persetujuan. Gerbang kedua mensyaratkan keputusan bidan sebelum
+menjalankan loop tool secara otonom, memisahkan anak yang perlu verifikasi
+data dari kandidat kunjungan, lalu membagi kunjungan menjadi antrean aktif
+sesuai kapasitas kader dan daftar tunggu. Draf pengingat disusun tanpa PII.
+Gerbang kedua mensyaratkan keputusan bidan (setujui/tolak/edit) sebelum
 server mengizinkan pengiriman WhatsApp ke kader dan ibu.
 
 % ---------------------------------------------------------------------
@@ -202,8 +214,8 @@ sengaja tidak dibaca agar tidak ada panggilan LLM berbayar yang aktif tanpa
 sengaja. Bila kunci tidak tersedia, orkestrator deterministik menjalankan tool
 inti yang sama dan menandai jejaknya \texttt{FALLBACK\_COMPLETED}.
 
-Model hanya boleh memanggil tujuh tool read-only yang terdaftar di
-\texttt{src/server/domain/agentTools/definitions.ts}:
+Model hanya boleh memanggil sembilan tool yang terdaftar di
+\texttt{src/server/modules/agent/domain/agentTools}:
 
 \begin{tabular}{@{}p{5.2cm} p{7.0cm}@{}}
 \toprule
@@ -211,13 +223,19 @@ Model hanya boleh memanggil tujuh tool read-only yang terdaftar di
 \midrule
 \texttt{get\_register\_overview} & Orientasi jumlah balita, catatan, periode, sebaran RT \\
 \texttt{compute\_skdn} & Menghitung S/K/D/N dan rasio periode \\
-\texttt{scan\_missing\_services} & Pindaian layanan terlewat + skor prioritas \\
-\texttt{get\_child\_history} & Riwayat satu anak berdasarkan kode alias \\
-\texttt{get\_coverage\_by\_rt} & Cakupan dan beban per RT \\
-\texttt{get\_kader\_workload} & Beban tugas kader untuk penyeimbangan \\
+\texttt{scan\_missing\_services} & Pindaian layanan terlewat, triage dua jalur, kapasitas kader \\
+\texttt{get\_child\_history} & Riwayat satu balita berdasarkan kode alias \\
+\texttt{get\_coverage\_by\_rt} & Cakupan per RT, termasuk anak perlu verifikasi \\
+\texttt{get\_kader\_workload} & Beban dan kapasitas mingguan kader per wilayah \\
 \texttt{draft\_household\_brief} & Draf brief kunjungan SAJI \\
+\texttt{propose\_home\_visit\_queue} & Usul antrean tervalidasi server + daftar tunggu \\
+\texttt{draft\_reminder\_message} & Draf pengingat kanonis tanpa PII untuk review bidan \\
 \bottomrule
 \end{tabular}
+
+Kedua tool aksi berhenti di gerbang bidan; antrean aktif dibatasi kapasitas
+kader oleh \texttt{buildCapacityQueue} yang sama dipakai fallback
+determistik maupun loop LLM.
 
 Guardrail di server, bukan di prompt: argumen periode dibatasi pola
 \texttt{YYYY-MM} dan di-\textit{clamp} ke periode run; angka SKDN dan flag
@@ -229,9 +247,10 @@ antrean belum disetujui bidan; seluruh pemanggilan tercatat di tabel
 \textit{append-only}.
 
 Untuk integrasi lain, port \texttt{Notifier} diimplementasikan oleh adapter
-Baileys (WhatsApp Web) dan adapter simulasi outbox, \texttt{RegisterExtractor}
-oleh parser LLM/deterministik pesan ibu, dan \texttt{Transcriber} untuk
-masukan suara. Mengganti adapter tidak menyentuh layanan domain.
+outbox simulasi (aktif untuk lomba) dan adapter Baileys sebagai opsi;
+\texttt{RegisterExtractor} oleh parser LLM/deterministik pesan ibu, dan
+\texttt{Transcriber} untuk masukan suara. Mengganti adapter tidak menyentuh
+modul domain.
 
 % ---------------------------------------------------------------------
 \subsection{D.4 Tech Stack dan Dependensi Utama}
@@ -244,13 +263,14 @@ Runtime \& server & Bun 1.4.3; Elysia \textasciicircum1.2.0;
   \texttt{@elysiajs/eden} \textasciicircum1.2.0 (client type-safe) \\
 Frontend & SolidJS \textasciicircum1.9.0; Vite \textasciicircum6.0.0;
   \texttt{vite-plugin-solid} \textasciicircum2.11.0 \\
-Basis data & SQLite embedded via \texttt{bun:sqlite} untuk demo;
-  skema PostgreSQL di \texttt{db/schema/} sebagai target produksi \\
+Basis data & SQLite embedded via \texttt{bun:sqlite} (\texttt{infrastructure/schema/},
+  aktif di demo); dialek PostgreSQL cermin di \texttt{db/schema/} untuk produksi \\
 Integrasi \& utilitas & \texttt{@whiskeysockets/baileys} \textasciicircum7.2.0;
   papaparse \textasciicircum5.4.1; pino \textasciicircum10.4.0;
   qrcode \textasciicircum1.5.4 \\
 Kualitas & TypeScript \textasciicircum5.7.0; Biome \textasciicircum2.6.10;
-  Prettier \textasciicircum3.10.2; \texttt{bun test} \\
+  Prettier \textasciicircum3.10.2; dependency-cruiser \textasciicircum18.9.1;
+  knip \textasciicircum6.58.0; \texttt{bun test} \\
 \bottomrule
 \end{tabular}
 
@@ -285,11 +305,12 @@ Rentang waktu disusun sesuai periode kompetisi 7 Desember 2026--6 Januari
 Fondasi & 7--10 Des 2026 & Skema data, seed sintetis, kerangka Elysia
   + SolidJS, landing page \\
 Impor \& agen & 11--14 Des 2026 & Normalisasi CSV/XLSX, verdict per baris,
-  tujuh tool domain, loop agen + HITL, autentikasi \\
+  tool domain, loop agen + HITL, autentikasi \\
 Alur lapangan \& hardening & 15--21 Des 2026 & Penugasan kader RT, pencatatan
   hasil, adapter WhatsApp, audit, perbaikan uji pengguna \\
-Verifikasi \& perapian & 22 Des 2026--4 Jan 2027 & Uji integrasi/UI, perapian
-  alur impor, dokumentasi, foto \& video demo \\
+Verifikasi \& perapian & 22 Des 2026--4 Jan 2027 & Refaktor feature-based client
+  \& vertical slice server, integrasi antrean kapasitas/triage/draf pengingat,
+  uji integrasi/UI, perapian alur impor, dokumentasi, foto \& video demo \\
 Submission final & 5--6 Jan 2027 & Pemeriksaan akhir \texttt{bun run check},
   unggah berkas sebelum 6 Januari 23.59 WIB \\
 \bottomrule
@@ -305,12 +326,15 @@ Tolak ukur yang telah terukur dari repositori dan pengujian yang berjalan:
   \item \textbf{1.220 baris} data contoh puskesmas (48 anak, 273 pengukuran,
   899 imunisasi) berhasil diimpor dan divalidasi dengan \textbf{0 baris
   ditolak} pada uji bidan.
-  \item \textbf{246 test otomatis lulus, 0 gagal} (\texttt{bun test}),
+  \item \textbf{367 test otomatis lulus, 0 gagal} (\texttt{bun test}),
   mencakup aturan pindaian, validasi impor, pemisahan workspace demo/asli,
-  keamanan sesi, dan ekspor CSV tanpa PII.
+  keamanan sesi, kapasitas kader, dan ekspor CSV tanpa PII.
   \item \textbf{Dua gerbang persetujuan bidan} diimplementasikan secara
-  eksplisit di server, sehingga tidak ada data impor maupun pengiriman WA
-  yang berjalan tanpa keputusan manusia.
+  eksplisit di server, sehingga tidak ada data impor maupun draf pengingat
+  yang diproses tanpa keputusan manusia.
+  \item \textbf{Ringkasan efisiensi transparan} dihitung dari data sintetis
+  dengan asumsi 30 menit per kunjungan dan diberi label \emph{estimasi
+  simulasi}, bukan dampak terukur di lapangan.
 \end{itemize}
 Manfaat terukur bagi bidan adalah berkurangnya pekerjaan manual membaca
 register menjadi satu siklus terpandu dengan alasan yang jelas per anak,
@@ -332,18 +356,22 @@ saat konfirmasi impor dan antrean mutation offline kader.
 
 SigapBalita membuktikan bahwa agen AI dapat memberi nilai nyata pada alur
 kerja posyandu tanpa mengambil alih keputusan klinis: inti deterministik
-menjadi sumber angka, model mengorkestrasi tujuh tool read-only, dan dua
-gerbang persetujuan bidan mengawal perubahan data serta aksi eksternal.
-Arsitektur modular monolith dengan port/adapter menjaga perubahan integrasi
-tetap terlokalisasi dan memudahkan pengujian.
+menjadi sumber angka, model mengorkestrasi sembilan tool, dan dua gerbang
+persetujuan bidan mengawal perubahan data serta aksi eksternal. Arsitektur
+modular monolith berbasis vertical slice dengan aturan \texttt{domain-no-io}
+dan port/adapter menjaga perubahan integrasi tetap terlokalisasi dan
+memudahkan pengujian.
 
 Batasan teknis saat ini: basis data SQLite dipakai untuk kemudahan
 \textit{clone-and-run} sehingga skala multi-posyandu belum diuji pada
 PostgreSQL; integrasi LLM bersifat opsional dengan fallback deterministik;
-komunikasi WhatsApp memakai Baileys/simulasi yang bergantung pada koneksi
-perangkat; dan sejumlah temuan evaluasi pengguna---khususnya perlindungan
-catatan manual bidan saat konfirmasi impor ulang serta sinkronisasi offline
-kader---masih perlu diselesaikan lebih lanjut.
+pengiriman WhatsApp pada scope lomba masih memakai outbox simulasi (adapter
+Baileys tersedia, tetapi pengiriman nyata belum diverifikasi); validasi
+lapangan atas manfaat dan ringkasan efisiensi belum dilakukan; enkripsi
+snapshot offline kader belum diimplementasikan; dan sejumlah temuan evaluasi
+pengguna---khususnya perlindungan catatan manual bidan saat konfirmasi impor
+ulang serta sinkronisasi offline kader---masih perlu diselesaikan lebih
+lanjut.
 
 Saran penyempurnaan: memperluas pratinjau pemetaan kolom dan kolom tak
 dikenali sebelum unggah, menampilkan secara default hanya baris bermasalah
@@ -436,7 +464,7 @@ export const AGENT_TOOL_NAMES = [
 
 Konfirmasi impor adalah gerbang sebelum agen berjalan:
 \begin{lstlisting}
-// services/importBundle/finalize.ts (ringkasan)
+// @server/modules/imports/service/importBundle/finalize.ts
 if (validation.blocked) throw new DomainError(409, reason);
 confirmImportRun(run.id, actor.id, counts);
 // agent/run menolak bila impor terbaru belum dikonfirmasi
