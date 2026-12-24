@@ -65,6 +65,10 @@ Keduanya tool aksi tetap berhenti di gerbang bidan. Endpoints `/api/tasks/:id/re
 
 Batas yang berlaku saat ini: persistensi `visit_tasks` tetap membuat seluruh flag kanonis berstatus `PENDING_MIDWIFE_APPROVAL`, bukan hanya yang muat di `active_queue`; pembatasan persetujuan bidan mengikuti `active_queue`, tanpa dispatch otomatis, dan UI daftar tunggu belum dibuat.
 
+## Ringkasan efisiensi transparan (UNIDA-534)
+
+`buildEfficiencySummary` di `src/server/modules/agent/domain/efficiencySummary.ts` membandingkan `capacity_queue.active_queue.length` (kunjungan terarah) dengan jumlah balita aktif terdaftar pada register yang lahir pada atau sebelum awal periode (kunjungan menyeluruh, populasi yang sama dengan `scanMissingServices`). Selisih, persentase penghematan, dan estimasi jam kader dihitung dari asumsi 30 menit per kunjungan yang dapat diatur lewat parameter `minutesPerVisit` pada domain; tidak ada kolom dataset baru. Kontrak `EfficiencySummary` di `@shared/types` menyertakan definisi menyeluruh, asumsi, dan label "Estimasi simulasi dari data sintetis, bukan dampak terukur di lapangan", disimpan di `output_summary.efficiency_summary` oleh `persistScanRun` untuk fallback maupun LLM, dan dikontrakkan di `/api/summary.efficiency_summary`. Tampilan UI dan validasi lapangan belum ada.
+
 ## Guardrail, privasi, dan angka kanonis
 
 - **Human-in-the-loop di server.** Dispatch menolak tugas yang belum disetujui bidan. Status `PENDING_MIDWIFE_APPROVAL` dan audit `agent_runs`, `tool_calls`, `audit_logs` menjadi jejak yang tidak bisa dilewati lewat UI.

@@ -169,6 +169,44 @@ export interface CapacityQueue {
   summary: CapacityQueueSummary;
 }
 
+/**
+ * Label jujur wajib pada ringkasan efisiensi (UNIDA-534): membedakan
+ * perbandingan skenario simulasi dari dampak lapangan yang terukur.
+ */
+export const EFFICIENCY_SIMULATION_LABEL =
+  "Estimasi simulasi dari data sintetis, bukan dampak terukur di lapangan";
+
+/**
+ * Kontrak bersama server dan UI untuk ringkasan efisiensi transparan
+ * (UNIDA-534). Seluruh angka dihitung server dari capacity_queue dan register
+ * yang ada; UI hanya menampilkan, tanpa menghitung ulang atau menambah klaim.
+ */
+export interface EfficiencySummary {
+  period: string;
+  /** Label simulasi bahasa Indonesia yang menyertai setiap tampilan angka. */
+  simulation_label: string;
+  /** Asumsi menit per kunjungan kader yang dipakai estimasi jam. */
+  minutes_per_visit: number;
+  /** Definisi tepat populasi kunjungan menyeluruh dari data register yang ada. */
+  blanket_definition: string;
+  /** Jumlah kunjungan terarah dari antrean aktif capacity_queue. */
+  targeted_visits: number;
+  /** Jumlah kunjungan menyeluruh ke semua anak terdaftar pada periode. */
+  blanket_visits: number;
+  /** blanket_visits dikurangi targeted_visits. */
+  visits_saved: number;
+  /** Persentase penghematan kunjungan 0-100, ditetapkan 0 bila blanket_visits 0. */
+  savings_percent: number;
+  /** targeted_visits dikali minutes_per_visit dibagi 60. */
+  targeted_hours: number;
+  /** blanket_visits dikali minutes_per_visit dibagi 60. */
+  blanket_hours: number;
+  /** visits_saved dikali minutes_per_visit dibagi 60. */
+  hours_saved: number;
+  /** Seluruh asumsi dan batas simulasi bahasa Indonesia untuk bidan. */
+  assumptions: string[];
+}
+
 export const OUTCOME_CODES = [
   "VISITED_BRING_CHILD",
   "VISITED_IMMUNIZATION_SCHEDULE",

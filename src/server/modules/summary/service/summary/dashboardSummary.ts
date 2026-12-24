@@ -27,6 +27,10 @@ import {
   flagBreakdown,
 } from "@server/modules/agent/domain/agentTrace";
 import {
+  buildEfficiencySummary,
+  registeredChildrenInPeriod,
+} from "@server/modules/agent/domain/efficiencySummary";
+import {
   kaderRtLoad,
   rtCoverageDrop,
   taskContextLine,
@@ -34,6 +38,7 @@ import {
 import type {
   CapacityQueue,
   DataVerificationItem,
+  EfficiencySummary,
   ScanTriageSummary,
 } from "@shared/types";
 import {
@@ -115,6 +120,12 @@ const EMPTY_CAPACITY_QUEUE: CapacityQueue = {
   },
 };
 
+const EMPTY_EFFICIENCY_SUMMARY: EfficiencySummary = buildEfficiencySummary({
+  period: "",
+  capacityQueue: EMPTY_CAPACITY_QUEUE,
+  children: [],
+});
+
 export function getSummary(user: UserRow) {
   const cycle = latestCycle(user.posyandu_id);
   if (!cycle)
@@ -130,6 +141,7 @@ export function getSummary(user: UserRow) {
       flag_breakdown: [],
       scan_triage: EMPTY_TRIAGE,
       capacity_queue: EMPTY_CAPACITY_QUEUE,
+      efficiency_summary: EMPTY_EFFICIENCY_SUMMARY,
       wa_attention_count: 0,
       agent_brief: null,
       children_total: countChildren(user.posyandu_id),
@@ -156,6 +168,7 @@ export function getSummary(user: UserRow) {
   const prevCycle = listCycles(user.posyandu_id, 2)[1] ?? null;
   const prevTasks = prevCycle ? listTasksForCycle(prevCycle.id) : [];
   const assignments = listKaderAssignments(user.posyandu_id);
+  const children = listChildren(user.posyandu_id);
   const pendingTasks = tasks.filter(
     (t) => t.status === "PENDING_MIDWIFE_APPROVAL",
   );
@@ -178,7 +191,7 @@ export function getSummary(user: UserRow) {
     // balita) median /summary <10ms; bila membesar, hitung penurunan
     // cakupan per RT dengan agregasi SQL per (rt_rw, period_label).
     rt_drop: rtCoverageDrop(
-      listChildren(user.posyandu_id),
+      children,
       listMeasurements(user.posyandu_id),
       cycle.period_label,
     ),
@@ -195,6 +208,10 @@ export function getSummary(user: UserRow) {
   const runOutput = cycle.agent_run_id
     ? parse(getAgentRun(cycle.agent_run_id)?.output_summary)
     : null;
+  const capacityQueue: CapacityQueue =
+    runOutput?.capacity_queue !== undefined
+      ? (runOutput.capacity_queue as CapacityQueue)
+      : EMPTY_CAPACITY_QUEUE;
   const savedTriage = runOutput?.triage;
   const scan_triage: ScanTriageView = savedTriage
     ? {
@@ -241,10 +258,23 @@ export function getSummary(user: UserRow) {
     scan_triage,
     // Antrean sadar kapasitas siap tampil UI: active_queue (PENDING_MIDWIFE_APPROVAL)
     // dan waitlist (WAITLISTED_NO_TASK, tanpa tugas aktif).
-    capacity_queue:
-      runOutput?.capacity_queue !== undefined
-        ? (runOutput.capacity_queue as CapacityQueue)
-        : EMPTY_CAPACITY_QUEUE,
+    capacity_queue: capacityQueue,
+    // Ringkasan efisiensi transparan (UNIDA-534) siap UI: asumsi, label
+    // simulasi, dan angka server mengikuti capacity_queue di atas. Run lama
+    // sebelum 534 belum menyimpan efficiency_summary, jadi hasilnya diturunkan
+    // dari capacity_queue dan register yang sama bila konsisten.
+    efficiency_summary:
+      runOutput?.efficiency_summary !== undefined
+        ? (runOutput.efficiency_summary as EfficiencySummary)
+        : runOutput?.capacity_queue !== undefined &&
+            capacityQueue.active_queue.length <=
+              registeredChildrenInPeriod(children, cycle.period_label)
+          ? buildEfficiencySummary({
+              period: cycle.period_label,
+              capacityQueue,
+              children,
+            })
+          : EMPTY_EFFICIENCY_SUMMARY,
     // Badge sidebar Evaluasi & WA: cukup angkanya — daftar pesan, jejak
     // audit, dan langkah agen dimuat halaman masing-masing lewat
     // /messages, /audit-trail, /agent-trace (dulu semua menumpang di
