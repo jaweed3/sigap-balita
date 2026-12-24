@@ -1,6 +1,7 @@
 import type { ScanFlag } from "../../../shared/types";
 import type { ScanSummary, ToolStepRecord } from "../agentService/scanRun";
 import type { AgentToolDataset } from "../../domain/agentTools/definitions";
+import type { ReminderDraft } from "../../domain/agentTools/reminderDraft";
 import { SYSTEM_PROMPT } from "./prompt";
 import { normalizeToolCalls, sanitizeNarrative } from "./narrative";
 import { executeAgentTool } from "./dispatch";
@@ -24,6 +25,7 @@ export async function runAgentToolLoop(opts: {
   let summary: ScanSummary | null = null;
   let flags: ScanFlag[] | null = null;
   let narrative: string | null = null;
+  const reminderDrafts: Record<string, ReminderDraft> = {};
   const steps: ToolStepRecord[] = [
     {
       name: "import_source_exports",
@@ -89,6 +91,10 @@ export async function runAgentToolLoop(opts: {
         result = outcome.result;
         if (outcome.summary !== undefined) summary = outcome.summary;
         if (outcome.flags !== undefined) flags = outcome.flags;
+        if (outcome.reminderDraft) {
+          reminderDrafts[outcome.reminderDraft.child_alias] =
+            outcome.reminderDraft;
+        }
       } catch (e) {
         // Error eksekusi tool (mis. alias tak ditemukan) dikembalikan ke model, bukan menggugurkan run.
         result = { error: e instanceof Error ? e.message : String(e) };
@@ -132,5 +138,6 @@ export async function runAgentToolLoop(opts: {
     steps,
     narrative: sanitizeNarrative(narrative, ds),
     iterations,
+    reminderDrafts,
   };
 }

@@ -16,6 +16,11 @@ import {
   sendFollowUp,
   sendPreReminders,
 } from "./workflow/reminders";
+import {
+  editReminderDraft,
+  getReminderDraft,
+  rejectReminderDraft,
+} from "./workflow/reminderDraft";
 import { createChild, updateMotherPhone } from "./workflow/children";
 import { updateChildProfile } from "./workflow/childProfile";
 import {
@@ -63,6 +68,22 @@ export class WorkflowService {
 
   postponeTask(actor: UserRow, taskId: string, reason: string): void {
     postponeTask(actor, taskId, reason);
+  }
+
+  getReminderDraft(actor: UserRow, taskId: string) {
+    return getReminderDraft(actor, taskId);
+  }
+
+  editReminderDraft(
+    actor: UserRow,
+    taskId: string,
+    input: { text?: string; priority_score?: number },
+  ) {
+    return editReminderDraft(actor, taskId, input);
+  }
+
+  rejectReminderDraft(actor: UserRow, taskId: string, reason?: string) {
+    return rejectReminderDraft(actor, taskId, reason);
   }
 
   async dispatchCycle(actor: UserRow, cycleId: string) {

@@ -18,6 +18,9 @@ export function approveTask(
 ): void {
   const task = getTask(taskId, actor.posyandu_id);
   if (!task) throw new DomainError(404, "Tugas tidak ditemukan");
+  if (task.reminder_draft_status === "REJECTED") {
+    throw new DomainError(409, "Usulan draf pengingat sudah ditolak bidan");
+  }
   if (assignedKaderId) {
     const kader = findUserById(assignedKaderId);
     if (
@@ -33,6 +36,9 @@ export function approveTask(
     approved_at: nowIso(),
     postponement_reason: null,
     ...(assignedKaderId ? { assigned_kader_id: assignedKaderId } : {}),
+    ...(task.reminder_draft_status
+      ? { reminder_draft_status: "APPROVED" }
+      : {}),
   });
   audit({
     posyandu_id: actor.posyandu_id,
@@ -45,6 +51,16 @@ export function approveTask(
       ? { payload: { assigned_kader_id: assignedKaderId } }
       : {}),
   });
+  if (task.reminder_draft_status) {
+    audit({
+      posyandu_id: actor.posyandu_id,
+      actor_type: "MIDWIFE",
+      actor_id: actor.id,
+      entity_type: "visit_task",
+      entity_id: task.id,
+      action: "REMINDER_DRAFT_APPROVED",
+    });
+  }
 }
 
 /**

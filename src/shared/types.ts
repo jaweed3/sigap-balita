@@ -136,3 +136,38 @@ export const OUTCOME_LABELS: Record<OutcomeCode, string> = {
   CHILD_SICK: "Anak sakit — terjadwal ulang",
   RESCHEDULE_PARENT_CHOICE: "Orang tua memilih jadwal lain",
 };
+
+/**
+ * Draf pengingat yang disiapkan agen dan ditinjau bidan (UNIDA-530).
+ * Semua nilai label sudah bahasa Indonesia siap tampil; tidak ada kode
+ * teknis mentah atau status pengiriman yang mengklaim pesan terkirim.
+ */
+export interface ReminderDraftView {
+  task_id: string;
+  child_alias: string;
+  draf: string;
+  alasan_tindak_lanjut: string;
+  status: string;
+  sumber: string;
+  prioritas: number;
+  diedit_oleh: string | null;
+  diedit_pada: string | null;
+  alasan_penolakan: string | null;
+  pengiriman: string;
+}
+
+export interface ReminderDraftActionResponse {
+  ok: boolean;
+  draf: ReminderDraftView;
+}
+
+export interface ReminderDraftApproveResponse {
+  ok: boolean;
+  draf: ReminderDraftView;
+  delivered: number;
+  queued: number;
+  /** "simulated" atau "baileys". */
+  provider: string;
+  /** Label jujur, mis. "Tercatat di outbox simulasi, belum terkirim ke WhatsApp". */
+  pengiriman_label: string;
+}

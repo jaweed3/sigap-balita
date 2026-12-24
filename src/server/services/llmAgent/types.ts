@@ -1,4 +1,5 @@
 import type { ScanFlag } from "../../../shared/types";
+import type { ReminderDraft } from "../../domain/agentTools/reminderDraft";
 import type { ScanSummary, ToolStepRecord } from "../agentService/scanRun";
 
 export interface ToolLoopResult {
@@ -7,6 +8,8 @@ export interface ToolLoopResult {
   steps: ToolStepRecord[];
   narrative: string | null;
   iterations: number;
+  /** Draf kanonis per child_alias dari tool draft_reminder_message. */
+  reminderDrafts?: Record<string, ReminderDraft>;
 }
 
 /** Chat terstruktur OpenAI-compatible: terima messages, kembalikan JSON respons mentah. */

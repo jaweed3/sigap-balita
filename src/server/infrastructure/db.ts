@@ -231,6 +231,24 @@ if (!outcomeCols.some((c) => c.name === "promised_date")) {
 if (!outcomeCols.some((c) => c.name === "weight_kg")) {
   db.exec(`ALTER TABLE visit_outcomes ADD COLUMN weight_kg REAL`);
 }
+// Draf pengingat kanonis per tugas kunjungan (UNIDA-530): satu draf per
+// tugas disimpan langsung di visit_tasks, tidak perlu tabel atau join baru.
+const taskCols = db.query(`PRAGMA table_info(visit_tasks)`).all() as {
+  name: string;
+}[];
+for (const col of [
+  "reminder_draft",
+  "reminder_follow_up_reason",
+  "reminder_draft_status",
+  "reminder_draft_source",
+  "reminder_draft_edited_by",
+  "reminder_draft_edited_at",
+  "reminder_rejected_reason",
+]) {
+  if (taskCols.length > 0 && !taskCols.some((c) => c.name === col)) {
+    db.exec(`ALTER TABLE visit_tasks ADD COLUMN ${col} TEXT`);
+  }
+}
 
 // Provenans edit manual (UJI-02): impor ulang tidak menimpa catatan bidan.
 if (!childCols.some((c) => c.name === "profile_source")) {

@@ -9,9 +9,10 @@ import type {
  * Tool registry agen (domain murni, tanpa DB/LLM) adalah satu-satunya jalur
  * yang boleh dipanggil model bahasa. Tool pembaca deterministik: angka yang
  * dilihat model adalah output fungsi ini, bukan karangan model. Satu tool aksi
- * (propose_home_visit_queue) hanya mengusulkan antrean menunggu persetujuan
- * bidan tanpa efek samping. Nama anak tidak pernah keluar dari sini: model
- * hanya menerima `child_alias` (kode register) sebagai referensi.
+ * Dua tool aksi (propose_home_visit_queue, draft_reminder_message) hanya
+ * mengusulkan antrean / draf menunggu persetujuan bidan tanpa efek samping
+ * kirim. Nama anak tidak pernah keluar dari sini: model hanya menerima
+ * `child_alias` (kode register) sebagai referensi.
  */
 export interface AgentChild extends ChildInput {
   has_kia_book?: number | boolean;
@@ -43,6 +44,7 @@ export const AGENT_TOOL_NAMES = [
   "get_kader_workload",
   "draft_household_brief",
   "propose_home_visit_queue",
+  "draft_reminder_message",
 ] as const;
 
 const fn = (
@@ -172,5 +174,31 @@ export const AGENT_TOOLS = [
       },
     },
     ["period", "items"],
+  ),
+  fn(
+    "draft_reminder_message",
+    "Susun draf pesan pengingat WA ke ibu untuk satu balita terflag pada periode run, dengan jenis alasan tindak lanjut opsional. Server menyusun teks dari data terstruktur kanonis (tanpa nama anak/ibu, NIK, nomor telepon, diagnosis, atau janji layanan) dan menolak alias karangan, tidak terflag, BGM saja, atau jenis alasan yang tidak cocok. Hasil berstatus draf menunggu persetujuan bidan, tanpa efek samping kirim.",
+    {
+      period: periodProp(
+        "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
+      ),
+      child_alias: {
+        type: "string",
+        description:
+          "Kode register anak, persis dari output scan_missing_services",
+      },
+      follow_up_reason: {
+        type: "string",
+        enum: [
+          "TINDAK_LANJUT_UMUM",
+          "TIDAK_DITIMBANG",
+          "BERAT_TIDAK_NAIK",
+          "IMUNISASI",
+        ],
+        description:
+          "Jenis alasan tindak lanjut opsional; default pengingat layanan umum. Harus cocok dengan flag kanonis anak.",
+      },
+    },
+    ["child_alias", "period"],
   ),
 ];

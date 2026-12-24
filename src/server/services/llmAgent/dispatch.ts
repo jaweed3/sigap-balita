@@ -16,6 +16,10 @@ import {
 } from "../../domain/agentTools/coverage";
 import { draftHouseholdBrief } from "../../domain/agentTools/brief";
 import { proposeHomeVisitQueue } from "../../domain/agentTools/queue";
+import {
+  draftReminderMessage,
+  type ReminderDraft,
+} from "../../domain/agentTools/reminderDraft";
 import { numArg } from "./narrative";
 
 export interface ToolDispatchContext {
@@ -28,6 +32,8 @@ export interface ToolDispatchOutcome {
   result: unknown;
   summary?: ScanSummary;
   flags?: ScanFlag[];
+  /** Draf kanonis yang disetujui server untuk diikat ke tugas saat persistensi. */
+  reminderDraft?: ReminderDraft;
 }
 
 /**
@@ -45,6 +51,7 @@ export function executeAgentTool(
   let result: unknown;
   let summary: ScanSummary | undefined;
   let flags: ScanFlag[] | undefined;
+  let reminderDraft: ReminderDraft | undefined;
 
   switch (name) {
     case "get_register_overview": {
@@ -186,11 +193,56 @@ export function executeAgentTool(
       });
       break;
     }
+    case "draft_reminder_message": {
+      const outcome = draftReminderMessage(ds, args, period);
+      const reason =
+        typeof args.follow_up_reason === "string"
+          ? args.follow_up_reason
+          : null;
+      if (outcome.ok) {
+        reminderDraft = outcome.draft;
+        result = outcome.draft;
+        steps.push({
+          name,
+          input: {
+            child_alias: outcome.draft.child_alias,
+            period,
+            follow_up_reason: outcome.draft.follow_up_reason,
+          },
+          output: {
+            child_alias: outcome.draft.child_alias,
+            follow_up_reason: outcome.draft.follow_up_reason,
+            status: outcome.draft.status,
+          },
+        });
+      } else {
+        result = {
+          status: "DRAFT_REJECTED",
+          rejection: outcome.rejection,
+        };
+        steps.push({
+          name,
+          input: {
+            child_alias:
+              typeof args.child_alias === "string"
+                ? args.child_alias.slice(0, 80)
+                : "",
+            period,
+            follow_up_reason: reason,
+          },
+          output: {
+            status: "DRAFT_REJECTED",
+            code: outcome.rejection.code,
+          },
+        });
+      }
+      break;
+    }
     default:
       result = {
         error: `Tool tidak dikenal: ${rawName}. Tool yang tersedia: ${AGENT_TOOLS.map((t: any) => t.function.name).join(", ")}`,
       };
   }
 
-  return { result, summary, flags };
+  return { result, summary, flags, reminderDraft };
 }

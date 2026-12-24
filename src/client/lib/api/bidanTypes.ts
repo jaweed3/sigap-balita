@@ -1,4 +1,9 @@
 import type { PosyanduScheduleRule } from "../../../shared/posyanduSchedule";
+export type {
+  ReminderDraftActionResponse,
+  ReminderDraftApproveResponse,
+  ReminderDraftView,
+} from "../../../shared/types";
 
 /** Laporan impor Tahap 1 (unggah 3 CSV → laporan → konfirmasi bidan). */
 export interface ImportFileReport {

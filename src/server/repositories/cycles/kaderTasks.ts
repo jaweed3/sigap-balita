@@ -1,24 +1,61 @@
 import { db, json } from "../../infrastructure/db";
 
-export function insertTask(t: {
-  id: string;
-  posyandu_id: string;
-  cycle_id: string;
-  child_id: string;
-  assigned_kader_id: string;
-  reason_flags: unknown;
-  priority_score: number;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  /** Opsional — dipakai carry-over keputusan bidan antar-pindaian (UJI-01). */
-  approved_by?: string | null;
-  approved_at?: string | null;
-  postponement_reason?: string | null;
-}): void {
+export interface ReminderDraftFields {
+  reminder_draft?: string | null;
+  reminder_follow_up_reason?: string | null;
+  reminder_draft_status?: string | null;
+  reminder_draft_source?: string | null;
+  reminder_draft_edited_by?: string | null;
+  reminder_draft_edited_at?: string | null;
+  reminder_rejected_reason?: string | null;
+}
+
+export function insertTask(
+  t: {
+    id: string;
+    posyandu_id: string;
+    cycle_id: string;
+    child_id: string;
+    assigned_kader_id: string;
+    reason_flags: unknown;
+    priority_score: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    /** Opsional — dipakai carry-over keputusan bidan antar-pindaian (UJI-01). */
+    approved_by?: string | null;
+    approved_at?: string | null;
+    postponement_reason?: string | null;
+  } & ReminderDraftFields,
+): void {
+  const draftCols: (keyof ReminderDraftFields)[] = [
+    "reminder_draft",
+    "reminder_follow_up_reason",
+    "reminder_draft_status",
+    "reminder_draft_source",
+    "reminder_draft_edited_by",
+    "reminder_draft_edited_at",
+    "reminder_rejected_reason",
+  ];
+  const cols = [
+    "id",
+    "posyandu_id",
+    "cycle_id",
+    "child_id",
+    "assigned_kader_id",
+    "reason_flags",
+    "priority_score",
+    "status",
+    "created_at",
+    "updated_at",
+    "approved_by",
+    "approved_at",
+    "postponement_reason",
+    ...draftCols,
+  ];
   db.query(
-    `INSERT INTO visit_tasks (id, posyandu_id, cycle_id, child_id, assigned_kader_id, reason_flags, priority_score, status, created_at, updated_at, approved_by, approved_at, postponement_reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visit_tasks (${cols.join(", ")})
+     VALUES (${cols.map(() => "?").join(", ")})`,
   ).run(
     t.id,
     t.posyandu_id,
@@ -33,6 +70,7 @@ export function insertTask(t: {
     t.approved_by ?? null,
     t.approved_at ?? null,
     t.postponement_reason ?? null,
+    ...draftCols.map((c) => t[c] ?? null),
   );
 }
 

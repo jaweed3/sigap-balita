@@ -2,7 +2,15 @@ import { db, json, nowIso, uuid } from "../../infrastructure/db";
 import { computeSKDN } from "../../domain/scan";
 import type { AgentRunInput, AgentRunResult } from "../../ports/agent";
 import type { ScanFlag } from "../../../shared/types";
-import { listChildren } from "../../repositories/children";
+import {
+  listChildren,
+  listImmunizations,
+  listMeasurements,
+} from "../../repositories/children";
+import {
+  composeCanonicalDraft,
+  type ReminderDraft,
+} from "../../domain/agentTools/reminderDraft";
 import {
   ACTIVE_TASK_STATUSES,
   insertAgentRun,
@@ -64,12 +72,29 @@ export function persistScanRun(
     status: string;
     steps: ToolStepRecord[];
     narrative?: string | null;
+    reminderDrafts?: Record<string, ReminderDraft>;
   },
 ): AgentRunResult {
   const run = db.transaction(() => {
     const now = nowIso();
     const children = listChildren(input.posyanduId);
+    const measurements = listMeasurements(input.posyanduId);
+    const immunizations = listImmunizations(input.posyanduId);
+    const dataset = { children, measurements, immunizations };
     const assignments = listKaderAssignments(input.posyanduId);
+    // Draf dari tool LLM hanya dipakai bila alias, periode, dan statusnya
+    // kanonis; sisanya disusun deterministik dari flag yang sama.
+    const llmDraftByChildId = new Map<string, ReminderDraft>();
+    for (const draft of Object.values(opts.reminderDrafts ?? {})) {
+      const child = children.find((c) => c.child_alias === draft.child_alias);
+      if (
+        child &&
+        draft.period === input.period &&
+        draft.status === "PENDING_MIDWIFE_APPROVAL"
+      ) {
+        llmDraftByChildId.set(child.id, draft);
+      }
+    }
 
     // Satu sumber daftar status aktif dengan tampilan bidan/kader.
     const DOWNSTREAM_ACTIVE = new Set<string>(ACTIVE_TASK_STATUSES);
@@ -157,6 +182,17 @@ export function persistScanRun(
     );
     const steps: ToolStepRecord[] = [
       ...opts.steps,
+      ...(opts.mode === "DETERMINISTIC_FALLBACK"
+        ? [
+            {
+              name: "draft_reminder_message",
+              output: {
+                drafts: taskFlags.length,
+                status: "PENDING_MIDWIFE_APPROVAL",
+              },
+            },
+          ]
+        : []),
       { name: "build_home_visit_queue", output: { tasks: taskFlags.length } },
       {
         name: "request_midwife_approval",
@@ -181,6 +217,7 @@ export function persistScanRun(
       assignments.find((a) => a.rt_rw === rt)?.kader_user_id ??
       assignments[0]?.kader_user_id;
     const childById = new Map(children.map((c) => [c.id, c]));
+    let draftsCreated = 0;
 
     for (const f of flags) {
       const child = childById.get(f.child_id);
@@ -233,6 +270,9 @@ export function persistScanRun(
         } else {
           const kaderId = kaderForRt(child.rt_rw);
           if (kaderId) {
+            const llmDraft = llmDraftByChildId.get(f.child_id);
+            const draft =
+              llmDraft ?? composeCanonicalDraft(dataset, f, input.period);
             insertTask({
               id: uuid(),
               posyandu_id: input.posyanduId,
@@ -242,9 +282,16 @@ export function persistScanRun(
               reason_flags: reasonFlags,
               priority_score: f.priority_score,
               status: "PENDING_MIDWIFE_APPROVAL",
+              reminder_draft: draft.draft_body,
+              reminder_follow_up_reason: draft.follow_up_reason,
+              reminder_draft_status: "PENDING_MIDWIFE_APPROVAL",
+              reminder_draft_source: llmDraft
+                ? "LLM_TOOL"
+                : "DETERMINISTIC_FALLBACK",
               created_at: now,
               updated_at: now,
             });
+            draftsCreated++;
           }
         }
       }
@@ -275,6 +322,7 @@ export function persistScanRun(
       tool_name: "scan_missing_services",
       payload: {
         flags: flags.length,
+        reminder_drafts: draftsCreated,
         mode: opts.mode,
         carried_from_cycle_id: carried.fromCycleId,
         carried_approved: carried.approved,

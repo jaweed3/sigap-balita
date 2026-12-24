@@ -27,9 +27,10 @@ import { logger } from "../../infrastructure/logger";
  * Agen memilih sendiri urutan tool sesuai use case kunjungan rumah
  * Posyandu: orientasi register → SKDN → scan layanan terlewat →
  * telusuri riwayat anak prioritas → brief SAJI → cakupan & beban kader →
- * usul antrean kunjungan (propose_home_visit_queue) → narasi untuk bidan.
- * Satu-satunya tool aksi hanya mengusulkan antrean menunggu persetujuan
- * bidan tanpa menulis DB (lihat domain/agentTools.ts).
+ * usul antrean kunjungan (propose_home_visit_queue) → draf pengingat
+ * (draft_reminder_message) → narasi untuk bidan. Kedua tool aksi hanya
+ * mengusulkan antrean/draf menunggu persetujuan bidan tanpa menulis DB
+ * (lihat domain/agentTools.ts).
  *
  * Guardrail keras (di server, bukan prompt):
  *  - Periode run dikunci server; argumen periode dari model divalidasi
@@ -123,13 +124,14 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
       return res.json();
     };
 
-    const { summary, flags, steps, narrative } = await runAgentToolLoop({
-      dataset,
-      period: input.period,
-      callChat,
-      modelLabel: cfg.model,
-      maxIterations: cfg.maxIterations,
-    });
+    const { summary, flags, steps, narrative, reminderDrafts } =
+      await runAgentToolLoop({
+        dataset,
+        period: input.period,
+        callChat,
+        modelLabel: cfg.model,
+        maxIterations: cfg.maxIterations,
+      });
 
     return persistScanRun(input, summary, flags, {
       mode: "LLM",
@@ -138,6 +140,7 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
       status: "COMPLETED",
       steps,
       narrative,
+      reminderDrafts,
     });
   }
 }

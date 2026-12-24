@@ -25,3 +25,17 @@ export type {
   QueueProposal,
   RejectedProposalItem,
 } from "./agentTools/queue";
+export {
+  FOLLOW_UP_REASON_LABELS,
+  FOLLOW_UP_REASONS,
+  composeCanonicalDraft,
+  composeReminderBody,
+  draftReminderMessage,
+} from "./agentTools/reminderDraft";
+export type {
+  FollowUpReason,
+  ReminderDraft,
+  ReminderDraftRejection,
+  ReminderDraftResult,
+  ReminderRejectionCode,
+} from "./agentTools/reminderDraft";

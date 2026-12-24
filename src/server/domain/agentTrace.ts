@@ -83,6 +83,26 @@ export function describeToolCall(
         facts,
       };
     }
+    case "draft_reminder_message": {
+      const drafts = num(output.drafts);
+      const facts: TraceFact[] = [];
+      if (drafts !== null)
+        facts.push({ label: "Draf disiapkan", value: drafts });
+      if (output.status === "DRAFT_REJECTED") {
+        facts.push({ label: "Hasil usulan", value: "Ditolak" });
+      } else {
+        facts.push({
+          label: "Status draf",
+          value: "Menunggu persetujuan bidan",
+        });
+      }
+      return {
+        title: "Draf pengingat disusun",
+        description:
+          "Teks draf disusun server dari data register tanpa nama, nomor telepon, diagnosis, atau janji layanan. Bidan mengedit atau memutuskan sebelum pesan masuk outbox.",
+        facts,
+      };
+    }
     case "build_home_visit_queue":
       return {
         title: "Antrean kunjungan disusun",
