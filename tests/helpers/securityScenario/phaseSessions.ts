@@ -24,7 +24,7 @@ export async function checkSessionIdleAndCap(ctx: SecurityPhaseCtx) {
     iso(nowMs + 24 * hourMs),
   );
   assert(
-    (await meStatus(app, `sid=${idleToken}`)) === 401,
+    (await meStatus(app, `__Host-sid=${idleToken}`)) === 401,
     "sesi idle 49 jam ditolak walau belum absolute-expired",
   );
   assert(
@@ -44,7 +44,7 @@ export async function checkSessionIdleAndCap(ctx: SecurityPhaseCtx) {
     iso(nowMs + 24 * hourMs),
   );
   assert(
-    (await meStatus(app, `sid=${nearToken}`)) === 200,
+    (await meStatus(app, `__Host-sid=${nearToken}`)) === 200,
     "sesi idle 47 jam masih diterima",
   );
   const nearRow = db
@@ -77,11 +77,11 @@ export async function checkSessionIdleAndCap(ctx: SecurityPhaseCtx) {
     `sesi kader2 dibatasi ${SESSION_MAX_PER_USER}`,
   );
   assert(
-    (await meStatus(app, `sid=${tokens[0]}`)) === 401,
+    (await meStatus(app, `__Host-sid=${tokens[0]}`)) === 401,
     "sesi tertua tergusur oleh cap",
   );
   assert(
-    (await meStatus(app, `sid=${tokens[tokens.length - 1]}`)) === 200,
+    (await meStatus(app, `__Host-sid=${tokens[tokens.length - 1]}`)) === 200,
     "sesi terbaru hidup",
   );
 }

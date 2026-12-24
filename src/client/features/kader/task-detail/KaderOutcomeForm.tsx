@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import {
   ABSENCE_REASON_CODES,
   ABSENCE_REASON_LABELS,
@@ -15,6 +15,13 @@ import {
   MET_OUTCOMES,
   OTHER_OUTCOMES,
 } from "@client/features/kader/task-detail/outcomes";
+import FieldError, {
+  FieldHelper,
+  RequiredMark,
+} from "@client/components/FieldError";
+import { describedBy } from "@client/lib/formValidation";
+import { localTodayIso } from "@client/lib/format";
+import { parseWeightKg } from "@client/lib/weight";
 
 interface KaderOutcomeFormProps {
   busy: boolean;
@@ -28,7 +35,8 @@ interface KaderOutcomeFormProps {
   onNotesChange: (notes: string) => void;
   onAbsenceReasonChange?: (code: AbsenceReasonCode | "") => void;
   onPromisedDateChange?: (date: string) => void;
-  onSave: () => void;
+  /** weightKg: berat terstruktur (kg) bila kader menimbang; dikirim sebagai weight_kg, bukan teks catatan. */
+  onSave: (weightKg?: number) => void;
 }
 
 function OutcomeButton(props: {
@@ -39,6 +47,7 @@ function OutcomeButton(props: {
   return (
     <button
       type="button"
+      aria-pressed={props.selected}
       class={`outcome-btn ${props.selected ? "selected" : ""} ${props.code === "DANGER_SIGN" ? "danger" : ""}`}
       onClick={() => props.onSelect(props.code)}
     >
@@ -74,6 +83,14 @@ function OutcomeGroup(props: {
 
 /** Formulir hasil kunjungan: pilihan outcome + catatan (wajib untuk hasil tertentu). */
 export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
+  const [weightInput, setWeightInput] = createSignal("");
+  const weight = () => parseWeightKg(weightInput());
+  const showWeight = () => MET_OUTCOMES.includes(props.outcome);
+  const weightInvalid = () => showWeight() && weight().error !== "";
+  function save() {
+    const kg = showWeight() ? weight().kg : null;
+    props.onSave(kg === null ? undefined : kg);
+  }
   const needsNote = () => outcomeRequiresNotes(props.outcome);
   const isDanger = () => props.outcome === "DANGER_SIGN";
   const noteMissing = () => needsNote() && !props.notes.trim();
@@ -131,7 +148,7 @@ export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
             id="outcome-promised-date"
             type="date"
             value={props.promisedDate ?? ""}
-            min={new Date().toISOString().slice(0, 10)}
+            min={localTodayIso()}
             onInput={(e) => props.onPromisedDateChange?.(e.currentTarget.value)}
           />
           <div class="small muted">
@@ -140,8 +157,49 @@ export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
         </div>
       </Show>
 
+      <Show when={showWeight()}>
+        <div class="field" style={{ "margin-top": "14px" }}>
+          <label for="outcome-weight">
+            Berat badan anak (kg, bila ditimbang)
+          </label>
+          <input
+            id="outcome-weight"
+            type="text"
+            inputmode="decimal"
+            placeholder="Contoh: 8,5"
+            value={weightInput()}
+            aria-invalid={weightInvalid() ? "true" : undefined}
+            aria-describedby={describedBy(
+              "outcome-weight",
+              weight().error || undefined,
+              true,
+            )}
+            onInput={(e) => setWeightInput(e.currentTarget.value)}
+          />
+          <FieldHelper id="outcome-weight">
+            Boleh dikosongkan bila tidak ditimbang. Tercatat untuk bidan dan
+            pemantauan SKDN.
+          </FieldHelper>
+          <FieldError id="outcome-weight" error={weight().error || undefined} />
+        </div>
+      </Show>
+
       <div class="field" style={{ "margin-top": "14px" }}>
+        <label for="outcome-notes">
+          Catatan
+          <Show when={needsNote()}>
+            <RequiredMark />
+          </Show>
+          <Show when={!needsNote()}> (opsional)</Show>
+        </label>
         <textarea
+          id="outcome-notes"
+          required={needsNote()}
+          aria-invalid={noteMissing() ? "true" : undefined}
+          aria-describedby={describedBy(
+            "outcome-notes",
+            noteMissing() ? "Catatan wajib untuk hasil ini." : undefined,
+          )}
           placeholder={
             needsNote()
               ? "Catatan wajib untuk hasil ini — jelaskan singkat untuk bidan…"
@@ -150,17 +208,23 @@ export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
           value={props.notes}
           onInput={(e) => props.onNotesChange(e.currentTarget.value)}
         />
-        <Show when={needsNote()}>
+        <FieldError
+          id="outcome-notes"
+          error={noteMissing() ? "Catatan wajib untuk hasil ini." : undefined}
+        />
+        <Show when={needsNote() && !noteMissing()}>
           <div class="small muted" style={{ "margin-top": "4px" }}>
-            {noteMissing()
-              ? "Catatan belum diisi — wajib untuk hasil ini."
-              : "Catatan tercatat, bidan akan membacanya."}
+            Catatan tercatat, bidan akan membacanya.
           </div>
         </Show>
       </div>
 
       <Show when={isDanger()}>
-        <div class="alert alert-err" style={{ "margin-top": "12px" }}>
+        <div
+          class="alert alert-err"
+          role="alert"
+          style={{ "margin-top": "12px" }}
+        >
           <span>
             Tanda bahaya <b>tidak dinilai kader</b>. Laporanmu dieskalasikan ke
             bidan hari itu juga sebagai kandidat rujukan — bidan yang
@@ -174,10 +238,11 @@ export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
         when={isDanger() && !props.dangerConfirmed}
         fallback={
           <button
+            type="button"
             class="btn btn-lg"
             classList={{ "btn-danger": isDanger() }}
-            disabled={props.busy || noteMissing()}
-            onClick={props.onSave}
+            disabled={props.busy || noteMissing() || weightInvalid()}
+            onClick={save}
           >
             {props.busy
               ? "Menyimpan…"
@@ -188,9 +253,10 @@ export default function KaderOutcomeForm(props: KaderOutcomeFormProps) {
         }
       >
         <button
+          type="button"
           class="btn btn-lg btn-danger"
-          disabled={props.busy || noteMissing()}
-          onClick={props.onSave}
+          disabled={props.busy || noteMissing() || weightInvalid()}
+          onClick={save}
         >
           {props.busy
             ? "Sebentar…"

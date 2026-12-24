@@ -11,6 +11,7 @@ import type { AbsenceReasonCode, OutcomeCode, Role } from "@shared/types";
 import KaderOutcomeForm from "@client/features/kader/task-detail/KaderOutcomeForm";
 import { isActionableStatus } from "@client/features/kader/task-detail/outcomes";
 import { CloseIcon } from "@client/components/agentMode/icons";
+import { useModalFocus } from "@client/components/Modal";
 import {
   biodataRows,
   childActions,
@@ -36,18 +37,30 @@ interface ChildPopupProps {
   onAbsenceReasonChange: (code: AbsenceReasonCode | "") => void;
   onPromisedDateChange: (date: string) => void;
   onStartVisit: (taskId: string, childName: string) => void;
-  onSaveOutcome: (taskId: string, child: any) => void;
+  onSaveOutcome: (taskId: string, child: any, weightKg?: number) => void;
 }
 
 export function ChildPopup(props: ChildPopupProps) {
   // Accessor: props.child berubah saat balita terpilih berganti
   // (klik anak lain di daftar) — jangan ditangkap sekali di mount.
   const child = () => props.child;
+  let el: HTMLElement | undefined;
+  // Popup non-modal di dalam Mode Agen: fokus awal + kembali saja,
+  // tanpa trap/inert agar pencarian tetap bisa dipakai; Escape
+  // hierarki milik AgentMode.
+  useModalFocus(() => el, props.onClose, {
+    trap: false,
+    inert: false,
+    escape: false,
+    initialFocus: "container",
+  });
   return (
     <section
+      ref={el}
       class="agent-child-popup"
       role="dialog"
       aria-label={`Biodata ${childDisplayName(child())}`}
+      tabIndex={-1}
     >
       <button
         type="button"
@@ -145,7 +158,9 @@ export function ChildPopup(props: ChildPopupProps) {
                       onNotesChange={props.onNotesChange}
                       onAbsenceReasonChange={props.onAbsenceReasonChange}
                       onPromisedDateChange={props.onPromisedDateChange}
-                      onSave={() => props.onSaveOutcome(task()?.id, child())}
+                      onSave={(weightKg) =>
+                        props.onSaveOutcome(task()?.id, child(), weightKg)
+                      }
                     />
                   </Show>
                   <Show when={props.amFeedback()}>

@@ -20,6 +20,8 @@
   --emerald-bright: #26785f;
   --emerald-soft: #e8f3ee;
   --emerald-border: #bdd9cb;
+  /* Cincin fokus global: kontras cukup di atas cream/putih (UNIDA-516). */
+  --focus-ring: #0f5132;
 
   --terracotta: #d96b27;
   --terracotta-deep: #b85316;
@@ -77,4 +79,24 @@ a {
 }
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Fokus keyboard selalu terlihat, apa pun komponennya (UNIDA-516).
+   Komponen boleh menebalkan, tidak boleh menghilangkan. */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Hormati prefers-reduced-motion di seluruh aplikasi (UNIDA-519),
+   bukan hanya komponen yang ingat menuliskannya. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

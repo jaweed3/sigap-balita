@@ -1,7 +1,11 @@
 import { For, Show } from "solid-js";
 import WeightChart from "@client/components/WeightChart";
 import VaccineChip from "@client/components/VaccineChip";
-import { fmtDateOnly, outcomeLabel } from "@client/lib/format";
+import {
+  fmtDateOnly,
+  outcomeLabel,
+  periodLabelHuman,
+} from "@client/lib/format";
 
 export default function BriefHistorySection(props: {
   brief: any | null;
@@ -59,7 +63,8 @@ export default function BriefHistorySection(props: {
                     {(o: any) => (
                       <div>
                         · {outcomeLabel(o.outcome_code)} (
-                        {fmtDateOnly(o.reported_at)}) — periode {o.period_label}
+                        {fmtDateOnly(o.reported_at)}) — periode{" "}
+                        {periodLabelHuman(o.period_label)}
                       </div>
                     )}
                   </For>

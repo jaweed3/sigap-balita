@@ -1,12 +1,10 @@
 import type { Role } from "@shared/types";
 import { currentUser, type HeaderLike } from "@server/infrastructure/session";
 import type { UserRow } from "@server/modules/users/repository/users";
+import { errorEnvelope } from "@server/infrastructure/errorEnvelope";
 
 export function errorResponse(status: number, message: string): Response {
-  return new Response(JSON.stringify({ error: message }), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  return errorEnvelope(status, message);
 }
 
 /**

@@ -118,10 +118,15 @@ export function buildBidanAskContext(user: UserRow, question: string) {
 export type BidanAskContext = ReturnType<typeof buildBidanAskContext>;
 
 export function buildKaderAskContext(user: UserRow, question: string) {
-  const kaderChildren: any[] = getKaderChildren(user, {
-    perPage: 50,
-    page: 1,
-  }).children;
+  // Konteks ask kader = SELURUH wilayah, bukan 50 anak pertama
+  // (UNIDA-521): halaman diambil sampai habis agar anak ke-51+ tetap
+  // ketemu saat ditanya namanya.
+  const kaderChildren: any[] = [];
+  for (let page = 1; ; page++) {
+    const result = getKaderChildren(user, { perPage: 50, page });
+    kaderChildren.push(...result.children);
+    if (page >= result.pagination.totalPages) break;
+  }
   const byId = new Map(kaderChildren.map((c) => [c.id, c]));
   const { intent, childName } = detectAskIntent(
     question,

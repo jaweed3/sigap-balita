@@ -17,7 +17,7 @@ import {
 } from "@server/modules/users/repository/users";
 import { normalizeRtRw } from "@server/modules/messages/domain/parentRegister";
 import { PASSWORD_MIN_LENGTH } from "@server/modules/auth/authService";
-import { isBlocklistedSeedPassword } from "@server/modules/demo/service/demoPassword";
+import { isBlocklistedSeedPassword } from "@server/modules/shared/domain/passwordBlocklist";
 import { DomainError } from "@server/modules/shared/service/workflowService";
 
 /**

@@ -6,11 +6,13 @@ import type {
 } from "@shared/types";
 
 /**
- * Tool registry agen (domain murni, tanpa DB/LLM) — satu-satunya jalur
- * yang boleh dipanggil model bahasa. Setiap tool read-only dan
- * deterministik: angka yang dilihat model adalah output fungsi ini,
- * bukan karangan model. Nama anak tidak pernah keluar dari sini —
- * model hanya menerima `child_alias` (kode register) sebagai referensi.
+ * Tool registry agen (domain murni, tanpa DB/LLM) adalah satu-satunya jalur
+ * yang boleh dipanggil model bahasa. Tool pembaca deterministik: angka yang
+ * dilihat model adalah output fungsi ini, bukan karangan model. Satu tool aksi
+ * Dua tool aksi (propose_home_visit_queue, draft_reminder_message) hanya
+ * mengusulkan antrean / draf menunggu persetujuan bidan tanpa efek samping
+ * kirim. Nama anak tidak pernah keluar dari sini: model hanya menerima
+ * `child_alias` (kode register) sebagai referensi.
  */
 export interface AgentChild extends ChildInput {
   has_kia_book?: number | boolean;
@@ -41,6 +43,8 @@ export const AGENT_TOOL_NAMES = [
   "get_coverage_by_rt",
   "get_kader_workload",
   "draft_household_brief",
+  "propose_home_visit_queue",
+  "draft_reminder_message",
 ] as const;
 
 const fn = (
@@ -88,7 +92,7 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "scan_missing_services",
-    "Pindai layanan terlewat per balita: belum ditimbang, absen beruntun, berat tidak naik, imunisasi terlewat, penanda BGM dari sumber. Kembalikan daftar terurut prioritas (alias, alasan, skor).",
+    "Pindai layanan terlewat per balita dan pisahkan dua jalur: perlu kunjungan (belum ditimbang, absen beruntun, berat tidak naik, imunisasi terlewat, penanda BGM dari sumber, dengan skor dan alasan) serta perlu verifikasi data (register kosong, basi, tidak bisa dibaca, atau bertentangan, dengan alasan data). Anak pada jalur verifikasi data belum boleh diusulkan untuk kunjungan atau pengingat.",
     {
       period: periodProp("Periode yyyy-mm"),
       min_priority: {
@@ -130,13 +134,70 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "draft_household_brief",
-    "Susun brief kunjungan rumah tangga SAJI untuk satu anak: alasan kunjungan, riwayat timbang terakhir, imunisasi tertinggal, checklist konseling. Teks dibuat dari data terstruktur — tanpa kesimpulan diagnosis.",
+    "Susun brief kunjungan rumah tangga SAJI untuk satu anak: alasan kunjungan, riwayat timbang terakhir, imunisasi tertinggal, checklist konseling. Teks dibuat dari data terstruktur tanpa kesimpulan diagnosis.",
     {
       child_alias: {
         type: "string",
         description: "Kode register anak (persis dari output scan)",
       },
       period: periodProp("Periode yyyy-mm"),
+    },
+    ["child_alias", "period"],
+  ),
+  fn(
+    "propose_home_visit_queue",
+    "Usulkan antrean kunjungan rumah untuk satu periode dari daftar child_alias pada jalur perlu kunjungan hasil scan_missing_services, dengan alasan singkat opsional per anak. Server memvalidasi alias terhadap flag kanonis periode, menolak alias tak dikenal, perlu verifikasi data, BGM saja, tidak terflag, atau duplikat, lalu memakai skor, alasan, dan urutan kanonis server. Hasil hanya antrean usulan menunggu persetujuan bidan, tanpa tugas aktif atau pesan terkirim.",
+    {
+      period: periodProp(
+        "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
+      ),
+      items: {
+        type: "array",
+        description:
+          "Daftar usulan maksimal 50 anak, gunakan child_alias persis dari jalur perlu kunjungan pada output scan_missing_services",
+        items: {
+          type: "object",
+          properties: {
+            child_alias: {
+              type: "string",
+              description: "Kode register anak (persis dari output scan)",
+            },
+            reason: {
+              type: "string",
+              description:
+                "Alasan singkat opsional; server menggantinya dengan alasan kanonis",
+            },
+          },
+          additionalProperties: false,
+          required: ["child_alias"],
+        },
+      },
+    },
+    ["period", "items"],
+  ),
+  fn(
+    "draft_reminder_message",
+    "Susun draf pesan pengingat WA ke ibu untuk satu balita pada jalur perlu kunjungan di periode run, dengan jenis alasan tindak lanjut opsional. Server menyusun teks dari data terstruktur kanonis (tanpa nama anak/ibu, NIK, nomor telepon, diagnosis, atau janji layanan) dan menolak alias karangan, perlu verifikasi data, tidak terflag, BGM saja, atau jenis alasan yang tidak cocok. Hasil berstatus draf menunggu persetujuan bidan, tanpa efek samping kirim.",
+    {
+      period: periodProp(
+        "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
+      ),
+      child_alias: {
+        type: "string",
+        description:
+          "Kode register anak, persis dari jalur perlu kunjungan pada output scan_missing_services",
+      },
+      follow_up_reason: {
+        type: "string",
+        enum: [
+          "TINDAK_LANJUT_UMUM",
+          "TIDAK_DITIMBANG",
+          "BERAT_TIDAK_NAIK",
+          "IMUNISASI",
+        ],
+        description:
+          "Jenis alasan tindak lanjut opsional; default pengingat layanan umum. Harus cocok dengan flag kanonis anak.",
+      },
     },
     ["child_alias", "period"],
   ),

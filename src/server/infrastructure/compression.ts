@@ -17,9 +17,10 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
  *   akan menahan event sampai buffer penuh dan merusak real-time-nya.
  * - Respons yang sudah punya Content-Encoding tidak disentuh.
  */
-const MIN_COMPRESS_BYTES = 2048;
+/** Ambang kompresi bersama respons dinamis & aset statis (UNIDA-520). */
+export const MIN_COMPRESS_BYTES = 2048;
 
-function isCompressibleContentType(contentType: string): boolean {
+export function isCompressibleContentType(contentType: string): boolean {
   const ct = contentType.split(";")[0].trim().toLowerCase();
   if (ct.includes("text/event-stream") || ct.includes("multipart/"))
     return false;
@@ -34,7 +35,10 @@ function isCompressibleContentType(contentType: string): boolean {
   );
 }
 
-function acceptsEncoding(acceptEncoding: string, token: string): boolean {
+export function acceptsEncoding(
+  acceptEncoding: string,
+  token: string,
+): boolean {
   // Token bisa diikuti bobot kualitas: "br, gzip;q=0.8".
   return acceptEncoding
     .split(",")

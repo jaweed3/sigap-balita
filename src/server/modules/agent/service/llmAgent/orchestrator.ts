@@ -38,15 +38,19 @@ import { logger } from "@server/infrastructure/logger";
  *
  * Agen memilih sendiri urutan tool sesuai use case kunjungan rumah
  * Posyandu: orientasi register → SKDN → scan layanan terlewat →
- * telusuri riwayat anak prioritas → brief SAJI → cakupan & beban kader
- * → narasi untuk bidan. Tool yang tersedia hanya pembaca read-only
- * (lihat domain/agentTools.ts); tidak ada tool tulis.
+ * telusuri riwayat anak prioritas → brief SAJI → cakupan & beban kader →
+ * usul antrean kunjungan (propose_home_visit_queue) → draf pengingat
+ * (draft_reminder_message) → narasi untuk bidan. Kedua tool aksi hanya
+ * mengusulkan antrean/draf menunggu persetujuan bidan tanpa menulis DB
+ * (lihat domain/agentTools.ts).
  *
  * Guardrail keras (di server, bukan prompt):
  *  - Periode run dikunci server; argumen periode dari model divalidasi
  *    dan selalu di-clamp ke periode run.
  *  - Flags & SKDN yang disimpan adalah output tool kanonis (scan penuh),
- *    bukan angka karangan / saringan model.
+ *    bukan angka karangan / saringan model. Usulan antrean dari model
+ *    divalidasi server terhadap flag kanonis; skor, alasan, dan urutan
+ *    final selalu berasal dari server.
  *  - Model hanya menerima kode register (child_alias) — nama anak, NIK,
  *    dan nomor telepon ibu tidak pernah dikirim; narasi disanitasi dari
  *    kode alias sebelum disimpan/ditampilkan.
@@ -132,21 +136,24 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
       return res.json();
     };
 
-    const { summary, flags, steps, narrative } = await runAgentToolLoop({
-      dataset,
-      period: input.period,
-      callChat,
-      modelLabel: cfg.model,
-      maxIterations: cfg.maxIterations,
-    });
+    const { summary, flags, verification, steps, narrative, reminderDrafts } =
+      await runAgentToolLoop({
+        dataset,
+        period: input.period,
+        callChat,
+        modelLabel: cfg.model,
+        maxIterations: cfg.maxIterations,
+      });
 
     return persistScanRun(input, summary, flags, {
       mode: "LLM",
       provider: "openai-compatible",
       model: cfg.model,
       status: "COMPLETED",
+      verification,
       steps,
       narrative,
+      reminderDrafts,
     });
   }
 }

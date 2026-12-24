@@ -4,12 +4,14 @@ import type {
   ToolStepRecord,
 } from "@server/modules/agent/service/agentService/scanRun";
 import type { AgentToolDataset } from "@server/modules/agent/domain/agentTools/definitions";
+import type { ReminderDraft } from "@server/modules/agent/domain/agentTools/reminderDraft";
 import { SYSTEM_PROMPT } from "@server/modules/agent/service/llmAgent/prompt";
 import {
   normalizeToolCalls,
   sanitizeNarrative,
 } from "@server/modules/agent/service/llmAgent/narrative";
 import { executeAgentTool } from "@server/modules/agent/service/llmAgent/dispatch";
+import { scanTriage } from "@server/modules/agent/domain/agentTools/scanning";
 import type {
   ChatFn,
   ToolLoopResult,
@@ -33,6 +35,7 @@ export async function runAgentToolLoop(opts: {
   let summary: ScanSummary | null = null;
   let flags: ScanFlag[] | null = null;
   let narrative: string | null = null;
+  const reminderDrafts: Record<string, ReminderDraft> = {};
   const steps: ToolStepRecord[] = [
     {
       name: "import_source_exports",
@@ -43,6 +46,8 @@ export async function runAgentToolLoop(opts: {
       },
     },
   ];
+
+  const verification = scanTriage(ds, period).needs_verification_items;
 
   const messages: any[] = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -98,6 +103,10 @@ export async function runAgentToolLoop(opts: {
         result = outcome.result;
         if (outcome.summary !== undefined) summary = outcome.summary;
         if (outcome.flags !== undefined) flags = outcome.flags;
+        if (outcome.reminderDraft) {
+          reminderDrafts[outcome.reminderDraft.child_alias] =
+            outcome.reminderDraft;
+        }
       } catch (e) {
         // Error eksekusi tool (mis. alias tak ditemukan) dikembalikan ke model, bukan menggugurkan run.
         result = { error: e instanceof Error ? e.message : String(e) };
@@ -138,8 +147,10 @@ export async function runAgentToolLoop(opts: {
   return {
     summary,
     flags,
+    verification,
     steps,
     narrative: sanitizeNarrative(narrative, ds),
     iterations,
+    reminderDrafts,
   };
 }

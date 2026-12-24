@@ -1,4 +1,6 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import FieldError, { RequiredMark } from "../FieldError";
+import { describedBy, focusFirstError } from "../../lib/formValidation";
 
 interface HealthWhatsAppProps {
   child: any;
@@ -13,6 +15,17 @@ interface HealthWhatsAppProps {
 export default function HealthWhatsApp(props: HealthWhatsAppProps) {
   const c = () => props.child;
   const phoneInput = () => props.phoneInput;
+  const [phoneError, setPhoneError] = createSignal("");
+
+  function savePhone() {
+    if (!phoneInput().trim()) {
+      setPhoneError("Nomor WhatsApp ibu wajib diisi.");
+      focusFirstError({ "child-mother-phone": "x" }, ["child-mother-phone"]);
+      return;
+    }
+    setPhoneError("");
+    props.onSaveMotherPhone?.(phoneInput().trim());
+  }
 
   return (
     <>
@@ -71,32 +84,56 @@ export default function HealthWhatsApp(props: HealthWhatsAppProps) {
         </Show>
       </div>
       <Show when={props.onSaveMotherPhone}>
-        <div class="postpone-row">
-          <input
-            type="tel"
-            placeholder="08xxxxxxxxxx"
-            value={phoneInput()}
-            onInput={(e) => props.onPhoneInputChange(e.currentTarget.value)}
-          />
-          <button
-            type="button"
-            class="btn btn-sm"
-            disabled={props.busyRef || !phoneInput().trim()}
-            onClick={() => props.onSaveMotherPhone?.(phoneInput().trim())}
-          >
-            Simpan Nomor
-          </button>
-          <Show when={c().mother_phone && props.onSendRegisterInvite}>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm"
-              disabled={props.busyRef}
-              onClick={() => props.onSendRegisterInvite?.()}
-            >
-              Kirim undangan isi data
-            </button>
-          </Show>
-        </div>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            savePhone();
+          }}
+        >
+          <div class="field">
+            <label for="child-mother-phone">
+              Nomor WhatsApp ibu
+              <RequiredMark />
+            </label>
+            <div class="postpone-row">
+              <input
+                id="child-mother-phone"
+                type="tel"
+                inputmode="tel"
+                required
+                aria-invalid={phoneError() ? "true" : undefined}
+                aria-describedby={describedBy(
+                  "child-mother-phone",
+                  phoneError() || undefined,
+                )}
+                placeholder="08xxxxxxxxxx"
+                value={phoneInput()}
+                onInput={(e) => {
+                  props.onPhoneInputChange(e.currentTarget.value);
+                  if (phoneError()) setPhoneError("");
+                }}
+              />
+              <button type="submit" class="btn btn-sm" disabled={props.busyRef}>
+                Simpan Nomor
+              </button>
+              <Show when={c().mother_phone && props.onSendRegisterInvite}>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  disabled={props.busyRef}
+                  onClick={() => props.onSendRegisterInvite?.()}
+                >
+                  Kirim undangan isi data
+                </button>
+              </Show>
+            </div>
+            <FieldError
+              id="child-mother-phone"
+              error={phoneError() || undefined}
+            />
+          </div>
+        </form>
       </Show>
     </>
   );

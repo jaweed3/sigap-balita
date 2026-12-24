@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { importErrorLabel, periodLabelHuman } from "@client/lib/format";
 import type { ImportRunDetail } from "@client/api";
 import {
   IMPORT_STATUS_LABEL,
@@ -30,9 +31,7 @@ export default function ImportStatusSummary(props: Props) {
               "flex-wrap": "wrap",
             }}
           >
-            <strong>
-              Impor periode <span class="num">{r().period_label}</span>
-            </strong>
+            <strong>Impor periode {periodLabelHuman(r().period_label)}</strong>
             <span
               class={`chip ${IMPORT_STATUS_TONE[r().status] ?? "chip-grey"}`}
             >
@@ -87,7 +86,7 @@ export default function ImportStatusSummary(props: Props) {
                   <div>
                     <span class="num">{e.source_file}</span> baris{" "}
                     <span class="num">{e.row_number}</span> —{" "}
-                    <b>{e.error_code}</b>: {e.error_message}
+                    <b>{importErrorLabel(e.error_code)}</b>: {e.error_message}
                   </div>
                 )}
               </For>

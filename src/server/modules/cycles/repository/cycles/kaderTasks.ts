@@ -1,24 +1,61 @@
 import { db, json } from "@server/infrastructure/db";
 
-export function insertTask(t: {
-  id: string;
-  posyandu_id: string;
-  cycle_id: string;
-  child_id: string;
-  assigned_kader_id: string;
-  reason_flags: unknown;
-  priority_score: number;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  /** Opsional — dipakai carry-over keputusan bidan antar-pindaian (UJI-01). */
-  approved_by?: string | null;
-  approved_at?: string | null;
-  postponement_reason?: string | null;
-}): void {
+export interface ReminderDraftFields {
+  reminder_draft?: string | null;
+  reminder_follow_up_reason?: string | null;
+  reminder_draft_status?: string | null;
+  reminder_draft_source?: string | null;
+  reminder_draft_edited_by?: string | null;
+  reminder_draft_edited_at?: string | null;
+  reminder_rejected_reason?: string | null;
+}
+
+export function insertTask(
+  t: {
+    id: string;
+    posyandu_id: string;
+    cycle_id: string;
+    child_id: string;
+    assigned_kader_id: string;
+    reason_flags: unknown;
+    priority_score: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    /** Opsional — dipakai carry-over keputusan bidan antar-pindaian (UJI-01). */
+    approved_by?: string | null;
+    approved_at?: string | null;
+    postponement_reason?: string | null;
+  } & ReminderDraftFields,
+): void {
+  const draftCols: (keyof ReminderDraftFields)[] = [
+    "reminder_draft",
+    "reminder_follow_up_reason",
+    "reminder_draft_status",
+    "reminder_draft_source",
+    "reminder_draft_edited_by",
+    "reminder_draft_edited_at",
+    "reminder_rejected_reason",
+  ];
+  const cols = [
+    "id",
+    "posyandu_id",
+    "cycle_id",
+    "child_id",
+    "assigned_kader_id",
+    "reason_flags",
+    "priority_score",
+    "status",
+    "created_at",
+    "updated_at",
+    "approved_by",
+    "approved_at",
+    "postponement_reason",
+    ...draftCols,
+  ];
   db.query(
-    `INSERT INTO visit_tasks (id, posyandu_id, cycle_id, child_id, assigned_kader_id, reason_flags, priority_score, status, created_at, updated_at, approved_by, approved_at, postponement_reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visit_tasks (${cols.join(", ")})
+     VALUES (${cols.map(() => "?").join(", ")})`,
   ).run(
     t.id,
     t.posyandu_id,
@@ -33,6 +70,7 @@ export function insertTask(t: {
     t.approved_by ?? null,
     t.approved_at ?? null,
     t.postponement_reason ?? null,
+    ...draftCols.map((c) => t[c] ?? null),
   );
 }
 
@@ -162,9 +200,9 @@ export function listKaderTasks(
     SELECT t.id, t.cycle_id, t.child_id, t.priority_score, t.status, t.reason_flags,
            t.assigned_at, t.started_at, t.completed_at, t.created_at, t.updated_at,
            sc.period_label, sc.status AS cycle_status,
-           c.child_alias, c.child_name, c.sex, c.rt_rw, c.dasawisma, c.mother_name, c.mother_phone, c.date_of_birth, c.has_kia_book, c.health_history, c.allergies, c.blood_type,
+           c.child_alias, c.child_name, c.sex, c.rt_rw, c.dasawisma, c.mother_name, c.date_of_birth, c.has_kia_book,
            o.outcome_code, o.notes AS outcome_notes_saved, o.reported_at AS outcome_at,
-           o.absence_reason, o.promised_date,
+           o.absence_reason, o.promised_date, o.weight_kg,
            (SELECT COUNT(*) FROM visit_outcomes o2 WHERE o2.task_id = t.id) AS outcome_count,
            m.reply_code, m.reply_at
     FROM visit_tasks t
@@ -291,4 +329,23 @@ export function closeCompletedTasks(
   db.query(
     `UPDATE visit_tasks SET status = 'CLOSED', closed_by = ?, closed_at = ?, version = version + 1, updated_at = ? WHERE cycle_id = ? AND status IN ('COMPLETED','RESCHEDULED')`,
   ).run(closedBy, at, at, cycleId);
+}
+
+/** Kader punya tugas aktif untuk balita ini? (otorisasi ubah nomor ibu, UNIDA-498) */
+export function hasActiveTaskForKaderChild(
+  kaderId: string,
+  posyanduId: string,
+  childId: string,
+): boolean {
+  const row = db
+    .query(
+      `SELECT 1 AS ok FROM visit_tasks
+       WHERE assigned_kader_id = ? AND posyandu_id = ? AND child_id = ?
+         AND status IN (${ACTIVE_TASK_STATUSES.map(() => "?").join(", ")})
+       LIMIT 1`,
+    )
+    .get(kaderId, posyanduId, childId, ...ACTIVE_TASK_STATUSES) as {
+    ok: number;
+  } | null;
+  return Boolean(row?.ok);
 }

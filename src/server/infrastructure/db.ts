@@ -7,6 +7,11 @@ mkdirSync(dirname(dbPath), { recursive: true });
 
 export const db = new Database(dbPath, { create: true });
 db.exec("PRAGMA foreign_keys = ON;");
+// WAL + busy timeout (UNIDA-510): baca tidak memblokir tulis dan
+// penulis bersamaan menunggu, bukan langsung SQLITE_BUSY.
+db.exec("PRAGMA journal_mode = WAL;");
+db.exec("PRAGMA busy_timeout = 5000;");
+db.exec("PRAGMA synchronous = NORMAL;");
 const schemaDir = join(import.meta.dir, "schema");
 const schemaSql = readdirSync(schemaDir)
   .filter((name) => name.endsWith(".sql"))
@@ -130,6 +135,11 @@ const msgCols = db.query(`PRAGMA table_info(messages)`).all() as {
 if (msgCols.length > 0 && !msgCols.some((c) => c.name === "reply_body")) {
   db.exec(`ALTER TABLE messages ADD COLUMN reply_body TEXT`);
 }
+// Outbox WA: nomor penerima pesan QUEUED_NOT_SENT agar bisa di-flush
+// saat koneksi pulih (UNIDA-497). Dikosongkan lagi sesudah terkirim.
+if (msgCols.length > 0 && !msgCols.some((c) => c.name === "recipient_phone")) {
+  db.exec(`ALTER TABLE messages ADD COLUMN recipient_phone TEXT`);
+}
 // Kunjungan ulang tugas RESCHEDULED mencatat outcome kedua — lepas UNIQUE(task_id)
 // dari skema lama (MVP: 1 outcome final) dengan membangun ulang tabel, data dipertahankan.
 const outcomeDef = db
@@ -216,6 +226,28 @@ if (!outcomeCols.some((c) => c.name === "absence_reason")) {
 }
 if (!outcomeCols.some((c) => c.name === "promised_date")) {
   db.exec(`ALTER TABLE visit_outcomes ADD COLUMN promised_date TEXT`);
+}
+// Berat terstruktur hasil kunjungan kader (UNIDA-518), kg.
+if (!outcomeCols.some((c) => c.name === "weight_kg")) {
+  db.exec(`ALTER TABLE visit_outcomes ADD COLUMN weight_kg REAL`);
+}
+// Draf pengingat kanonis per tugas kunjungan (UNIDA-530): satu draf per
+// tugas disimpan langsung di visit_tasks, tidak perlu tabel atau join baru.
+const taskCols = db.query(`PRAGMA table_info(visit_tasks)`).all() as {
+  name: string;
+}[];
+for (const col of [
+  "reminder_draft",
+  "reminder_follow_up_reason",
+  "reminder_draft_status",
+  "reminder_draft_source",
+  "reminder_draft_edited_by",
+  "reminder_draft_edited_at",
+  "reminder_rejected_reason",
+]) {
+  if (taskCols.length > 0 && !taskCols.some((c) => c.name === col)) {
+    db.exec(`ALTER TABLE visit_tasks ADD COLUMN ${col} TEXT`);
+  }
 }
 
 // Provenans edit manual (UJI-02): impor ulang tidak menimpa catatan bidan.

@@ -37,20 +37,30 @@ interface KaderTaskDetailProps {
   onNotesChange: (notes: string) => void;
   onAbsenceReasonChange?: (code: AbsenceReasonCode | "") => void;
   onPromisedDateChange?: (date: string) => void;
-  onSaveOutcome: () => void;
+  onSaveOutcome: (weightKg?: number) => void;
   onSaveMotherPhone?: (phone: string) => void;
   onSendParentMessage?: (kind: "reminder" | "followup") => void;
 }
 
 /** Panel detail satu tugas: brief keluarga, riwayat singkat, balasan ibu, SAJI, formulir hasil. */
 export default function KaderTaskDetail(props: KaderTaskDetailProps) {
-  const task = () => props.task;
   const brief = () => props.brief ?? null;
+  // Nomor ibu + field kesehatan datang dari brief satu tugas ini
+  // (minimisasi UNIDA-513: daftar tugas tidak lagi membawanya).
+  const task = () => ({
+    ...props.task,
+    mother_phone:
+      brief()?.child?.mother_phone ?? props.task?.mother_phone ?? null,
+    health_history:
+      brief()?.child?.health_history ?? props.task?.health_history ?? null,
+    allergies: brief()?.child?.allergies ?? props.task?.allergies ?? null,
+    blood_type: brief()?.child?.blood_type ?? props.task?.blood_type ?? null,
+  });
   const [phoneInput, setPhoneInput] = createSignal("");
   const [sajiDone, setSajiDone] = createSignal<Record<string, boolean>>({});
 
   createEffect(() => {
-    setPhoneInput(props.task?.mother_phone ?? "");
+    setPhoneInput(task().mother_phone ?? "");
   });
   // Checklist SAJI mulai bersih untuk setiap tugas yang dibuka — hanya saat
   // ID tugas benar-benar berganti. Reload sesudah mulai kunjungan mengganti

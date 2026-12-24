@@ -45,7 +45,7 @@ export default function ImportStepCard(props: {
         ))}
       </div>
       <p class="small muted" style={{ "margin-bottom": "0" }}>
-        Di halaman validasi, periksa verdict per baris lalu tekan Konfirmasi
+        Di halaman validasi, periksa hasil per baris lalu tekan Konfirmasi
         impor. Agen hanya boleh memindai data yang sudah dikonfirmasi.
       </p>
     </div>

@@ -159,7 +159,11 @@ export function recordOutcome(
   outcomeCode: OutcomeCode,
   notes: string | undefined,
   clientMutationId: string,
-  extras?: { absenceReason?: string | null; promisedDate?: string | null },
+  extras?: {
+    absenceReason?: string | null;
+    promisedDate?: string | null;
+    weightKg?: number | null;
+  },
 ): { status: string; duplicate?: boolean } {
   const task = getTask(taskId, actor.posyandu_id);
   if (!task) throw new DomainError(404, "Tugas tidak ditemukan");
@@ -194,6 +198,23 @@ export function recordOutcome(
     );
   }
   const absenceReasonCode = absenceReason as AbsenceReasonCode | null;
+  // Berat terstruktur (UNIDA-518): opsional, 0 < kg <= 35, 2 desimal.
+  let weightKg: number | null = null;
+  if (extras?.weightKg != null) {
+    const raw = extras.weightKg;
+    if (
+      typeof raw !== "number" ||
+      !Number.isFinite(raw) ||
+      raw <= 0 ||
+      raw > 35
+    ) {
+      throw new DomainError(
+        400,
+        "Berat badan harus lebih dari 0 dan maksimal 35 kg",
+      );
+    }
+    weightKg = Math.round(raw * 100) / 100;
+  }
 
   const now = nowIso();
   insertOutcome({
@@ -205,6 +226,7 @@ export function recordOutcome(
     notes: notes ?? null,
     absence_reason: absenceReasonCode,
     promised_date: promisedDate,
+    weight_kg: weightKg,
     client_mutation_id: clientMutationId,
     reported_at: now,
     created_at: now,
@@ -239,6 +261,7 @@ export function recordOutcome(
       status,
       absence_reason: absenceReasonCode,
       promised_date: promisedDate,
+      weight_kg: weightKg,
     },
   });
   return { status };

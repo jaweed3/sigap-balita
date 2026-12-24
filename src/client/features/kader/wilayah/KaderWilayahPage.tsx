@@ -41,8 +41,8 @@ export default function KaderWilayahPage(props: Props) {
     <div>
       <div class="panel" style={{ "margin-bottom": "14px" }}>
         <div class="small muted" style={{ "margin-bottom": "10px" }}>
-          Hanya balita di RT wilayah tugasmu. Halaman ini read-only — kunjungan
-          tetap lewat daftar Hari Ini yang disetujui bidan.
+          Hanya balita di RT wilayah tugasmu. Halaman ini hanya untuk dilihat —
+          kunjungan tetap lewat daftar Hari Ini yang disetujui bidan.
         </div>
         <Show when={props.data?.totals}>
           {(t) => (
@@ -111,6 +111,33 @@ export default function KaderWilayahPage(props: Props) {
         fallback={
           <div class="panel empty-state">
             <div class="muted">Belum ada balita pada filter ini.</div>
+            <Show
+              when={q() || rt() !== "ALL" || status() !== "all"}
+              fallback={
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  disabled={props.busy}
+                  onClick={() => run(1)}
+                >
+                  Muat ulang
+                </button>
+              }
+            >
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                disabled={props.busy}
+                onClick={() => {
+                  setQ("");
+                  setRt("ALL");
+                  setStatus("all");
+                  props.onSearch({ rt: "ALL", status: "all", page: 1 });
+                }}
+              >
+                Hapus saringan
+              </button>
+            </Show>
           </div>
         }
       >

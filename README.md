@@ -122,8 +122,8 @@ Guardrail-nya tetap sama: **tidak ada pesan keluar sebelum bidan menyetujui disp
 Default demo memakai adapter simulasi (outbox di DB, tanpa HTTP keluar). Untuk WA sungguhan:
 
 ```bash
-bun add @whiskeysockets/baileys   # sudah tercantum di package.json
-cp .env.example .env             # lalu set WHATSAPP_PROVIDER=baileys
+bun install                      # Baileys sudah tercantum di package.json, jangan bun add (mengubah lockfile)
+cp .env.example .env             # file env LENGKAP (bukan hanya Baileys): tinjau semua variabel, lalu set WHATSAPP_PROVIDER=baileys
 bun start                        # pertama kali: scan QR dengan nomor posyandu/kader
 ```
 
@@ -143,9 +143,9 @@ podman run -d --name sigapbalita -p 3000:3000 -v sigap-data:/data:U localhost/si
 podman-compose up -d --build
 ```
 
-Jalur termudah (tanpa plugin compose): `./scripts/deploy.sh up|down|restart|rollback|backup|destroy|status|logs` (atau `make up`, `make down`, `make backup`, `make rollback`, `make status`) — `up` membangun image bertag commit, menyimpan image lama sebagai `:rollback`, mengganti container tanpa menyentuh volume, menunggu sehat, lalu mem-prune image dangling; `down` hanya berhenti (data utuh); `backup` menyalin DB (+ `baileys-auth` bila ada) ke `~/sigapbalita-backups/`; `rollback` backup dulu lalu menjalankan image lama; `destroy` butuh konfirmasi eksplisit karena menghapus volume. `compose.yaml` adalah cermin persis dari argumen `podman run` di `deploy.sh` (file inilah jalur kanoniknya). Bila `.env` ada di root repo, isinya dimuat ke container (kredensial & `WHATSAPP_PROVIDER` dari `.env` berlaku apa adanya; tanpa `.env` default aman `simulated`). Runbook operasional lengkap (backup/restore, monitoring Uptime Kuma, auto-deploy PC Putih, pindah host, batas scale SQLite): [`docs/ops-runbook.md`](docs/ops-runbook.md). Di PC Putih terpasang auto-deploy pull-based (systemd timer menjalankan `scripts/autodeploy.sh` — pull + deploy hanya bila CI `check.yml` untuk commit itu hijau, gagal → rollback otomatis); deploy manual tetap bisa kapan pun lewat `deploy.sh up`.
+Jalur termudah (tanpa plugin compose): `./scripts/deploy.sh up|down|restart|rollback|backup|destroy|status|logs` (atau `make up`, `make down`, `make backup`, `make rollback`, `make status`) — `up` membangun image bertag commit, menyimpan image lama sebagai `:rollback`, mengganti container tanpa menyentuh volume, menunggu sehat, lalu mem-prune image dangling; `down` hanya berhenti (data utuh); `backup` menyalin DB (+ `baileys-auth` bila ada) ke `~/sigapbalita-backups/`; `rollback` backup dulu lalu menjalankan image lama; `destroy` butuh konfirmasi eksplisit karena menghapus volume. `compose.yaml` adalah cermin persis dari argumen `podman run` di `deploy.sh` (file inilah jalur kanoniknya). Bila `.env` ada di root repo, isinya dimuat ke container (kredensial & `WHATSAPP_PROVIDER` dari `.env` berlaku apa adanya; tanpa `.env` default aman `simulated`). Runbook operasional lengkap (backup/restore, monitoring Uptime Kuma, auto-deploy, pindah host, batas scale SQLite): [`docs/ops-runbook.md`](docs/ops-runbook.md). Auto-deploy pull-based tersedia (`scripts/autodeploy.sh` via systemd timer: pull + deploy hanya bila CI `check.yml` untuk commit itu hijau, gagal → rollback otomatis); deploy manual tetap bisa kapan pun lewat `deploy.sh up`.
 
-Deploy yang sudah berjalan: PC Putih (WSL2 Ubuntu, `~/sigapbalita` — clone GitHub `main`, sehingga versi ter-deploy selalu bisa ditelusur lewat `./scripts/deploy.sh status`), Podman rootless terpasang via apt, container `sigapbalita` sehat di `http://localhost:3000` (dari browser Windows lewat localhost-forwarding WSL), restart otomatis aktif (`podman-restart` + linger) — policy container wajib `always`, karena `podman-restart.service` hanya menjalankan `podman start --all --filter restart-policy=always`; policy `unless-stopped` terbukti tidak auto-start setelah WSL mati dan membuat tunnel membalas 502 walau cloudflared tersambung (insiden 11 Des 2026). Syarat situs publik hidup: PC Putih terjaga (tidak sleep) dan WSL2-nya berjalan — sesi SSH/terminal WSL mana pun akan membangunkan WSL, lalu cloudflared (enabled) dan container (policy `always`) start otomatis. Catatan SSH: OpenSSH Windows di PC itu semula default shell-nya `wsl.exe` sehingga perintah non-interaktif dari luar gagal (`wsl.exe` menolak `-c`). Perbaikan permanennya sudah diterapkan per 15 Des 2026 (`DefaultShell` di `HKLM\SOFTWARE\OpenSSH` kini `powershell.exe`), sehingga SSH non-interaktif bekerja normal — mis. `ssh pc-putih 'wsl.exe curl -fsS http://127.0.0.1:3000/health'`; restart layanan sshd masih opsional kapan pun nyaman.
+Contoh topologi yang didukung: satu host (VM/PC/server kecil) menjalankan container di atas, diakses publik lewat reverse proxy atau tunnel HTTPS yang meneruskan ke `localhost:3000` (satu origin, jadi cookie sesi dan `/api/*` tidak berubah). Detail operasional instance tertentu (host, tunnel, jadwal auto-deploy) adalah runbook privat operator dan sengaja tidak ditulis di README publik ini; pola generiknya ada di [`docs/ops-runbook.md`](docs/ops-runbook.md).
 
 - **State hanya di volume `/data`** (`app.db` SQLite + `baileys-auth/` bila WA sungguhan). Update aplikasi = build ulang + ganti container; volume tidak disentuh. Backup: `./scripts/deploy.sh backup` (online via API backup SQLite, retensi 14 terakhir di `~/sigapbalita-backups/`), karena SQLite = **satu proses penulis** — jangan menjalankan lebih dari satu replica di volume yang sama.
 - **TLS wajib di produksi**: `NODE_ENV=production` membuat cookie sesi berflag `Secure`, jadi aplikasi harus diakses lewat HTTPS (terminasi TLS di reverse proxy, atau jaringan terpercaya/VPN). Di `http://` biasa browser menolak cookie setelah login. Di mesin lokal tanpa proxy, akses memakai `http://127.0.0.1:3000` masih bisa untuk uji API (curl), tapi login UI penuh butuh HTTPS atau `NODE_ENV` non-production.
@@ -153,42 +153,41 @@ Deploy yang sudah berjalan: PC Putih (WSL2 Ubuntu, `~/sigapbalita` — clone Git
 - **Kredensial pertama di production**: buat posyandu asli + bidan pertama sekali via env `INITIAL_ADMIN_USERNAME`/`INITIAL_ADMIN_PASSWORD`/`INITIAL_POSYANDU_NAME` (dan `INITIAL_ADMIN_EMAIL`) saat boot pertama, atau CLI `bun run create-admin --posyandu-name "Posyandu …" --username bidan --email bidan@…` dengan sandi lewat env `INITIAL_ADMIN_PASSWORD`. Kredensial tidak pernah di-commit dan tidak ditulis script ke log. Bidan lalu menambah kader dari Pengaturan → Penugasan Kader → Kader & Akun (kata sandi sementara wajib diganti kader saat login pertama). Untuk lomba, mode demo default hidup (`DEMO_ENABLED=true`) — matikan (`false`) dan set `ENABLE_DEMO_RESET` kosong begitu production asli dipakai pengguna nyata. Login gagal 5×/10 menit per identifier dikunci sementara (429).
 - Verifikasi cepat sesudah deploy: `curl http://127.0.0.1:3000/health` harus `{"ok":true}`; healthcheck container mencapai `healthy` dalam ~1 menit pertama. Ukuran image terukur saat dokumen ini ditulis: ±324 MB (didominasi runtime Bun + dependensi produksi termasuk Baileys) — optimasi lanjutan (mis. memangkas aset maskot `dist/`, memisahkan dependensi Baileys) adalah pekerjaan terpisah bila target footprint diperketat.
 
-### Subdomain `sigap.wedjaw.my.id` via Cloudflare Tunnel
+### Akses publik via reverse proxy / tunnel
 
-Tanpa Worker: subdomain di-route langsung ke container di PC Putih oleh tunnel cloudflared, jadi satu origin persis seperti akses lokal (cookie sesi, WebSocket bila ada, dan semua `/api/*` tidak berubah). Urutan pasang:
-
-1. Di PC Putih (WSL), pasang cloudflared dan login: `cloudflared tunnel login`, lalu buat tunnel + DNS:
-   ```bash
-   cloudflared tunnel create wedjaw
-   cloudflared tunnel route dns wedjaw sigap.wedjaw.my.id
-   ```
-2. Taruh `~/.cloudflared/config.yml` di PC Putih dengan ingress `sigap.wedjaw.my.id -> http://localhost:3000` (tunnel-name `wedjaw`, credentials-file JSON hasil `create`), plus catch-all `http_status:404`. Hostname memakai subdomain `sigap` karena apex `wedjaw.my.id` sudah berisi situs lain yang tidak boleh ditimpa.
-3. Jalankan sebagai user systemd service (linger sudah aktif di PC Putih): unit `cloudflared.service` menjalankan `cloudflared --config ~/.cloudflared/config.yml tunnel run wedjaw`; enable + start.
-4. Verifikasi dari luar: `curl https://sigap.wedjaw.my.id/health` harus `{"ok":true}`, lalu buka `https://sigap.wedjaw.my.id/` di browser.
-
-Status: **sudah terpasang dan terverifikasi** (tunnel `wedjaw` terhubung, `https://sigap.wedjaw.my.id/health` + login bidan menembus ke container PC Putih). Update aplikasi di PC Putih: sinkronkan source terbaru ke `~/sigapbalita` lalu `./scripts/deploy.sh up`. Mencabut akses publik: `systemctl --user disable --now cloudflared` (jangan hapus tunnel/DNS sebelum yakin), lalu `./scripts/deploy.sh down` untuk berhenti total.
-
-Wrangler/Worker dengan sengaja TIDAK dipakai untuk jalur ini karena kode server (Elysia + bun:sqlite + Baileys) memang berjalan di origin Podman, bukan di runtime Worker; Worker hanya akan menjadi proxy tambahan tanpa manfaat di skala ini.
+Terminasi TLS di reverse proxy atau tunnel (mis. Cloudflare Tunnel) yang meneruskan hostname publik ke `http://localhost:3000`. Satu origin persis seperti akses lokal, jadi tidak perlu Worker/proxy tambahan: kode server (Elysia + bun:sqlite + Baileys) berjalan di origin container. Verifikasi sesudah pasang: `curl https://<hostname>/health` harus `{"ok":true}`. Mencabut akses publik = matikan proxy/tunnel, lalu `./scripts/deploy.sh down`.
 
 ## Data demo & privasi
 
 - Seluruh data di `sample-data/` adalah **sintetis** (generator deterministik di `scripts/generate-sample-data.py`), dibuat mengikuti format publik Register Balita Posyandu (Format 2), Kohort Balita, e-PPGBM, ASIK, dan Buku KIA 2024. Tidak ada data pasien asli, tidak ada NIK.
 - Aplikasi tidak menghitung ulang klasifikasi gizi: penanda status diambil dari sumber dan selalu diverifikasi bidan.
+- Angka kanonis data demo: **48 anak** (`sample-data/children.csv`). Reset/seed workspace demo deterministik dan idempoten (selalu kembali 48, drift hasil impor/uji hilang; teruji di `tests/seedReset.test.ts`). Sebelum penjurian, operator wajib me-reset workspace demo di instance demo (tombol Reset Demo bila `ENABLE_DEMO_RESET=1`, atau `bun run seed` di server) lalu memastikan dashboard menampilkan 48; jangan mengimpor data uji ke workspace demo sesudahnya.
 
 ## Environment
+
+Sumber kebenaran daftar variabel adalah [`.env.example`](.env.example) (berkomentar per variabel); tabel ini ringkasannya dan harus berubah bersamaan.
 
 | Variabel        | Default       | Keterangan                                                |
 | --------------- | ------------- | --------------------------------------------------------- |
 | `PORT`          | `3000`        | Port server                                               |
-| `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite demo                                   |
-| `LLM_API_KEY`   | —             | Kunci provider LLM OpenAI-compatible; kosong/tidak diset = agen deterministik (fallback). `OPENAI_API_KEY` dari environment sengaja **tidak** dibaca, supaya env global mesin tidak diam-diam mengaktifkan panggilan LLM berbayar |
-| `DEMO_PASSWORD` | —             | Tidak lagi dibaca: akun demo tidak punya sandi masuk (hash seed acak sekali pakai; masuk hanya lewat Login Demo) |
-| `DEMO_ENABLED`  | `true`        | Mode demo (tombol Demo + `POST /api/auth/demo-login`). Set `false` untuk production asli |
-| `ENABLE_DEMO_RESET` | —         | Izinkan reset workspace demo di production (default mati → 404). Hanya untuk instance demo/lomba |
-| `INITIAL_ADMIN_*` | —           | Bootstrap posyandu asli + bidan pertama (`INITIAL_POSYANDU_NAME`, `INITIAL_ADMIN_USERNAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, dst.) atau pakai `bun run create-admin` |
-| `LLM_BASE_URL`  | `https://api.openai.com/v1` | Base URL gateway LLM (proxy/router OpenAI-compatible boleh) |
-| `LLM_MODEL`     | `gpt-4o-mini` | Model yang mendukung tool calling                             |
+| `DATABASE_PATH` | `data/app.db` | Lokasi file SQLite                                        |
 | `NODE_ENV`      | —             | `production` untuk cookie `Secure` + serving build statis |
+| `LOG_LEVEL`     | `info`        | Level log pino                                            |
+| `WHATSAPP_PROVIDER` | `simulated` | `simulated` = outbox DB saja (demo); `baileys` = WA sungguhan via pairing QR |
+| `BAILEYS_AUTH_DIR` | `data/baileys-auth` | Folder kredensial pairing Baileys (rahasia, jangan commit) |
+| `DEMO_ENABLED`  | `true`        | Mode demo (tombol Demo + `POST /api/auth/demo-login`). Set `false` untuk production asli |
+| `ENABLE_DEMO_RESET` | —         | `1` mengizinkan reset workspace demo di production (default mati → 404). Hanya instance demo/lomba |
+| `INITIAL_POSYANDU_NAME`, `INITIAL_POSYANDU_VILLAGE`, `INITIAL_PUSKESMAS_NAME` | — | Bootstrap posyandu asli saat boot pertama |
+| `INITIAL_ADMIN_USERNAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, `INITIAL_ADMIN_DISPLAY_NAME` | — | Bootstrap bidan pertama, atau pakai `bun run create-admin` |
+| `LLM_API_KEY`   | —             | Kunci provider LLM OpenAI-compatible; kosong = agen deterministik. `OPENAI_API_KEY` environment sengaja **tidak** dibaca |
+| `LLM_BASE_URL`  | `https://api.openai.com/v1` | Base URL gateway LLM                          |
+| `LLM_MODEL`     | `gpt-4o-mini` | Model yang mendukung tool calling                         |
+| `STT_PROVIDER`  | —             | `groq` / `openai-compatible` / `none` untuk transkripsi voice note |
+| `STT_API_KEY`, `STT_BASE_URL`, `STT_MODEL` | — / per provider / `whisper-large-v3` (Groq) | Konfigurasi STT; kunci fallback ke `LLM_API_KEY` (generik) |
+| `GROQ_API_KEY`  | —             | Alternatif `STT_API_KEY` khusus Groq (dipakai STT + parser) |
+| `LLM_PARSE_API_KEY`, `LLM_PARSE_BASE_URL`, `LLM_PARSE_MODEL` | — / Groq / `openai/gpt-oss-20b` | LLM ekstraksi register; kosong = pakai kunci STT/Groq/LLM |
+
+Akun demo tidak punya kata sandi masuk (hash seed acak sekali pakai; masuk hanya lewat Login Demo), jadi tidak ada variabel sandi demo.
 
 ## Validasi pengguna
 

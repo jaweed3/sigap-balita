@@ -1,15 +1,16 @@
 /**
  * Security header untuk semua respons + guard CSRF berbasis Origin.
  *
- * CSP dikirim sebagai Report-Only dulu (keputusan 15 Des 2026): browser
- * mencatat pelanggaran tanpa memblokir, sampai satu siklus terverifikasi
- * bersih lalu dinaikkan ke header enforce biasa. Nilai CSP disesuaikan isi
+ * CSP enforce (dinaikkan dari Report-Only, UNIDA-496). Nilai CSP disesuaikan isi
  * aplikasi saat ini: Google Fonts (style/font), inline <style>/atribut
  * style Solid ('unsafe-inline' khusus style), QR pairing Baileys (img
  * data:), audio (media blob:), service worker (worker-src 'self').
  */
 
-const isProduction = () => process.env.NODE_ENV === "production";
+import { isProductionEnv } from "./env";
+import { errorEnvelope } from "./errorEnvelope";
+
+const isProduction = () => isProductionEnv();
 
 const CSP_VALUE = [
   "default-src 'self'",
@@ -27,9 +28,9 @@ const CSP_VALUE = [
 ].join("; ");
 
 function applySecurityHeaders(headers: Headers): void {
-  if (!headers.has("content-security-policy-report-only")) {
+  if (!headers.has("content-security-policy")) {
     headers.set(
-      "content-security-policy-report-only",
+      "content-security-policy",
       isProduction() ? `${CSP_VALUE}; upgrade-insecure-requests` : CSP_VALUE,
     );
   }
@@ -102,7 +103,7 @@ export function securityHeadersMapResponse({
   }
   applySecurityHeaders(headers);
   for (const key of [
-    "content-security-policy-report-only",
+    "content-security-policy",
     "x-content-type-options",
     "x-frame-options",
     "referrer-policy",
@@ -133,9 +134,8 @@ export function csrfGuard(request: Request): Response | undefined {
   }
   if (!url.pathname.startsWith("/api/")) return undefined;
   const reject = () =>
-    new Response(JSON.stringify({ error: "Permintaan lintas situs ditolak" }), {
-      status: 403,
-      headers: { "content-type": "application/json" },
+    errorEnvelope(403, "Permintaan lintas situs ditolak", {
+      code: "CSRF_REJECTED",
     });
   if (request.headers.get("sec-fetch-site") === "cross-site") return reject();
   const origin = request.headers.get("origin");

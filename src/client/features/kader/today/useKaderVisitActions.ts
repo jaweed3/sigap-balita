@@ -78,7 +78,7 @@ export function useKaderVisitActions(deps: KaderVisitActionsDeps) {
     }
   }
 
-  async function saveOutcome() {
+  async function saveOutcome(weightKg?: number) {
     const t = selected();
     if (!t) return;
     if (outcome() === "DANGER_SIGN" && !dangerConfirmed()) {
@@ -89,6 +89,7 @@ export function useKaderVisitActions(deps: KaderVisitActionsDeps) {
       taskId: t.id,
       outcome_code: outcome(),
       notes: notes().trim() || undefined,
+      weight_kg: weightKg,
       absence_reason: absenceReason() || undefined,
       promised_date: promisedDate() || undefined,
       client_mutation_id: mutationId(),

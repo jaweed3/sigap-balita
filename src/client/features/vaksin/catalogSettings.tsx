@@ -1,4 +1,6 @@
-import { For } from "solid-js";
+import { createSignal, For } from "solid-js";
+import FieldError, { RequiredMark } from "../../components/FieldError";
+import { describedBy, focusFirstError } from "../../lib/formValidation";
 
 interface CatalogSettingsProps {
   catalogDraft: string[];
@@ -16,6 +18,17 @@ export default function CatalogSettings(props: CatalogSettingsProps) {
   const catalogDraft = () => props.catalogDraft;
   const newAntigen = () => props.newAntigen;
   const busyCatalog = () => props.busyCatalog;
+  const [antigenError, setAntigenError] = createSignal("");
+
+  function addDraft() {
+    if (!newAntigen().trim()) {
+      setAntigenError("Nama jenis vaksin wajib diisi.");
+      focusFirstError({ "vax-new-antigen": "x" }, ["vax-new-antigen"]);
+      return;
+    }
+    setAntigenError("");
+    props.onAddDraft();
+  }
 
   return (
     <div class="panel vax-record-panel">
@@ -43,21 +56,45 @@ export default function CatalogSettings(props: CatalogSettingsProps) {
           )}
         </For>
       </div>
-      <div class="postpone-row">
-        <input
-          type="text"
-          placeholder="Nama jenis vaksin baru, contoh: JE 1"
-          value={newAntigen()}
-          onInput={(e) => props.onNewAntigenChange(e.currentTarget.value)}
-        />
-        <button
-          type="button"
-          class="btn btn-outline btn-sm"
-          onClick={() => props.onAddDraft()}
-        >
-          + Tambah jenis
-        </button>
-      </div>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          addDraft();
+        }}
+      >
+        <div class="field">
+          <label for="vax-new-antigen">
+            Nama jenis vaksin baru
+            <RequiredMark />
+          </label>
+          <div class="postpone-row">
+            <input
+              id="vax-new-antigen"
+              type="text"
+              required
+              aria-invalid={antigenError() ? "true" : undefined}
+              aria-describedby={describedBy(
+                "vax-new-antigen",
+                antigenError() || undefined,
+              )}
+              placeholder="Nama jenis vaksin baru, contoh: JE 1"
+              value={newAntigen()}
+              onInput={(e) => {
+                props.onNewAntigenChange(e.currentTarget.value);
+                if (antigenError()) setAntigenError("");
+              }}
+            />
+            <button type="submit" class="btn btn-outline btn-sm">
+              + Tambah jenis
+            </button>
+          </div>
+          <FieldError
+            id="vax-new-antigen"
+            error={antigenError() || undefined}
+          />
+        </div>
+      </form>
       <div
         style={{
           display: "flex",

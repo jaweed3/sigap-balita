@@ -2,6 +2,13 @@ import { createSignal, For, onMount, Show } from "solid-js";
 import { bidanApi, type ManagedUser } from "@client/api";
 import type { ActFn } from "@client/features/bidan/shared/types";
 import { SettingsSectionHead } from "@client/features/bidan/settings/settingsShared";
+import FieldError, { RequiredMark } from "@client/components/FieldError";
+import {
+  describedBy,
+  focusFirstError,
+  requiredErrors,
+  type FieldErrors,
+} from "@client/lib/formValidation";
 
 /**
  * Kelola kader posyandu ini (sesi production saja — seksi ini tidak
@@ -21,6 +28,7 @@ export default function UsersSettingsSection(props: {
   const [password, setPassword] = createSignal("");
   const [rtRw, setRtRw] = createSignal("");
   const [dasawisma, setDasawisma] = createSignal("");
+  const [fieldErrors, setFieldErrors] = createSignal<FieldErrors>({});
   const [tempNotice, setTempNotice] = createSignal<{
     label: string;
     password: string;
@@ -42,6 +50,21 @@ export default function UsersSettingsSection(props: {
 
   function create(e: Event) {
     e.preventDefault();
+    const errs = requiredErrors([
+      { id: "new-kader-name", label: "Nama kader", value: nama() },
+      { id: "new-kader-username", label: "Username", value: username() },
+    ]);
+    if (!errs["new-kader-email"] && email().trim() && !email().includes("@"))
+      errs["new-kader-email"] = "Email tidak valid.";
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs, [
+        "new-kader-name",
+        "new-kader-username",
+        "new-kader-email",
+      ]);
+      return;
+    }
     void props.act(async () => {
       const res = await bidanApi.createKader({
         display_name: nama().trim(),
@@ -125,26 +148,65 @@ export default function UsersSettingsSection(props: {
           )}
         </Show>
 
-        <form onSubmit={create}>
+        <form onSubmit={create} noValidate>
           <div class="field">
-            <label for="new-kader-name">Nama kader</label>
+            <label for="new-kader-name">
+              Nama kader
+              <RequiredMark />
+            </label>
             <input
               id="new-kader-name"
               type="text"
               required
               value={nama()}
-              onInput={(e) => setNama(e.currentTarget.value)}
+              aria-invalid={
+                fieldErrors()["new-kader-name"] ? "true" : undefined
+              }
+              aria-describedby={describedBy(
+                "new-kader-name",
+                fieldErrors()["new-kader-name"] || undefined,
+              )}
+              onInput={(e) => {
+                setNama(e.currentTarget.value);
+                if (fieldErrors()["new-kader-name"])
+                  setFieldErrors({ ...fieldErrors(), "new-kader-name": "" });
+              }}
+            />
+            <FieldError
+              id="new-kader-name"
+              error={fieldErrors()["new-kader-name"] || undefined}
             />
           </div>
           <div class="field">
-            <label for="new-kader-username">Username</label>
+            <label for="new-kader-username">
+              Username
+              <RequiredMark />
+            </label>
             <input
               id="new-kader-username"
               type="text"
               required
               placeholder="mis. sari"
               value={username()}
-              onInput={(e) => setUsername(e.currentTarget.value)}
+              aria-invalid={
+                fieldErrors()["new-kader-username"] ? "true" : undefined
+              }
+              aria-describedby={describedBy(
+                "new-kader-username",
+                fieldErrors()["new-kader-username"] || undefined,
+              )}
+              onInput={(e) => {
+                setUsername(e.currentTarget.value);
+                if (fieldErrors()["new-kader-username"])
+                  setFieldErrors({
+                    ...fieldErrors(),
+                    "new-kader-username": "",
+                  });
+              }}
+            />
+            <FieldError
+              id="new-kader-username"
+              error={fieldErrors()["new-kader-username"] || undefined}
             />
           </div>
           <div class="field">
@@ -154,7 +216,22 @@ export default function UsersSettingsSection(props: {
               type="email"
               placeholder="sari@posyandu.id"
               value={email()}
-              onInput={(e) => setEmail(e.currentTarget.value)}
+              aria-invalid={
+                fieldErrors()["new-kader-email"] ? "true" : undefined
+              }
+              aria-describedby={describedBy(
+                "new-kader-email",
+                fieldErrors()["new-kader-email"] || undefined,
+              )}
+              onInput={(e) => {
+                setEmail(e.currentTarget.value);
+                if (fieldErrors()["new-kader-email"])
+                  setFieldErrors({ ...fieldErrors(), "new-kader-email": "" });
+              }}
+            />
+            <FieldError
+              id="new-kader-email"
+              error={fieldErrors()["new-kader-email"] || undefined}
             />
           </div>
           <div class="field">
@@ -188,11 +265,7 @@ export default function UsersSettingsSection(props: {
               onInput={(e) => setDasawisma(e.currentTarget.value)}
             />
           </div>
-          <button
-            type="submit"
-            class="btn btn-sm"
-            disabled={props.busy || !nama().trim() || !username().trim()}
-          >
+          <button type="submit" class="btn btn-sm" disabled={props.busy}>
             Tambah kader
           </button>
         </form>

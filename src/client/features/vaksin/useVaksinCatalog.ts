@@ -9,6 +9,7 @@ import { api, unwrap } from "@client/api";
 import type { Feedback } from "@client/components/FeedbackPopup";
 import {
   childDisplayName,
+  localTodayIso,
   IMMUNIZATION_STATUS_LABEL,
 } from "@client/lib/format";
 
@@ -40,9 +41,7 @@ export function useVaksinCatalog(deps: VaksinCatalogDeps) {
   const [addStatus, setAddStatus] = createSignal<"GIVEN" | "DUE" | "MISSED">(
     "GIVEN",
   );
-  const [addDate, setAddDate] = createSignal(
-    new Date().toISOString().slice(0, 10),
-  );
+  const [addDate, setAddDate] = createSignal(localTodayIso());
   const [addDueDate, setAddDueDate] = createSignal("");
   const [addPlace, setAddPlace] = createSignal("");
   const [addingVaccine, setAddingVaccine] = createSignal(false);

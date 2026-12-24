@@ -1,5 +1,6 @@
 import { For, Show, type JSX } from "solid-js";
 import type { PublicUser } from "@shared/types";
+import { periodLabelHuman } from "@client/lib/format";
 
 export interface ProfileRow {
   label: string;
@@ -19,7 +20,8 @@ export function cycleProfileLabel(
 ): string | null {
   if (!cycle) return null;
   const status = CYCLE_STATUS_LABEL[cycle.status];
-  return status ? `${cycle.period_label} — ${status}` : cycle.period_label;
+  const period = periodLabelHuman(cycle.period_label);
+  return status ? `${period} — ${status}` : period;
 }
 
 function initials(name: string): string {

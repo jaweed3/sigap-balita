@@ -1,4 +1,4 @@
-import { uuid } from "@server/infrastructure/db";
+import { db, uuid } from "@server/infrastructure/db";
 import { evaluateImportThreshold } from "@server/modules/imports/domain/importValidation";
 import {
   insertChild,
@@ -22,6 +22,15 @@ import type {
 } from "@server/modules/imports/service/importBundle/types";
 
 export function finalizeImportBundle(
+  ctx: BundleContext,
+  input: ImportBundleInput,
+): ImportBundleResult {
+  // Seluruh penulisan finalize satu transaksi (UNIDA-510): gagal di
+  // tengah tidak menyisakan impor parsial di data anak/timbang/imunisasi.
+  return db.transaction(() => finalizeInTransaction(ctx, input))();
+}
+
+function finalizeInTransaction(
   ctx: BundleContext,
   input: ImportBundleInput,
 ): ImportBundleResult {

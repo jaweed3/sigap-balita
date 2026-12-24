@@ -1,17 +1,22 @@
 /**
  * Efek suara aksi ala game, disintesis WebAudio (tanpa file audio).
  * AudioContext dibuat malas pada interaksi pengguna pertama (klik tombol),
- * jadi tidak ada bunyi yang diputar sebelum ada gestur. Bisa dimatikan
- * dari Pengaturan → Mode agen (tersimpan di localStorage).
+ * jadi tidak ada bunyi yang diputar sebelum ada gestur. Default MATI
+ * (UNIDA-519): hanya bunyi bila pengguna menyalakannya di Pengaturan.
  */
 
 const STORAGE_KEY = "sigap_sfx_enabled";
 
+/** Hanya "1" (pernah dinyalakan eksplisit) yang berarti nyala. */
+export function sfxEnabledFromValue(value: string | null): boolean {
+  return value === "1";
+}
+
 export function sfxEnabled(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) !== "0";
+    return sfxEnabledFromValue(localStorage.getItem(STORAGE_KEY));
   } catch {
-    return true;
+    return false;
   }
 }
 

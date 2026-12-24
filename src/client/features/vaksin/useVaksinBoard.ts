@@ -3,6 +3,7 @@ import { api, unwrap } from "@client/api";
 import type { Feedback } from "@client/components/FeedbackPopup";
 import {
   childDisplayName,
+  localTodayIso,
   fmtDateOnly,
   IMMUNIZATION_STATUS_LABEL,
 } from "@client/lib/format";
@@ -85,9 +86,7 @@ export function useVaksinBoard() {
   createEffect(() => {
     const sel = selectedImm();
     setEditorDate(
-      sel?.imm.date_given
-        ? fmtDateOnly(sel.imm.date_given)
-        : new Date().toISOString().slice(0, 10),
+      sel?.imm.date_given ? fmtDateOnly(sel.imm.date_given) : localTodayIso(),
     );
     setEditorPlace(sel?.imm.place ?? "");
   });

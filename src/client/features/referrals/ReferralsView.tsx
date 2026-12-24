@@ -144,6 +144,15 @@ export default function ReferralsView(props: {
               height="96"
             />
             <div class="muted">Tidak ada rujukan pada tahap ini.</div>
+            <Show when={filter() !== "all"}>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={() => setFilter("all")}
+              >
+                Lihat semua rujukan
+              </button>
+            </Show>
           </div>
         </Show>
       </div>

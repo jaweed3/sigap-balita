@@ -5,7 +5,7 @@ export function listOutcomesByTask(taskId: string, posyanduId: string): any[] {
   return db
     .query(
       `
-    SELECT o.id, o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.reported_at, o.reported_by
+    SELECT o.id, o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.weight_kg, o.reported_at, o.reported_by
     FROM visit_outcomes o
     WHERE o.task_id = ? AND o.posyandu_id = ?
     ORDER BY o.reported_at ASC, o.created_at ASC`,
@@ -22,7 +22,7 @@ export function listOutcomesByChildForKader(
   return db
     .query(
       `
-    SELECT o.id, o.task_id, o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.reported_at, t.status AS task_status, sc.period_label
+    SELECT o.id, o.task_id, o.outcome_code, o.notes, o.absence_reason, o.promised_date, o.weight_kg, o.reported_at, t.status AS task_status, sc.period_label
     FROM visit_outcomes o
     JOIN visit_tasks t ON t.id = o.task_id
     JOIN scan_cycles sc ON sc.id = t.cycle_id
@@ -48,13 +48,14 @@ export function insertOutcome(o: {
   notes: string | null;
   absence_reason?: string | null;
   promised_date?: string | null;
+  weight_kg?: number | null;
   client_mutation_id: string;
   reported_at: string;
   created_at: string;
 }): void {
   db.query(
-    `INSERT INTO visit_outcomes (id, task_id, posyandu_id, reported_by, outcome_code, notes, absence_reason, promised_date, client_mutation_id, reported_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visit_outcomes (id, task_id, posyandu_id, reported_by, outcome_code, notes, absence_reason, promised_date, weight_kg, client_mutation_id, reported_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     o.id,
     o.task_id,
@@ -64,6 +65,7 @@ export function insertOutcome(o: {
     o.notes,
     o.absence_reason ?? null,
     o.promised_date ?? null,
+    o.weight_kg ?? null,
     o.client_mutation_id,
     o.reported_at,
     o.created_at,

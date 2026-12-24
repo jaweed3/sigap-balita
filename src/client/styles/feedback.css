@@ -85,3 +85,6 @@
     animation: none;
   }
 }
+.feedback-dismiss {
+  margin-top: 14px;
+}

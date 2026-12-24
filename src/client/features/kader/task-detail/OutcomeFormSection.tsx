@@ -15,7 +15,7 @@ export default function OutcomeFormSection(props: {
   onNotesChange: (notes: string) => void;
   onAbsenceReasonChange?: (code: AbsenceReasonCode | "") => void;
   onPromisedDateChange?: (date: string) => void;
-  onSaveOutcome: () => void;
+  onSaveOutcome: (weightKg?: number) => void;
 }) {
   return (
     <>

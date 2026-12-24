@@ -72,6 +72,7 @@ export default function BidanPages(props: {
           onConfirmCloseChange={props.onConfirmCloseChange}
           onConfirmResetChange={props.onConfirmResetChange}
           onOpenTask={props.onOpenTask}
+          isDemo={props.user.is_demo}
         />
       </Show>
 

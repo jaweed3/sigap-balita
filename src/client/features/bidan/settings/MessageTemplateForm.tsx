@@ -1,6 +1,13 @@
 import { createSignal, Show } from "solid-js";
 import { bidanApi, type BidanSettings } from "@client/api";
 import type { ActFn } from "@client/features/bidan/shared/types";
+import FieldError, { RequiredMark } from "@client/components/FieldError";
+import {
+  describedBy,
+  focusFirstError,
+  isDirtySnapshot,
+  snapshotOf,
+} from "@client/lib/formValidation";
 
 interface MessageTemplateFormProps {
   initial: string;
@@ -27,18 +34,29 @@ function renderPreview(template: string): string {
 export default function MessageTemplateForm(props: MessageTemplateFormProps) {
   const [text, setText] = createSignal(props.initial);
   const [localError, setLocalError] = createSignal("");
+  const [savedSnapshot, setSavedSnapshot] = createSignal(
+    snapshotOf({ text: props.initial }),
+  );
+  const dirty = () => isDirtySnapshot(savedSnapshot(), { text: text() });
 
   function save() {
     setLocalError("");
     const t = text();
+    if (!t.trim()) {
+      setLocalError("Isi pesan wajib diisi.");
+      focusFirstError({ [inputId]: "x" }, [inputId]);
+      return;
+    }
     if (!t.includes("{mother}") || !t.includes("{kader}")) {
       setLocalError(
         "Pesan harus memuat {mother} (nama ibu) dan {kader} (nama kader).",
       );
+      focusFirstError({ [inputId]: "x" }, [inputId]);
       return;
     }
     void props.act(async () => {
       const next = await bidanApi.updateMessageTemplate(t.trim(), props.code);
+      setSavedSnapshot(snapshotOf({ text: text() }));
       props.onSaved(next);
       return next;
     }, "Template pengingat disimpan — pesan berikutnya memakai teks baru.");
@@ -46,16 +64,33 @@ export default function MessageTemplateForm(props: MessageTemplateFormProps) {
 
   const inputId = `reminder-template-${props.code ?? "REMINDER_PARENT"}`;
   return (
-    <div class="panel">
+    <form
+      class="panel"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
       <h2>{props.title ?? "Template pengingat orang tua"}</h2>
       <div class="field">
-        <label for={inputId}>Isi pesan</label>
+        <label for={inputId}>
+          Isi pesan
+          <RequiredMark />
+        </label>
         <textarea
           id={inputId}
           rows={5}
+          required
+          aria-invalid={localError() ? "true" : undefined}
+          aria-describedby={describedBy(inputId, localError() || undefined)}
           value={text()}
-          onInput={(e) => setText(e.currentTarget.value)}
+          onInput={(e) => {
+            setText(e.currentTarget.value);
+            if (localError()) setLocalError("");
+          }}
         />
+        <FieldError id={inputId} error={localError() || undefined} />
       </div>
       <div
         class="msg-item small"
@@ -63,19 +98,20 @@ export default function MessageTemplateForm(props: MessageTemplateFormProps) {
       >
         {renderPreview(text())}
       </div>
-      <Show when={localError()}>
-        <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>
-          {localError()}
-        </p>
-      </Show>
-      <button
-        type="button"
-        class="btn btn-sm"
-        disabled={props.busy}
-        onClick={save}
-      >
-        Simpan template
-      </button>
-    </div>
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn-sm"
+          disabled={props.busy || !dirty()}
+        >
+          Simpan template
+        </button>
+        <Show when={dirty()}>
+          <span class="dirty-indicator" role="status">
+            Ada perubahan belum disimpan
+          </span>
+        </Show>
+      </div>
+    </form>
   );
 }

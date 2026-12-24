@@ -1,4 +1,5 @@
 import { createMemo, For, Show } from "solid-js";
+import { periodLabelHuman } from "../lib/format";
 
 /**
  * Grafik berat badan — komponen presentasi murni.
@@ -96,7 +97,7 @@ export default function WeightChart(props: { measurements: any[] }) {
                 stroke="#fff"
                 stroke-width="2"
               >
-                <title>{`${p.m.period_label} · ${Number(p.m.weight_kg).toFixed(2)} kg · ${p.m.assessment?.label ?? ""}`}</title>
+                <title>{`${periodLabelHuman(p.m.period_label)} · ${Number(p.m.weight_kg).toFixed(2)} kg · ${p.m.assessment?.label ?? ""}`}</title>
               </circle>
               <text
                 x={p.x}
@@ -112,7 +113,7 @@ export default function WeightChart(props: { measurements: any[] }) {
                 text-anchor="middle"
                 class="chart-label num"
               >
-                {p.m.period_label}
+                {periodLabelHuman(p.m.period_label)}
               </text>
             </>
           )}

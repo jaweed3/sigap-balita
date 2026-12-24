@@ -3,6 +3,13 @@ import { api, typed } from "@client/api";
 import type { PublicUser } from "@shared/types";
 import { IconEye, IconEyeOff } from "@client/components/Icons";
 import LoginCardFrame from "@client/features/auth/LoginCardFrame";
+import FieldError, { RequiredMark } from "@client/components/FieldError";
+import {
+  describedBy,
+  focusFirstError,
+  requiredErrors,
+  type FieldErrors,
+} from "@client/lib/formValidation";
 import mascotHello from "@client/assets/mascot-hello.webp";
 import mascotAngry from "@client/assets/mascot-angry.webp";
 
@@ -22,6 +29,7 @@ export default function LoginView(props: {
   const [showPassword, setShowPassword] = createSignal(false);
   const [remember, setRemember] = createSignal(false);
   const [error, setError] = createSignal("");
+  const [fieldErrors, setFieldErrors] = createSignal<FieldErrors>({});
   const [busy, setBusy] = createSignal(false);
   const [demoEnabled, setDemoEnabled] = createSignal(false);
 
@@ -41,6 +49,15 @@ export default function LoginView(props: {
 
   async function submit(e: Event) {
     e.preventDefault();
+    const errs = requiredErrors([
+      { id: "login-user", label: "Email atau username", value: identifier() },
+      { id: "login-pass", label: "Kata sandi", value: password() },
+    ]);
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs, ["login-user", "login-pass"]);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -73,31 +90,63 @@ export default function LoginView(props: {
       <h2 class="login-title">Masuk akun Anda</h2>
       <p class="login-title-desc">Untuk bidan &amp; kader posyandu.</p>
 
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <div class="field">
-          <label for="login-user">Email</label>
+          <label for="login-user">
+            Email atau username
+            <RequiredMark />
+          </label>
           <input
             id="login-user"
             type="text"
             inputmode="email"
             autocomplete="username"
-            placeholder="bidan@posyandu.id"
+            placeholder="bidan@posyandu.id atau username Anda"
+            required
+            aria-invalid={fieldErrors()["login-user"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "login-user",
+              fieldErrors()["login-user"] || undefined,
+            )}
             value={identifier()}
-            onInput={(e) => setIdentifier(e.currentTarget.value)}
+            onInput={(e) => {
+              setIdentifier(e.currentTarget.value);
+              if (fieldErrors()["login-user"])
+                setFieldErrors({ ...fieldErrors(), "login-user": "" });
+            }}
           />
-          <div class="login-field-hint">atau pakai username posyandu Anda</div>
+          <FieldError
+            id="login-user"
+            error={fieldErrors()["login-user"] || undefined}
+          />
+          <div class="login-field-hint">
+            Pakai email yang terdaftar, atau username posyandu Anda.
+          </div>
         </div>
 
         <div class="field">
-          <label for="login-pass">Kata sandi</label>
+          <label for="login-pass">
+            Kata sandi
+            <RequiredMark />
+          </label>
           <div class="password-wrap">
             <input
               id="login-pass"
               type={showPassword() ? "text" : "password"}
               autocomplete="current-password"
               placeholder="Kata sandi Anda"
+              required
+              aria-invalid={fieldErrors()["login-pass"] ? "true" : undefined}
+              aria-describedby={describedBy(
+                "login-pass",
+                fieldErrors()["login-pass"] || undefined,
+              )}
               value={password()}
-              onInput={(e) => setPassword(e.currentTarget.value)}
+              onInput={(e) => {
+                setPassword(e.currentTarget.value);
+                if (fieldErrors()["login-pass"])
+                  setFieldErrors({ ...fieldErrors(), "login-pass": "" });
+              }}
             />
             <button
               type="button"
@@ -113,6 +162,10 @@ export default function LoginView(props: {
               </Show>
             </button>
           </div>
+          <FieldError
+            id="login-pass"
+            error={fieldErrors()["login-pass"] || undefined}
+          />
         </div>
 
         <Show when={error()}>

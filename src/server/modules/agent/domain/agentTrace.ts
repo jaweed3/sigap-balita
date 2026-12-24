@@ -52,30 +52,99 @@ export function describeToolCall(
       };
     }
     case "scan_missing_services": {
-      const flags = num(output.flags);
+      const visit = num(output.needs_visit);
+      const verification = num(output.needs_verification);
+      if (visit === null && verification === null) {
+        const flags = num(output.flags);
+        return {
+          title: "Layanan terlewat dipindai",
+          description:
+            "Absen timbang, BB tidak naik, imunisasi terlewat, penanda BGM, per anak dengan alasan.",
+          facts:
+            flags !== null
+              ? [{ label: "Anak dengan layanan terlewat", value: flags }]
+              : [],
+        };
+      }
+      const facts: TraceFact[] = [];
+      if (visit !== null)
+        facts.push({
+          label: "Anak perlu kunjungan atau review bidan",
+          value: visit,
+        });
+      if (verification !== null)
+        facts.push({
+          label: "Anak perlu verifikasi data",
+          value: verification,
+        });
       return {
-        title: "Layanan terlewat dipindai",
+        title: "Layanan terlewat dan kualitas data dipindai",
         description:
-          "Absen timbang, BB tidak naik, imunisasi terlewat, penanda BGM — per anak, dengan alasan.",
-        facts:
-          flags !== null
-            ? [{ label: "Anak dengan layanan terlewat", value: flags }]
-            : [],
+          "Absen timbang, BB tidak naik, imunisasi terlewat, dan penanda BGM dipisahkan dari kelengkapan data register: anak dengan data kosong, basi, atau bertentangan masuk daftar verifikasi, bukan antrean kunjungan.",
+        facts,
       };
     }
-    case "build_home_visit_queue":
+    case "propose_home_visit_queue": {
+      const facts: TraceFact[] = [];
+      const accepted = num(output.accepted);
+      const rejected = num(output.rejected);
+      if (accepted !== null)
+        facts.push({ label: "Anak diusulkan", value: accepted });
+      if (rejected !== null)
+        facts.push({ label: "Usulan ditolak", value: rejected });
+      if (typeof output.status === "string")
+        facts.push({
+          label: "Status antrean",
+          value: "Menunggu persetujuan bidan",
+        });
+      return {
+        title: "Antrean kunjungan diusulkan",
+        description:
+          "Model mengusulkan antrean dari hasil scan. Server memvalidasi alias, skor, dan alasan; antrean menunggu keputusan bidan.",
+        facts,
+      };
+    }
+    case "draft_reminder_message": {
+      const drafts = num(output.drafts);
+      const facts: TraceFact[] = [];
+      if (drafts !== null)
+        facts.push({ label: "Draf disiapkan", value: drafts });
+      if (output.status === "DRAFT_REJECTED") {
+        facts.push({ label: "Hasil usulan", value: "Ditolak" });
+      } else {
+        facts.push({
+          label: "Status draf",
+          value: "Menunggu persetujuan bidan",
+        });
+      }
+      return {
+        title: "Draf pengingat disusun",
+        description:
+          "Teks draf disusun server dari data register tanpa nama, nomor telepon, diagnosis, atau janji layanan. Bidan mengedit atau memutuskan sebelum pesan masuk outbox.",
+        facts,
+      };
+    }
+    case "build_home_visit_queue": {
+      const verification = num(output.needs_verification);
+      const facts: TraceFact[] = [
+        { label: "Tugas kunjungan disiapkan", value: ctx.taskCount },
+        {
+          label: "Kandidat rujukan menunggu bidan",
+          value: ctx.referralPending,
+        },
+      ];
+      if (verification !== null)
+        facts.push({
+          label: "Anak perlu verifikasi data",
+          value: verification,
+        });
       return {
         title: "Antrean kunjungan disusun",
         description:
-          "Terflag disusun per RT, terurut prioritas, dengan usulan kader wilayah.",
-        facts: [
-          { label: "Tugas kunjungan disiapkan", value: ctx.taskCount },
-          {
-            label: "Kandidat rujukan menunggu bidan",
-            value: ctx.referralPending,
-          },
-        ],
+          "Anak dari jalur perlu kunjungan disusun per RT, terurut prioritas, dengan usulan kader wilayah. Anak pada jalur verifikasi data tidak mendapat tugas kunjungan.",
+        facts,
       };
+    }
     case "request_midwife_approval":
       return {
         title: "Menunggu keputusan bidan",
@@ -213,6 +282,29 @@ export function describeToolCall(
 }
 
 /** Label bahasa polos untuk kode alasan pindaian (dipakai ringkasan "kenapa masuk daftar"). */
+export const DATA_QUALITY_ISSUE_LABEL: Record<string, string> = {
+  KEY_FIELD_MISSING: "Field kunci register kosong atau tidak valid",
+  INVALID_DATE_OF_BIRTH: "Tanggal lahir kosong atau tidak bisa dibaca",
+  DUPLICATE_CHILD_ALIAS: "Alias anak ganda di register",
+  NO_MEASUREMENT: "Belum ada catatan timbang",
+  INVALID_MEASUREMENT_DATE: "Tanggal penimbangan tidak bisa dibaca",
+  INVALID_MEASUREMENT_PERIOD: "Periode penimbangan tidak bisa dibaca",
+  DATE_PERIOD_MISMATCH: "Tanggal dan periode penimbangan tidak cocok",
+  MEASUREMENT_AFTER_PERIOD: "Tanggal penimbangan melebihi periode pindaian",
+  MEASUREMENT_BEFORE_BIRTH: "Tanggal penimbangan sebelum lahir",
+  INVALID_WEIGHT: "Berat badan tidak masuk akal",
+  INVALID_HEIGHT: "Tinggi badan tidak masuk akal",
+  IMPLAUSIBLE_WEIGHT_CHANGE: "Selisih berat antar catatan terlalu jauh",
+  STALE_LATEST_MEASUREMENT: "Catatan timbang terakhir terlalu basi",
+  DUPLICATE_MEASUREMENT_PERIOD: "Catatan timbang ganda pada satu periode",
+  CONFLICTING_MEASUREMENT: "Catatan timbang bertentangan",
+  IMMUNIZATION_MISSING_DATE: "Imunisasi tanpa tanggal yang bisa dibaca",
+  INVALID_IMMUNIZATION_STATUS: "Status imunisasi tidak dikenal",
+  EMPTY_IMMUNIZATION_ANTIGEN: "Jenis vaksin kosong",
+  DUPLICATE_IMMUNIZATION: "Catatan imunisasi ganda",
+  CONFLICTING_IMMUNIZATION: "Status imunisasi bertentangan",
+};
+
 export const FLAG_CODE_LABEL: Record<string, string> = {
   ABSENT_CURRENT: "Tidak ditimbang bulan ini",
   ABSENT_STREAK: "Absen beruntun",

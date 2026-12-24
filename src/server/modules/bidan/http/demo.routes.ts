@@ -1,7 +1,8 @@
 import { Elysia } from "elysia";
-import { requireUser } from "@server/infrastructure/http";
+import { errorResponse, requireUser } from "@server/infrastructure/http";
 import { tokenFrom } from "@server/infrastructure/session";
 import { resetAndSeed } from "@server/modules/demo/service/seedService";
+import { isProductionEnv } from "@server/infrastructure/env";
 
 /**
  * Reset demo: hanya dari sesi demo bidan, dan hanya menghapus workspace
@@ -11,13 +12,9 @@ import { resetAndSeed } from "@server/modules/demo/service/seedService";
  */
 export const demoRoutes = new Elysia().post(
   "/demo/reset",
-  async ({ headers, set }) => {
-    if (
-      process.env.NODE_ENV === "production" &&
-      process.env.ENABLE_DEMO_RESET !== "1"
-    ) {
-      set.status = 404;
-      return { error: "Tidak ditemukan" };
+  async ({ headers }) => {
+    if (isProductionEnv() && process.env.ENABLE_DEMO_RESET !== "1") {
+      return errorResponse(404, "Tidak ditemukan");
     }
     const user = requireUser(headers, "BIDAN", { demo: true });
     if (user instanceof Response) return user;

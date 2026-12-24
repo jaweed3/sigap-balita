@@ -119,7 +119,7 @@ export function createKaderOutcome(
     }
   }
 
-  async function saveAmOutcome(taskId: string, child: any) {
+  async function saveAmOutcome(taskId: string, child: any, weightKg?: number) {
     if (amOutcome() === "DANGER_SIGN" && !amDanger()) {
       setAmDanger(true);
       return;
@@ -128,6 +128,7 @@ export function createKaderOutcome(
       taskId,
       outcome_code: amOutcome(),
       notes: amNotes().trim() || undefined,
+      weight_kg: weightKg,
       absence_reason: amAbsence() || undefined,
       promised_date: amPromised() || undefined,
       client_mutation_id: amMutationId(),

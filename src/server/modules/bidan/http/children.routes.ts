@@ -32,8 +32,8 @@ export const childrenRoutes = new Elysia()
       query: t.Object({
         page: t.Optional(t.Numeric()),
         perPage: t.Optional(t.Numeric()),
-        q: t.Optional(t.String()),
-        rt: t.Optional(t.String()),
+        q: t.Optional(t.String({ maxLength: 200 })),
+        rt: t.Optional(t.String({ maxLength: 64 })),
         status: t.Optional(
           t.Union([t.Literal("all"), t.Literal("attention"), t.Literal("ok")]),
         ),
@@ -64,16 +64,22 @@ export const childrenRoutes = new Elysia()
     },
     {
       body: t.Object({
-        mother_name: t.Optional(t.String()),
-        mother_phone: t.Optional(t.String()),
-        child_name: t.Optional(t.String()),
-        date_of_birth: t.Optional(t.String()),
+        mother_name: t.Optional(t.String({ maxLength: 200 })),
+        mother_phone: t.Optional(t.String({ maxLength: 32 })),
+        child_name: t.Optional(t.String({ maxLength: 200 })),
+        date_of_birth: t.Optional(t.String({ maxLength: 32 })),
         sex: t.Optional(t.Union([t.Literal("L"), t.Literal("P")])),
-        rt_rw: t.Optional(t.String()),
-        dasawisma: t.Optional(t.Union([t.String(), t.Null()])),
-        health_history: t.Optional(t.Union([t.String(), t.Null()])),
-        allergies: t.Optional(t.Union([t.String(), t.Null()])),
-        blood_type: t.Optional(t.Union([t.String(), t.Null()])),
+        rt_rw: t.Optional(t.String({ maxLength: 64 })),
+        dasawisma: t.Optional(
+          t.Union([t.String({ maxLength: 200 }), t.Null()]),
+        ),
+        health_history: t.Optional(
+          t.Union([t.String({ maxLength: 2000 }), t.Null()]),
+        ),
+        allergies: t.Optional(
+          t.Union([t.String({ maxLength: 2000 }), t.Null()]),
+        ),
+        blood_type: t.Optional(t.Union([t.String({ maxLength: 8 }), t.Null()])),
       }),
     },
   )
@@ -88,18 +94,22 @@ export const childrenRoutes = new Elysia()
     },
     {
       body: t.Object({
-        mother_name: t.String(),
-        mother_phone: t.String(),
-        child_name: t.String(),
-        date_of_birth: t.String(),
+        mother_name: t.String({ maxLength: 200 }),
+        mother_phone: t.String({ maxLength: 32 }),
+        child_name: t.String({ maxLength: 200 }),
+        date_of_birth: t.String({ maxLength: 32 }),
         sex: t.Union([t.Literal("L"), t.Literal("P")]),
-        rt_rw: t.String(),
+        rt_rw: t.String({ maxLength: 64 }),
         source: t.Optional(
           t.Union([t.Literal("manual"), t.Literal("whatsapp")]),
         ),
-        health_history: t.Optional(t.Union([t.String(), t.Null()])),
-        allergies: t.Optional(t.Union([t.String(), t.Null()])),
-        blood_type: t.Optional(t.Union([t.String(), t.Null()])),
+        health_history: t.Optional(
+          t.Union([t.String({ maxLength: 2000 }), t.Null()]),
+        ),
+        allergies: t.Optional(
+          t.Union([t.String({ maxLength: 2000 }), t.Null()]),
+        ),
+        blood_type: t.Optional(t.Union([t.String({ maxLength: 8 }), t.Null()])),
       }),
     },
   );

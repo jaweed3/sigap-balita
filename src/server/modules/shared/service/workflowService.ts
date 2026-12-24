@@ -14,10 +14,16 @@ import {
   closeCycle,
 } from "@server/modules/cycles/service/cycles";
 import {
+  previewPreReminders,
   sendDuePreReminders,
   sendFollowUp,
   sendPreReminders,
 } from "@server/modules/cycles/service/reminders";
+import {
+  editReminderDraft,
+  getReminderDraft,
+  rejectReminderDraft,
+} from "@server/modules/shared/service/workflow/reminderDraft";
 import {
   createChild,
   updateMotherPhone,
@@ -73,6 +79,22 @@ export class WorkflowService {
     postponeTask(actor, taskId, reason);
   }
 
+  getReminderDraft(actor: UserRow, taskId: string) {
+    return getReminderDraft(actor, taskId);
+  }
+
+  editReminderDraft(
+    actor: UserRow,
+    taskId: string,
+    input: { text?: string; priority_score?: number },
+  ) {
+    return editReminderDraft(actor, taskId, input);
+  }
+
+  rejectReminderDraft(actor: UserRow, taskId: string, reason?: string) {
+    return rejectReminderDraft(actor, taskId, reason);
+  }
+
   async dispatchCycle(actor: UserRow, cycleId: string) {
     return dispatchCycle(this.notifier, actor, cycleId);
   }
@@ -82,6 +104,13 @@ export class WorkflowService {
     input: { posyanduDate: string; offsetDays: number },
   ) {
     return sendPreReminders(this.notifier, actor, input);
+  }
+
+  previewPreReminders(
+    actor: UserRow,
+    input: { posyanduDate: string; offsetDays: number },
+  ) {
+    return previewPreReminders(actor, input);
   }
 
   /** Scheduler harian: untuk tiap posyandu beraturan, kirim offset yang jatuh hari ini. */
@@ -197,7 +226,11 @@ export class WorkflowService {
     outcomeCode: OutcomeCode,
     notes: string | undefined,
     clientMutationId: string,
-    extras?: { absenceReason?: string | null; promisedDate?: string | null },
+    extras?: {
+      absenceReason?: string | null;
+      promisedDate?: string | null;
+      weightKg?: number | null;
+    },
   ) {
     return recordOutcome(
       actor,
@@ -218,7 +251,7 @@ export class WorkflowService {
     fromPhone: string,
     body: string,
     messageId?: string | null,
-    audio?: { bytes: Uint8Array; mimeType?: string } | null,
+    audio?: Parameters<ParentReplyService["handle"]>[0]["audio"],
   ) {
     return this.parentReplies.handleByPhone(
       fromPhone,

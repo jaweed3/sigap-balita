@@ -64,7 +64,7 @@ export default function KaderHeader(props: KaderHeaderProps) {
       </Show>
 
       <Show when={props.queueCount > 0}>
-        <div class="alert kader-offline-banner">
+        <div class="alert kader-offline-banner" role="status">
           <span>
             {props.queueCount} data kunjungan belum terkirim (offline). Data
             tersimpan aman di perangkat ini.

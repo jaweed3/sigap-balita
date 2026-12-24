@@ -1,4 +1,9 @@
 import type { PosyanduScheduleRule } from "@shared/posyanduSchedule";
+export type {
+  ReminderDraftActionResponse,
+  ReminderDraftApproveResponse,
+  ReminderDraftView,
+} from "@shared/types";
 
 /** Laporan impor Tahap 1 (unggah 3 CSV → laporan → konfirmasi bidan). */
 export interface ImportFileReport {
@@ -113,6 +118,20 @@ export interface ManagedUser {
   is_active: boolean;
   must_change_password: boolean;
   rt_rw: string | null;
+}
+
+/** Pratinjau exact POST /api/pre-reminders/preview (UNIDA-506). */
+export interface PreReminderPreview {
+  ok: boolean;
+  posyandu_date: string;
+  offset_days: number;
+  eligible: number;
+  recipients: number;
+  skipped_no_phone: number;
+  already_sent: number;
+  example_message: string | null;
+  /** "baileys" = WA asli; "simulated" = simulasi (termasuk sesi demo). */
+  provider: string;
 }
 
 export interface PreReminderResult {

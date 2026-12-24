@@ -14,13 +14,18 @@ export default function VisitsFilterBar(props: {
   return (
     <div class="search-filterbar">
       <input
+        aria-label="Cari nama anak, nama ibu, atau RT"
         class="search-input"
         type="text"
         placeholder="Cari nama anak, nama ibu, atau RT…"
         value={props.query}
         onInput={(e) => props.onQueryChange(e.currentTarget.value)}
       />
-      <div class="filter-row">
+      <div
+        class="filter-row"
+        role="group"
+        aria-label="Saring antrean kunjungan"
+      >
         <For
           each={
             [
@@ -34,6 +39,8 @@ export default function VisitsFilterBar(props: {
         >
           {([f, label]) => (
             <button
+              type="button"
+              aria-pressed={props.filter === f}
               class={`pill-btn ${props.filter === f ? "active" : ""}`}
               onClick={() => props.onFilterChange(f)}
             >
