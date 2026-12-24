@@ -35,11 +35,17 @@ export {
   SAJI_CHECKLIST,
   draftHouseholdBrief,
 } from "@server/modules/agent/domain/agentTools/brief";
+export { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
+export type {
+  CapacityKaderAssignment,
+  CapacityQueueInput,
+} from "@server/modules/agent/domain/capacityQueue";
 export { proposeHomeVisitQueue } from "@server/modules/agent/domain/agentTools/queue";
 export type {
   ProposedQueueItem,
   QueueProposal,
   RejectedProposalItem,
+  WaitlistSummaryItem,
 } from "@server/modules/agent/domain/agentTools/queue";
 export {
   FOLLOW_UP_REASON_LABELS,

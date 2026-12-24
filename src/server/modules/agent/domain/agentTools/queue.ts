@@ -1,6 +1,7 @@
-import type { ScanFlag } from "@shared/types";
-import type { AgentToolDataset } from "@server/modules/agent/domain/agentTools/definitions";
-import { scanTriage } from "@server/modules/agent/domain/agentTools/scanning";
+import type { CapacityQueueSummary, ScanFlag } from "@shared/types";
+import { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
+import type { AgentToolDataset } from "./definitions";
+import { scanTriage } from "./scanning";
 
 /** Batas usulan per panggilan, mengikuti batas tampilan scan_missing_services. */
 const MAX_PROPOSALS = 50;
@@ -17,9 +18,13 @@ export interface ProposedQueueItem {
   queue_position: number;
   child_alias: string;
   rt_rw: string;
+  kader_user_id: string | null;
+  kader_label: string | null;
   priority_score: number;
   codes: string[];
   reasons: string[];
+  /** Alasan urutan dan kapasitas dalam bahasa bidan, dihitung server. */
+  alasan_urutan: string;
   needs_midwife_review: boolean;
   status: "PENDING_MIDWIFE_APPROVAL";
 }
@@ -31,11 +36,25 @@ export interface RejectedProposalItem {
   reason: string;
 }
 
+/** Ringkasan ringkas satu anak di daftar tunggu untuk tool LLM; kontrak lengkap ada di CapacityQueue. */
+export interface WaitlistSummaryItem {
+  queue_position: number;
+  child_alias: string;
+  rt_rw: string;
+  priority_score: number;
+  reason: string;
+  status: "WAITLISTED_NO_TASK";
+}
+
 export interface QueueProposal {
   period: string;
   status: "PENDING_MIDWIFE_APPROVAL";
   total_flagged: number;
+  /** Antrean aktif yang muat kapasitas dan lolos validasi usulan. */
   queue: ProposedQueueItem[];
+  /** Overflow terprioritas; tidak ada tugas aktif sampai kapasitas dibuka atau bidan menyetujui. */
+  waitlist: WaitlistSummaryItem[];
+  capacity_summary: CapacityQueueSummary;
   rejected: RejectedProposalItem[];
   notes: string[];
 }
@@ -72,6 +91,22 @@ export function proposeHomeVisitQueue(
   const flagByChild = new Map(flags.map((f) => [f.child_id, f]));
   const childByAlias = new Map(
     ds.children.map((c) => [c.child_alias.trim().toLowerCase(), c]),
+  );
+  // Kapasitas selalu dihitung server atas seluruh flag kanonis, bukan hanya
+  // alias yang diusulkan model, agar usulan risiko rendah tidak bisa
+  // mendesakkan anak risiko tertinggi ke daftar tunggu.
+  const capacity = buildCapacityQueue({
+    period,
+    flags,
+    children: ds.children,
+    kaderAssignments: ds.kaderAssignments,
+    capacityPerKader: ds.scanConfig?.weeklyVisitCapacityPerKader,
+  });
+  const slotByAlias = new Map(
+    [...capacity.active_queue, ...capacity.waitlist].map((item) => [
+      item.child_alias,
+      item,
+    ]),
   );
   const notes: string[] = [];
   const rejected: RejectedProposalItem[] = [];
@@ -181,21 +216,45 @@ export function proposeHomeVisitQueue(
   notes.push(
     "Antrean usulan menunggu persetujuan bidan; belum ada tugas aktif atau pesan terkirim.",
   );
+  notes.push(
+    `Kapasitas ${capacity.summary.capacity_per_kader} kunjungan per kader: ${capacity.summary.active_count} muat antrean aktif, ${capacity.summary.waitlist_count} masuk daftar tunggu terprioritas tanpa tugas aktif.`,
+  );
+  // Batas kontrak 529/530/533: `queue` tetap berisi seluruh alias kanonis yang
+  // valid untuk review bidan, sedangkan pemisahan aktif/waitlist ada pada
+  // `capacity_summary` dan `waitlist` (kontrak CapacityQueue di /summary).
+  notes.push(
+    "Pemisahan antrean aktif dan daftar tunggu memakai capacity_queue pada hasil scan; bidan menyetujui dalam batas kapasitas, tanpa dispatch otomatis.",
+  );
 
   return {
     period,
     status: "PENDING_MIDWIFE_APPROVAL",
     total_flagged: flags.length,
-    queue: accepted.map((entry, i) => ({
-      queue_position: i + 1,
-      child_alias: entry.child_alias,
-      rt_rw: entry.rt_rw,
-      priority_score: entry.flag.priority_score,
-      codes: [...entry.flag.codes],
-      reasons: [...entry.flag.reasons],
-      needs_midwife_review: entry.flag.needs_midwife_review,
-      status: "PENDING_MIDWIFE_APPROVAL" as const,
+    queue: accepted.map((entry) => {
+      const slot = slotByAlias.get(entry.child_alias);
+      return {
+        queue_position: slot?.queue_position ?? 0,
+        child_alias: entry.child_alias,
+        rt_rw: entry.rt_rw,
+        kader_user_id: slot?.kader_user_id ?? null,
+        kader_label: slot?.kader_label ?? null,
+        priority_score: entry.flag.priority_score,
+        codes: [...entry.flag.codes],
+        reasons: [...entry.flag.reasons],
+        alasan_urutan: slot?.reason ?? "",
+        needs_midwife_review: entry.flag.needs_midwife_review,
+        status: "PENDING_MIDWIFE_APPROVAL" as const,
+      };
+    }),
+    waitlist: capacity.waitlist.map((item) => ({
+      queue_position: item.queue_position,
+      child_alias: item.child_alias,
+      rt_rw: item.rt_rw,
+      priority_score: item.priority_score,
+      reason: item.reason,
+      status: "WAITLISTED_NO_TASK" as const,
     })),
+    capacity_summary: capacity.summary,
     rejected,
     notes,
   };

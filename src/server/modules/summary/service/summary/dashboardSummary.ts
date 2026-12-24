@@ -31,7 +31,11 @@ import {
   rtCoverageDrop,
   taskContextLine,
 } from "@shared/agentContext";
-import type { DataVerificationItem, ScanTriageSummary } from "@shared/types";
+import type {
+  CapacityQueue,
+  DataVerificationItem,
+  ScanTriageSummary,
+} from "@shared/types";
 import {
   findUserById,
   listKaderAssignments,
@@ -93,6 +97,24 @@ const EMPTY_TRIAGE: ScanTriageView = {
   verification_items: [],
 };
 
+const EMPTY_CAPACITY_QUEUE: CapacityQueue = {
+  period: "",
+  active_queue: [],
+  waitlist: [],
+  groups_per_rt: [],
+  summary: {
+    capacity_per_kader: 6,
+    total_capacity: 0,
+    eligible: 0,
+    active_count: 0,
+    waitlist_count: 0,
+    kader_count: 0,
+    rt_count: 0,
+    assumption: null,
+    notes: [],
+  },
+};
+
 export function getSummary(user: UserRow) {
   const cycle = latestCycle(user.posyandu_id);
   if (!cycle)
@@ -107,6 +129,7 @@ export function getSummary(user: UserRow) {
       immunization_totals: null,
       flag_breakdown: [],
       scan_triage: EMPTY_TRIAGE,
+      capacity_queue: EMPTY_CAPACITY_QUEUE,
       wa_attention_count: 0,
       agent_brief: null,
       children_total: countChildren(user.posyandu_id),
@@ -216,6 +239,12 @@ export function getSummary(user: UserRow) {
     flag_breakdown: flagBreakdown(tasks),
     // Dua jalur triage siap tampil UI, tanpa kode teknis mentah pada alasan.
     scan_triage,
+    // Antrean sadar kapasitas siap tampil UI: active_queue (PENDING_MIDWIFE_APPROVAL)
+    // dan waitlist (WAITLISTED_NO_TASK, tanpa tugas aktif).
+    capacity_queue:
+      runOutput?.capacity_queue !== undefined
+        ? (runOutput.capacity_queue as CapacityQueue)
+        : EMPTY_CAPACITY_QUEUE,
     // Badge sidebar Evaluasi & WA: cukup angkanya — daftar pesan, jejak
     // audit, dan langkah agen dimuat halaman masing-masing lewat
     // /messages, /audit-trail, /agent-trace (dulu semua menumpang di

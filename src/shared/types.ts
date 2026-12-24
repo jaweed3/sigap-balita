@@ -104,6 +104,71 @@ export interface ScanTriage extends ScanTriageSummary {
   needs_verification_items: DataVerificationItem[];
 }
 
+/**
+ * Status antrean sadar kapasitas (UNIDA-532). Hanya antrean aktif yang boleh
+ * menjadi tugas menunggu persetujuan bidan. Waitlist tidak pernah menjadi
+ * tugas aktif sampai kapasitas dibuka atau bidan menyetujui.
+ */
+export const CAPACITY_QUEUE_ITEM_STATUSES = [
+  "ACTIVE_PENDING_MIDWIFE_APPROVAL",
+  "WAITLISTED_NO_TASK",
+] as const;
+
+export type CapacityQueueItemStatus =
+  (typeof CAPACITY_QUEUE_ITEM_STATUSES)[number];
+
+export interface CapacityQueueItem {
+  /** Posisi 1..N di antrean aktif atau 1..M di daftar tunggu, mengikuti skor kanonis. */
+  queue_position: number;
+  child_alias: string;
+  rt_rw: string;
+  /** Kader wilayah yang memegang slot; null bila data penugasan kader belum tersedia. */
+  kader_user_id: string | null;
+  kader_label: string | null;
+  priority_score: number;
+  codes: string[];
+  /** Alasan kunjungan sekaligus alasan urutan dan kapasitas untuk bidan, tanpa PII. */
+  reason: string;
+  status: CapacityQueueItemStatus;
+}
+
+export interface CapacityRtGroup {
+  rt_rw: string;
+  kader_user_id: string | null;
+  kader_label: string | null;
+  /** Total slot pada RT ini (kapasitas kader wilayah, atau asumsi satu kader per RT). */
+  capacity: number;
+  active_count: number;
+  waitlist_count: number;
+  active_aliases: string[];
+  waitlist_aliases: string[];
+}
+
+export interface CapacityQueueSummary {
+  /** Bawaan 6 kunjungan per kader per minggu, diatur di scan_config bidan. */
+  capacity_per_kader: number;
+  total_capacity: number;
+  /** Jumlah flag jalur perlu kunjungan yang sah jadi tugas (tanpa BGM saja). */
+  eligible: number;
+  active_count: number;
+  waitlist_count: number;
+  kader_count: number;
+  rt_count: number;
+  /** Asumsi eksplisit bila data kader tidak lengkap, null bila lengkap. */
+  assumption: string | null;
+  /** Ringkasan kapasitas bahasa Indonesia; menegaskan waitlist tanpa tugas aktif. */
+  notes: string[];
+}
+
+/** Kontrak bersama server dan UI untuk antrean kunjungan sadar kapasitas per RT. */
+export interface CapacityQueue {
+  period: string;
+  active_queue: CapacityQueueItem[];
+  waitlist: CapacityQueueItem[];
+  groups_per_rt: CapacityRtGroup[];
+  summary: CapacityQueueSummary;
+}
+
 export const OUTCOME_CODES = [
   "VISITED_BRING_CHILD",
   "VISITED_IMMUNIZATION_SCHEDULE",

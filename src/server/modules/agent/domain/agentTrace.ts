@@ -77,10 +77,25 @@ export function describeToolCall(
           label: "Anak perlu verifikasi data",
           value: verification,
         });
+      const capacityPerKader = num(output.capacity_per_kader);
+      const activeCount = num(output.active_count);
+      const waitlistCount = num(output.waitlist_count);
+      if (capacityPerKader !== null)
+        facts.push({
+          label: "Kapasitas per kader",
+          value: capacityPerKader,
+        });
+      if (activeCount !== null)
+        facts.push({ label: "Anak muat antrean aktif", value: activeCount });
+      if (waitlistCount !== null)
+        facts.push({
+          label: "Anak masuk daftar tunggu",
+          value: waitlistCount,
+        });
       return {
         title: "Layanan terlewat dan kualitas data dipindai",
         description:
-          "Absen timbang, BB tidak naik, imunisasi terlewat, dan penanda BGM dipisahkan dari kelengkapan data register: anak dengan data kosong, basi, atau bertentangan masuk daftar verifikasi, bukan antrean kunjungan.",
+          "Absen timbang, BB tidak naik, imunisasi terlewat, dan penanda BGM dipisahkan dari kelengkapan data register: anak dengan data kosong, basi, atau bertentangan masuk daftar verifikasi, bukan antrean kunjungan. Kapasitas kader membagi anak yang muat ke antrean aktif dan sisanya ke daftar tunggu terprioritas tanpa tugas aktif.",
         facts,
       };
     }
@@ -97,10 +112,19 @@ export function describeToolCall(
           label: "Status antrean",
           value: "Menunggu persetujuan bidan",
         });
+      const activeCount = num(output.active_count);
+      const waitlistCount = num(output.waitlist_count);
+      if (activeCount !== null)
+        facts.push({ label: "Anak muat antrean aktif", value: activeCount });
+      if (waitlistCount !== null)
+        facts.push({
+          label: "Anak masuk daftar tunggu",
+          value: waitlistCount,
+        });
       return {
         title: "Antrean kunjungan diusulkan",
         description:
-          "Model mengusulkan antrean dari hasil scan. Server memvalidasi alias, skor, dan alasan; antrean menunggu keputusan bidan.",
+          "Model mengusulkan antrean dari hasil scan. Server memvalidasi alias, skor, alasan, dan kapasitas kader; antrean aktif menunggu keputusan bidan, daftar tunggu belum mendapat tugas aktif.",
         facts,
       };
     }
@@ -138,10 +162,27 @@ export function describeToolCall(
           label: "Anak perlu verifikasi data",
           value: verification,
         });
+      const capacityPerKader = num(output.capacity_per_kader);
+      const activeCount = num(output.active_count);
+      const waitlistCount = num(output.waitlist_count);
+      if (capacityPerKader !== null)
+        facts.push({
+          label: "Kapasitas per kader",
+          value: capacityPerKader,
+        });
+      if (activeCount !== null)
+        facts.push({ label: "Anak muat antrean aktif", value: activeCount });
+      if (waitlistCount !== null)
+        facts.push({
+          label: "Anak masuk daftar tunggu tanpa tugas",
+          value: waitlistCount,
+        });
+      if (typeof output.assumption === "string" && output.assumption !== "")
+        facts.push({ label: "Asumsi kapasitas", value: output.assumption });
       return {
         title: "Antrean kunjungan disusun",
         description:
-          "Anak dari jalur perlu kunjungan disusun per RT, terurut prioritas, dengan usulan kader wilayah. Anak pada jalur verifikasi data tidak mendapat tugas kunjungan.",
+          "Anak dari jalur perlu kunjungan disusun per RT, terurut prioritas, dengan usulan kader wilayah dan batas kapasitas. Anak pada jalur verifikasi data tidak mendapat tugas kunjungan; overflow masuk daftar tunggu terprioritas tanpa tugas aktif sampai kapasitas dibuka atau bidan menyetujui.",
         facts,
       };
     }
@@ -231,9 +272,13 @@ export function describeToolCall(
         facts.push({ label: "Kader bertugas", value: kaders });
       if (assignments !== null)
         facts.push({ label: "Penugasan wilayah", value: assignments });
+      const capacity = num(output.weekly_visit_capacity_per_kader);
+      if (capacity !== null)
+        facts.push({ label: "Kapasitas per kader", value: capacity });
       return {
         title: "Beban kader diperiksa",
-        description: "Kader dan wilayah penugasannya diperiksa.",
+        description:
+          "Kader, wilayah penugasannya, dan kapasitas kunjungan per kader diperiksa.",
         facts,
       };
     }

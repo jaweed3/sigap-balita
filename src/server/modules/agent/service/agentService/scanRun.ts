@@ -1,5 +1,6 @@
 import { db, json, nowIso, uuid } from "@server/infrastructure/db";
 import { computeSKDN } from "@server/modules/agent/domain/scan";
+import { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
 import {
   composeCanonicalDraft,
   type ReminderDraft,
@@ -24,7 +25,7 @@ import {
   setAgentRunCycle,
   setCycleAgentRun,
 } from "@server/modules/cycles/repository/cycles";
-import { listKaderAssignments } from "@server/modules/users/repository/users";
+import { listKaderAssignmentsWithLabel } from "@server/modules/users/repository/users";
 import { findPosyandu } from "@server/modules/shared/repository/posyandus";
 import { parseScanConfig } from "@server/modules/settings/domain/bidanSettings";
 import { audit } from "@server/modules/shared/repository/audit";
@@ -82,7 +83,10 @@ export function persistScanRun(
     const measurements = listMeasurements(input.posyanduId);
     const immunizations = listImmunizations(input.posyanduId);
     const dataset = { children, measurements, immunizations };
-    const assignments = listKaderAssignments(input.posyanduId);
+    const assignments = listKaderAssignmentsWithLabel(input.posyanduId);
+    const scanConfig = parseScanConfig(
+      findPosyandu(input.posyanduId)?.scan_config,
+    );
     // Draf dari tool LLM hanya dipakai bila alias, periode, dan statusnya
     // kanonis; sisanya disusun deterministik dari flag yang sama.
     const llmDraftByChildId = new Map<string, ReminderDraft>();
@@ -131,6 +135,24 @@ export function persistScanRun(
       fromCycleId: previousCycle?.id ?? null,
     };
 
+    const taskFlags = flags.filter((f) =>
+      f.codes.some((c) => c !== "SOURCE_MARKER_BGM"),
+    );
+    // Kapasitas dihitung server dari flag kanonis jalur kunjungan yang sama
+    // untuk fallback dan LLM. Kontrak antrean sadar kapasitas disimpan di
+    // output_summary.capacity_queue (active_queue + waitlist + groups_per_rt)
+    // untuk dipakai UI/approval. Persistensi visit_tasks tetap membuat tugas
+    // PENDING_MIDWIFE_APPROVAL untuk seluruh flag kanonis agar kontrak
+    // 529/530/533 tidak berubah; tidak ada dispatch, dan bidan memakai
+    // active_queue untuk membatasi persetujuan sesuai kapasitas.
+    const capacityQueue = buildCapacityQueue({
+      period: input.period,
+      flags: taskFlags,
+      children,
+      kaderAssignments: assignments,
+      capacityPerKader: scanConfig.weeklyVisitCapacityPerKader,
+    });
+
     const cycleId = uuid();
     const agentRunId = uuid();
 
@@ -159,11 +181,13 @@ export function persistScanRun(
           needs_verification: opts.verification.length,
           verification_items: opts.verification,
         },
+        // Antrean sadar kapasitas (UNIDA-532): kontrak data bersama UI.
+        // Waitlist berstatus WAITLISTED_NO_TASK dan belum menjadi tugas aktif
+        // sebelum kapasitas dibuka atau bidan menyetujui.
+        capacity_queue: capacityQueue,
         // Aturan bidan yang dipakai run ini — jejak bahwa bobot/ambang
         // terbaru memang yang menghasilkan antrean ini.
-        scan_config: parseScanConfig(
-          findPosyandu(input.posyanduId)?.scan_config,
-        ),
+        scan_config: scanConfig,
         ...(opts.narrative
           ? { agent_narrative: opts.narrative.slice(0, 2000) }
           : {}),
@@ -186,9 +210,6 @@ export function persistScanRun(
     setAgentRunCycle(agentRunId, cycleId);
     setCycleAgentRun(cycleId, agentRunId);
 
-    const taskFlags = flags.filter((f) =>
-      f.codes.some((c) => c !== "SOURCE_MARKER_BGM"),
-    );
     const steps: ToolStepRecord[] = [
       ...opts.steps,
       ...(opts.mode === "DETERMINISTIC_FALLBACK"
@@ -207,6 +228,11 @@ export function persistScanRun(
         output: {
           tasks: taskFlags.length,
           needs_verification: opts.verification.length,
+          capacity_per_kader: capacityQueue.summary.capacity_per_kader,
+          total_capacity: capacityQueue.summary.total_capacity,
+          active_count: capacityQueue.summary.active_count,
+          waitlist_count: capacityQueue.summary.waitlist_count,
+          assumption: capacityQueue.summary.assumption,
         },
       },
       {
@@ -345,6 +371,9 @@ export function persistScanRun(
         carried_approved: carried.approved,
         carried_postponed: carried.postponed,
         skipped_active: carried.skippedActive,
+        capacity_per_kader: capacityQueue.summary.capacity_per_kader,
+        active_count: capacityQueue.summary.active_count,
+        waitlist_count: capacityQueue.summary.waitlist_count,
       },
     });
 

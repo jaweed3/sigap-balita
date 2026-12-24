@@ -125,7 +125,9 @@ export async function runAgentToolLoop(opts: {
       messages.push({
         role: "tool",
         tool_call_id: tc.id ?? `call-${iterations}`,
-        content: JSON.stringify(result).slice(0, 12_000),
+        // Batas cukup untuk antrean penuh 50 anak (termasuk daftar tunggu)
+        // agar pesan tool tidak pernah terpotong menjadi JSON tidak valid.
+        content: JSON.stringify(result).slice(0, 32_000),
       });
     }
   }

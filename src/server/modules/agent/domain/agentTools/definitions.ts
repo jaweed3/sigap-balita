@@ -11,7 +11,9 @@ import type {
  * dilihat model adalah output fungsi ini, bukan karangan model. Satu tool aksi
  * Dua tool aksi (propose_home_visit_queue, draft_reminder_message) hanya
  * mengusulkan antrean / draf menunggu persetujuan bidan tanpa efek samping
- * kirim. Nama anak tidak pernah keluar dari sini: model hanya menerima
+ * kirim. Antrean kunjungan dibatasi kapasitas kader di server: yang muat
+ * masuk antrean aktif, sisanya masuk daftar tunggu terprioritas tanpa tugas
+ * aktif. Nama anak tidak pernah keluar dari sini: model hanya menerima
  * `child_alias` (kode register) sebagai referensi.
  */
 export interface AgentChild extends ChildInput {
@@ -146,7 +148,7 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "propose_home_visit_queue",
-    "Usulkan antrean kunjungan rumah untuk satu periode dari daftar child_alias pada jalur perlu kunjungan hasil scan_missing_services, dengan alasan singkat opsional per anak. Server memvalidasi alias terhadap flag kanonis periode, menolak alias tak dikenal, perlu verifikasi data, BGM saja, tidak terflag, atau duplikat, lalu memakai skor, alasan, dan urutan kanonis server. Hasil hanya antrean usulan menunggu persetujuan bidan, tanpa tugas aktif atau pesan terkirim.",
+    "Usulkan antrean kunjungan rumah untuk satu periode dari daftar child_alias pada jalur perlu kunjungan hasil scan_missing_services, dengan alasan singkat opsional per anak. Server memvalidasi alias terhadap flag kanonis periode, menolak alias tak dikenal, perlu verifikasi data, BGM saja, tidak terflag, atau duplikat, lalu memakai skor, alasan, dan urutan kanonis server. Kapasitas kader dihitung server dari pengaturan bidan dan penugasan per RT: anak yang muat masuk antrean aktif menunggu persetujuan bidan, sisanya masuk daftar tunggu terprioritas tanpa tugas aktif sampai kapasitas dibuka atau bidan menyetujui.",
     {
       period: periodProp(
         "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
