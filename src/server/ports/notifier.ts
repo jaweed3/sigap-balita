@@ -22,8 +22,19 @@ export interface InboundWhatsAppMessage {
   fromPhone: string;
   body: string;
   messageId?: string | null;
-  /** Voice note: bytes diisi adapter transport (Baileys downloadMediaMessage) sebelum diteruskan. */
-  audio?: { bytes: Uint8Array; mimeType?: string } | null;
+  /**
+   * Voice note: bytes diisi adapter transport (Baileys
+   * downloadMediaMessage) sebelum diteruskan — hanya bila metadata
+   * dalam batas dan pengirim punya undangan pendataan aktif
+   * (UNIDA-514). oversized=true berarti ditolak sebelum unduh/STT.
+   */
+  audio?: {
+    bytes: Uint8Array;
+    mimeType?: string;
+    seconds?: number | null;
+    fileLength?: number | null;
+    oversized?: boolean;
+  } | null;
 }
 
 /**

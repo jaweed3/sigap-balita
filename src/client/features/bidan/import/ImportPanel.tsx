@@ -1,7 +1,6 @@
 import { createSignal, Show, type Accessor, type Setter } from "solid-js";
 import type { ImportRunDetail } from "@client/api";
-import LoadingOverlay from "@client/components/LoadingOverlay";
-import mascotLoading from "@client/assets/mascot-loading.png"; // pose menunggu — overlay validasi impor
+import { PanelLoading } from "@client/components/Alert";
 import type { ActFn } from "@client/features/bidan/shared/types";
 import {
   currentPeriodLabel,
@@ -65,6 +64,7 @@ export default function ImportPanel(props: {
   const [mode, setMode] = createSignal<"register" | "triple">(initialMode);
   const [registerFile, setRegisterFile] = createSignal<File | null>(null);
   const [detectNote, setDetectNote] = createSignal("");
+  const [unknownFile, setUnknownFile] = createSignal<File | null>(null);
 
   const { chooseMode, maybeDetectPeriod, applyFiles, upload, confirm } =
     useImportPanelActions({
@@ -86,24 +86,43 @@ export default function ImportPanel(props: {
       setLocalError,
       setUploading,
       setDetectNote,
+      setUnknownFile,
       detail,
     });
 
-  const pickFile =
-    (setFile: (file: File | null) => void) => (file: File | null) => {
-      setFile(file);
-      if (file) void maybeDetectPeriod(file);
-    };
+  /** Pemulihan file tak dikenal: bidan menentukan jenisnya sekali. */
+  function assignUnknown(
+    kind: "register" | "children" | "measurements" | "immunizations",
+  ) {
+    const file = unknownFile();
+    if (!file) return;
+    if (kind === "register") {
+      chooseMode("register");
+      setRegisterFile(file);
+    } else {
+      chooseMode("triple");
+      if (kind === "children") setChildrenFile(file);
+      if (kind === "measurements") setMeasurementsFile(file);
+      if (kind === "immunizations") setImmunizationsFile(file);
+    }
+    void maybeDetectPeriod(file);
+    setUnknownFile(null);
+    const kindLabel = {
+      register: "register lengkap",
+      children: "data anak",
+      measurements: "data penimbangan",
+      immunizations: "data imunisasi",
+    }[kind];
+    setDetectNote(`File ${file.name} dipakai sebagai ${kindLabel}.`);
+  }
 
   return (
     <>
-      <LoadingOverlay
-        show={uploading()}
-        message="Sebentar ya, kami cek dulu datanya…"
-        delayMs={0}
-        mascot={mascotLoading}
-      />
-      <div class="panel">
+      <div class="panel" aria-busy={uploading()}>
+        <PanelLoading
+          show={uploading()}
+          message="Sebentar ya, kami cek dulu datanya…"
+        />
         <div class="field">
           <label for="import-period">Periode impor</label>
           <input
@@ -139,11 +158,61 @@ export default function ImportPanel(props: {
           measurementsFile={measurementsFile()}
           immunizationsFile={immunizationsFile()}
           onModeChange={chooseMode}
-          onRegisterPick={pickFile(setRegisterFile)}
-          onChildrenPick={pickFile(setChildrenFile)}
-          onMeasurementsPick={pickFile(setMeasurementsFile)}
-          onImmunizationsPick={pickFile(setImmunizationsFile)}
+          onRegisterRemove={() => setRegisterFile(null)}
+          onChildrenRemove={() => setChildrenFile(null)}
+          onMeasurementsRemove={() => setMeasurementsFile(null)}
+          onImmunizationsRemove={() => setImmunizationsFile(null)}
         />
+
+        <Show when={unknownFile()}>
+          {(file) => (
+            <div class="alert alert-err" role="alert">
+              <span>
+                Jenis file <b>{file().name}</b> belum dikenali. File ini isinya
+                apa?
+              </span>
+              <span
+                style={{ display: "flex", gap: "6px", "flex-wrap": "wrap" }}
+              >
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => assignUnknown("register")}
+                >
+                  Register lengkap
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => assignUnknown("children")}
+                >
+                  Anak
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => assignUnknown("measurements")}
+                >
+                  Penimbangan
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => assignUnknown("immunizations")}
+                >
+                  Imunisasi
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onClick={() => setUnknownFile(null)}
+                >
+                  Batalkan file ini
+                </button>
+              </span>
+            </div>
+          )}
+        </Show>
 
         <Show when={localError()}>
           <p class="small" style={{ color: "var(--rose, #b91c1c)" }}>

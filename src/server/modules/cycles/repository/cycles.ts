@@ -20,6 +20,7 @@ export {
   getKaderTask,
   getTask,
   getTaskForDispatch,
+  hasActiveTaskForKaderChild,
   insertTask,
   listActiveTasksFromOlderCycles,
   listApprovedTasks,

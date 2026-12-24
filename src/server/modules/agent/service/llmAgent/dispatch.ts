@@ -12,7 +12,8 @@ import {
   getRegisterOverview,
 } from "@server/modules/agent/domain/agentTools/register";
 import {
-  scanAll,
+  clampViewLimit,
+  scanTriage,
   scanView,
 } from "@server/modules/agent/domain/agentTools/scanning";
 import { getChildHistory } from "@server/modules/agent/domain/agentTools/childHistory";
@@ -21,6 +22,12 @@ import {
   getKaderWorkload,
 } from "@server/modules/agent/domain/agentTools/coverage";
 import { draftHouseholdBrief } from "@server/modules/agent/domain/agentTools/brief";
+import { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
+import { proposeHomeVisitQueue } from "@server/modules/agent/domain/agentTools/queue";
+import {
+  draftReminderMessage,
+  type ReminderDraft,
+} from "@server/modules/agent/domain/agentTools/reminderDraft";
 import { numArg } from "@server/modules/agent/service/llmAgent/narrative";
 
 export interface ToolDispatchContext {
@@ -33,6 +40,8 @@ export interface ToolDispatchOutcome {
   result: unknown;
   summary?: ScanSummary;
   flags?: ScanFlag[];
+  /** Draf kanonis yang disetujui server untuk diikat ke tugas saat persistensi. */
+  reminderDraft?: ReminderDraft;
 }
 
 /**
@@ -50,6 +59,7 @@ export function executeAgentTool(
   let result: unknown;
   let summary: ScanSummary | undefined;
   let flags: ScanFlag[] | undefined;
+  let reminderDraft: ReminderDraft | undefined;
 
   switch (name) {
     case "get_register_overview": {
@@ -84,14 +94,30 @@ export function executeAgentTool(
       break;
     }
     case "scan_missing_services": {
-      flags = scanAll(ds, period); // kanonis: scan penuh, tak peduli saringan model
+      const triage = scanTriage(ds, period);
+      flags = triage.needs_visit_flags; // kanonis: scan penuh, tak peduli saringan model
+      const capacity = buildCapacityQueue({
+        period,
+        flags,
+        children: ds.children,
+        kaderAssignments: ds.kaderAssignments,
+        capacityPerKader: ds.scanConfig?.weeklyVisitCapacityPerKader,
+      });
+      const limit = numArg(args.limit);
       const view = scanView(flags, {
         minPriority: numArg(args.min_priority),
-        limit: numArg(args.limit),
+        limit,
       });
+      const displayLimit = clampViewLimit(limit);
       result = {
         period,
         total_flagged: flags.length,
+        summary: {
+          needs_visit: triage.needs_visit,
+          needs_verification: triage.needs_verification,
+        },
+        capacity: capacity.summary,
+        ringkasan: `${triage.needs_visit} anak perlu kunjungan atau review bidan; ${triage.needs_verification} anak perlu verifikasi data sebelum menentukan kunjungan. Kapasitas ${capacity.summary.capacity_per_kader} kunjungan per kader: ${capacity.summary.active_count} muat antrean aktif, ${capacity.summary.waitlist_count} masuk daftar tunggu terprioritas tanpa tugas aktif.`,
         shown: view.map((f) => ({
           child_alias:
             ds.children.find((c) => c.id === f.child_id)?.child_alias ??
@@ -101,15 +127,32 @@ export function executeAgentTool(
           priority_score: f.priority_score,
           needs_midwife_review: f.needs_midwife_review,
         })),
+        verification_shown: triage.needs_verification_items
+          .slice(0, displayLimit)
+          .map((v) => ({
+            child_alias: v.child_alias,
+            rt_rw: v.rt_rw,
+            issue_codes: v.issue_codes,
+            reasons: v.reasons,
+          })),
       };
       steps.push({
         name,
         input: {
           period,
           min_priority: numArg(args.min_priority),
-          limit: numArg(args.limit),
+          limit,
         },
-        output: { flags: flags.length, shown: view.length },
+        output: {
+          flags: flags.length,
+          needs_visit: triage.needs_visit,
+          needs_verification: triage.needs_verification,
+          shown: view.length,
+          capacity_per_kader: capacity.summary.capacity_per_kader,
+          active_count: capacity.summary.active_count,
+          waitlist_count: capacity.summary.waitlist_count,
+          assumption: capacity.summary.assumption,
+        },
       });
       break;
     }
@@ -172,11 +215,75 @@ export function executeAgentTool(
       });
       break;
     }
+    case "propose_home_visit_queue": {
+      const proposal = proposeHomeVisitQueue(ds, args, period);
+      result = proposal;
+      steps.push({
+        name,
+        input: {
+          period,
+          proposed: Array.isArray(args.items) ? args.items.length : 0,
+          child_aliases: proposal.queue.map((i) => i.child_alias).join(","),
+        },
+        output: {
+          period: proposal.period,
+          accepted: proposal.queue.length,
+          rejected: proposal.rejected.length,
+          status: proposal.status,
+        },
+      });
+      break;
+    }
+    case "draft_reminder_message": {
+      const outcome = draftReminderMessage(ds, args, period);
+      const reason =
+        typeof args.follow_up_reason === "string"
+          ? args.follow_up_reason
+          : null;
+      if (outcome.ok) {
+        reminderDraft = outcome.draft;
+        result = outcome.draft;
+        steps.push({
+          name,
+          input: {
+            child_alias: outcome.draft.child_alias,
+            period,
+            follow_up_reason: outcome.draft.follow_up_reason,
+          },
+          output: {
+            child_alias: outcome.draft.child_alias,
+            follow_up_reason: outcome.draft.follow_up_reason,
+            status: outcome.draft.status,
+          },
+        });
+      } else {
+        result = {
+          status: "DRAFT_REJECTED",
+          rejection: outcome.rejection,
+        };
+        steps.push({
+          name,
+          input: {
+            child_alias:
+              typeof args.child_alias === "string"
+                ? args.child_alias.slice(0, 80)
+                : "",
+            period,
+            follow_up_reason: reason,
+          },
+          output: {
+            status: "DRAFT_REJECTED",
+            code: outcome.rejection.code,
+          },
+        });
+      }
+      break;
+    }
     default:
       result = {
         error: `Tool tidak dikenal: ${rawName}. Tool yang tersedia: ${AGENT_TOOLS.map((t: any) => t.function.name).join(", ")}`,
       };
   }
 
-  return { result, summary, flags };
+  return { result, summary, flags, reminderDraft };
 }

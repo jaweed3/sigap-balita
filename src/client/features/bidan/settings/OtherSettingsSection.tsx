@@ -35,6 +35,7 @@ export default function OtherSettingsSection(props: {
           type="button"
           class="btn btn-outline btn-sm"
           style={{ "margin-top": "10px" }}
+          aria-pressed={props.sfxOn}
           onClick={props.onToggleSfx}
         >
           Suara aksi: {props.sfxOn ? "Nyala" : "Mati"}

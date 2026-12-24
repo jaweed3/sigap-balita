@@ -1,15 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import {
+  AGENT_TOOL_NAMES,
+  AGENT_TOOLS,
   computeSkdnTool,
   draftHouseholdBrief,
   getChildHistory,
   getCoverageByRt,
   getKaderWorkload,
   getRegisterOverview,
+  proposeHomeVisitQueue,
   scanAll,
   scanView,
   type AgentToolDataset,
 } from "@server/modules/agent/domain/agentTools";
+import { describeToolCall } from "@server/modules/agent/domain/agentTrace";
 import type {
   ChildInput,
   ImmunizationInput,
@@ -151,5 +155,131 @@ describe("agentTools", () => {
     expect(brief.brief).toContain("bukan kesimpulan gizi/diagnosis");
     expect(brief.reasons.length).toBeGreaterThan(0);
     expect(brief.counseling_points.join(" ")).toContain("imunisasi kejar");
+  });
+
+  test("katalog mendaftarkan propose_home_visit_queue dengan skema yang ketat", () => {
+    expect(AGENT_TOOL_NAMES).toContain("propose_home_visit_queue");
+    const tool = AGENT_TOOLS.find(
+      (t: any) => t.function.name === "propose_home_visit_queue",
+    ) as any;
+    expect(tool).toBeDefined();
+    expect(tool.function.parameters.required).toEqual(["period", "items"]);
+    expect(tool.function.parameters.additionalProperties).toBe(false);
+    expect(Object.keys(tool.function.parameters.properties)).toEqual([
+      "period",
+      "items",
+    ]);
+    expect(tool.function.parameters.properties.items.items.properties).toEqual({
+      child_alias: expect.any(Object),
+      reason: expect.any(Object),
+    });
+    expect(JSON.stringify(tool).toLowerCase()).not.toMatch(
+      /child_name|nik|mother_phone|mother_name/,
+    );
+  });
+
+  test("usulan valid menghasilkan antrean pending dengan skor dan alasan kanonis", () => {
+    const ds = dataset();
+    const flags = scanAll(ds, PERIOD);
+    const proposal = proposeHomeVisitQueue(
+      ds,
+      {
+        period: "2026-10", // dikunci server ke periode run
+        items: [
+          {
+            child_alias: "BAL-002",
+            reason:
+              "Karangan model: prioritas tertinggi karena alasan dibuat-buat",
+          },
+          { child_alias: "bal-001", reason: "Karangan model kedua" },
+        ],
+      },
+      PERIOD,
+    );
+    expect(proposal.period).toBe(PERIOD);
+    expect(proposal.status).toBe("PENDING_MIDWIFE_APPROVAL");
+    expect(proposal.rejected).toEqual([]);
+    expect(proposal.notes.join(" ")).toContain(
+      `Periode dikunci server ke ${PERIOD}`,
+    );
+    expect(proposal.notes.join(" ")).toContain("Alasan model diabaikan");
+    // Urutan, skor, dan alasan seluruhnya dari scan kanonis, bukan urutan model.
+    expect(proposal.queue.map((q) => q.child_alias)).toEqual([
+      "BAL-001",
+      "BAL-002",
+    ]);
+    expect(proposal.queue.map((q) => q.priority_score)).toEqual([50, 50]);
+    expect(proposal.queue[1].codes).toEqual(flags[1].codes);
+    expect(proposal.queue[1].reasons).toEqual(flags[1].reasons);
+    expect(
+      proposal.queue.every((q) => q.status === "PENDING_MIDWIFE_APPROVAL"),
+    ).toBe(true);
+    expect(JSON.stringify(proposal)).not.toContain("Karangan model");
+    expect(scanAll(ds, PERIOD)).toEqual(flags); // tanpa efek samping
+  });
+
+  test("alias karangan, tidak terflag, BGM saja, dan duplikat ditolak dengan catatan", () => {
+    const ds = dataset();
+    const proposal = proposeHomeVisitQueue(
+      ds,
+      {
+        period: PERIOD,
+        items: [
+          { child_alias: "BAL-999" },
+          { child_alias: "Aisyah Putri" },
+          { child_alias: "BAL-003" },
+          { child_alias: "BAL-004" },
+          { child_alias: "BAL-002" },
+          { child_alias: "BAL-002" },
+          { child_alias: "BAL-001" },
+        ],
+      },
+      PERIOD,
+    );
+    expect(proposal.queue.map((q) => q.child_alias)).toEqual([
+      "BAL-001",
+      "BAL-002",
+    ]);
+    expect(proposal.rejected.map((r) => [r.child_alias, r.code])).toEqual([
+      [undefined, "UNKNOWN_ALIAS"],
+      [undefined, "UNKNOWN_ALIAS"],
+      ["BAL-003", "NOT_FLAGGED"],
+      ["BAL-004", "BGM_ONLY"],
+      ["BAL-002", "DUPLICATE_ALIAS"],
+    ]);
+    expect(proposal.notes.join(" ")).toContain("5 usulan ditolak");
+    expect(JSON.stringify(proposal)).not.toContain("Aisyah Putri");
+  });
+
+  test("argumen items bukan daftar → antrean kosong dengan catatan, bukan error diam", () => {
+    const proposal = proposeHomeVisitQueue(
+      dataset(),
+      { period: PERIOD, items: "BAL-001" },
+      PERIOD,
+    );
+    expect(proposal.queue).toEqual([]);
+    expect(proposal.status).toBe("PENDING_MIDWIFE_APPROVAL");
+    expect(proposal.notes.join(" ")).toContain("harus berupa daftar");
+  });
+
+  test("jejak agent menerjemahkan propose_home_visit_queue ke bahasa bidan", () => {
+    const step = describeToolCall(
+      "propose_home_visit_queue",
+      {
+        period: PERIOD,
+        accepted: 2,
+        rejected: 1,
+        status: "PENDING_MIDWIFE_APPROVAL",
+      },
+      { taskCount: 2, referralPending: 0 },
+    );
+    expect(step.title).toMatch(/[a-z]/);
+    expect(step.title).not.toBe("propose_home_visit_queue");
+    expect(step.description).toContain("menunggu keputusan bidan");
+    expect(step.facts).toContainEqual({
+      label: "Status antrean",
+      value: "Menunggu persetujuan bidan",
+    });
+    expect(step.description).not.toContain("—");
   });
 });

@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { llmParseConfigFromEnv } from "@server/adapters/llmParse";
 import { sttConfigFromEnv } from "@server/adapters/stt";
 import { llmConfigFromEnv } from "@server/modules/agent/service/llmAgent/config";
-import { resolveSeedPassword } from "@server/modules/demo/service/demoPassword";
 
 /**
  * OPENAI_API_KEY dari environment TIDAK boleh diam-diam mengaktifkan
@@ -41,29 +40,14 @@ describe("config LLM/STT dari env", () => {
   });
 });
 
-describe("resolveSeedPassword", () => {
-  const acak = () => "acak-20-karakter!!";
-
-  test("DEMO_PASSWORD ter-set selalu menang (dev & production)", () => {
-    expect(
-      resolveSeedPassword({ DEMO_PASSWORD: "buatan-operator" }, acak),
-    ).toEqual({ password: "buatan-operator", generated: false });
-    expect(
-      resolveSeedPassword(
-        { DEMO_PASSWORD: "buatan-operator", NODE_ENV: "production" },
-        acak,
-      ),
-    ).toEqual({ password: "buatan-operator", generated: false });
-  });
-
-  test("tanpa env: non-production demo1234, production digenerate acak", () => {
-    expect(resolveSeedPassword({}, acak)).toEqual({
-      password: "demo1234",
-      generated: false,
-    });
-    expect(resolveSeedPassword({ NODE_ENV: "production" }, acak)).toEqual({
-      password: "acak-20-karakter!!",
-      generated: true,
-    });
+describe("isProductionEnv (UNIDA-512)", () => {
+  test("kosong/tidak dikenal = production, development/test eksplisit saja yang longgar", async () => {
+    const { isProductionEnv } = await import("@server/infrastructure/env");
+    expect(isProductionEnv({})).toBe(true);
+    expect(isProductionEnv({ NODE_ENV: "" })).toBe(true);
+    expect(isProductionEnv({ NODE_ENV: "staging" })).toBe(true);
+    expect(isProductionEnv({ NODE_ENV: "production" })).toBe(true);
+    expect(isProductionEnv({ NODE_ENV: "development" })).toBe(false);
+    expect(isProductionEnv({ NODE_ENV: "test" })).toBe(false);
   });
 });

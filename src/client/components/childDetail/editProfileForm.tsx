@@ -1,4 +1,6 @@
 import { Show } from "solid-js";
+import FieldError, { RequiredMark } from "../FieldError";
+import { describedBy, type FieldErrors } from "../../lib/formValidation";
 
 interface EditProfileFormProps {
   editMother: string;
@@ -22,6 +24,8 @@ interface EditProfileFormProps {
   editAllergies: string;
   onEditAllergiesChange: (value: string) => void;
   editError: string;
+  errors: FieldErrors;
+  dirty: boolean;
   busy: boolean;
   onCancel: () => void;
   onSubmit: () => void;
@@ -42,63 +46,133 @@ export default function EditProfileForm(props: EditProfileFormProps) {
   const editError = () => props.editError;
 
   return (
-    <div class="monitor-box" style={{ "margin-top": "14px" }}>
+    <form
+      class="monitor-box"
+      style={{ "margin-top": "14px" }}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        props.onSubmit();
+      }}
+    >
       <strong class="small">Edit profil</strong>
       <span class="small muted">
         {" "}
         — koreksi data register langsung di sini (termasuk field kesehatan
-        opsional, isi hanya bila memang tercatat).
+        opsional, isi hanya bila memang tercatat). Kolom bertanda{" "}
+        <span class="required-mark">*</span> wajib diisi.
       </span>
       <div class="add-form-grid" style={{ "margin-top": "10px" }}>
         <div class="field">
-          <label for="edit-mother">Nama ibu</label>
+          <label for="edit-mother">
+            Nama ibu
+            <RequiredMark />
+          </label>
           <input
             id="edit-mother"
             class="add-input"
+            required
+            aria-invalid={props.errors["edit-mother"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "edit-mother",
+              props.errors["edit-mother"] || undefined,
+            )}
             type="text"
             placeholder="Nama ibu kandung"
             value={editMother()}
             onInput={(e) => props.onEditMotherChange(e.currentTarget.value)}
           />
+          <FieldError
+            id="edit-mother"
+            error={props.errors["edit-mother"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="edit-phone">Nomor WhatsApp ibu</label>
+          <label for="edit-phone">
+            Nomor WhatsApp ibu
+            <RequiredMark />
+          </label>
           <input
             id="edit-phone"
             class="add-input"
+            required
+            aria-invalid={props.errors["edit-phone"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "edit-phone",
+              props.errors["edit-phone"] || undefined,
+            )}
             type="tel"
             inputmode="tel"
             placeholder="08xxxxxxxxxx"
             value={editPhone()}
             onInput={(e) => props.onEditPhoneChange(e.currentTarget.value)}
           />
+          <FieldError
+            id="edit-phone"
+            error={props.errors["edit-phone"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="edit-child">Nama anak</label>
+          <label for="edit-child">
+            Nama anak
+            <RequiredMark />
+          </label>
           <input
             id="edit-child"
             class="add-input"
+            required
+            aria-invalid={props.errors["edit-child"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "edit-child",
+              props.errors["edit-child"] || undefined,
+            )}
             type="text"
             placeholder="Nama balita"
             value={editChild()}
             onInput={(e) => props.onEditChildChange(e.currentTarget.value)}
           />
+          <FieldError
+            id="edit-child"
+            error={props.errors["edit-child"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="edit-dob">Tanggal lahir anak</label>
+          <label for="edit-dob">
+            Tanggal lahir anak
+            <RequiredMark />
+          </label>
           <input
             id="edit-dob"
             class="add-input"
+            required
+            aria-invalid={props.errors["edit-dob"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "edit-dob",
+              props.errors["edit-dob"] || undefined,
+            )}
             type="date"
             value={editDob()}
             onInput={(e) => props.onEditDobChange(e.currentTarget.value)}
           />
+          <FieldError
+            id="edit-dob"
+            error={props.errors["edit-dob"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="edit-sex">Jenis kelamin anak</label>
+          <label for="edit-sex">
+            Jenis kelamin anak
+            <RequiredMark />
+          </label>
           <select
             id="edit-sex"
             class="add-input"
+            required
+            aria-invalid={props.errors["edit-sex"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "edit-sex",
+              props.errors["edit-sex"] || undefined,
+            )}
             value={editSex()}
             onChange={(e) =>
               props.onEditSexChange(e.currentTarget.value as "L" | "P" | "")
@@ -108,16 +182,33 @@ export default function EditProfileForm(props: EditProfileFormProps) {
             <option value="L">Laki-laki</option>
             <option value="P">Perempuan</option>
           </select>
+          <FieldError
+            id="edit-sex"
+            error={props.errors["edit-sex"] || undefined}
+          />
         </div>
         <div class="field">
-          <label for="edit-rt">RT/RW</label>
+          <label for="edit-rt">
+            RT/RW
+            <RequiredMark />
+          </label>
           <input
             id="edit-rt"
             class="add-input"
+            required
+            aria-invalid={props.errors["edit-rt"] ? "true" : undefined}
+            aria-describedby={describedBy(
+              "edit-rt",
+              props.errors["edit-rt"] || undefined,
+            )}
             type="text"
             placeholder="RT 01/RW 05"
             value={editRt()}
             onInput={(e) => props.onEditRtChange(e.currentTarget.value)}
+          />
+          <FieldError
+            id="edit-rt"
+            error={props.errors["edit-rt"] || undefined}
           />
         </div>
         <div class="field">
@@ -171,7 +262,7 @@ export default function EditProfileForm(props: EditProfileFormProps) {
         />
       </div>
       <Show when={editError()}>
-        <div class="alert alert-err">
+        <div class="alert alert-err" role="alert">
           <span>{editError()}</span>
         </div>
       </Show>
@@ -179,9 +270,15 @@ export default function EditProfileForm(props: EditProfileFormProps) {
         style={{
           display: "flex",
           "justify-content": "flex-end",
+          "align-items": "center",
           gap: "8px",
         }}
       >
+        <Show when={props.dirty}>
+          <span class="dirty-indicator" role="status">
+            Ada perubahan belum disimpan
+          </span>
+        </Show>
         <button
           type="button"
           class="btn btn-outline btn-sm"
@@ -189,15 +286,10 @@ export default function EditProfileForm(props: EditProfileFormProps) {
         >
           Batal
         </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          disabled={props.busy}
-          onClick={() => props.onSubmit()}
-        >
+        <button type="submit" class="btn btn-sm" disabled={props.busy}>
           {props.busy ? "Menyimpan…" : "Simpan profil"}
         </button>
       </div>
-    </div>
+    </form>
   );
 }

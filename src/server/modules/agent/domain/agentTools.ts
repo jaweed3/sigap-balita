@@ -23,6 +23,7 @@ export {
 } from "@server/modules/agent/domain/agentTools/register";
 export {
   scanAll,
+  scanTriage,
   scanView,
 } from "@server/modules/agent/domain/agentTools/scanning";
 export { getChildHistory } from "@server/modules/agent/domain/agentTools/childHistory";
@@ -34,3 +35,29 @@ export {
   SAJI_CHECKLIST,
   draftHouseholdBrief,
 } from "@server/modules/agent/domain/agentTools/brief";
+export { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
+export type {
+  CapacityKaderAssignment,
+  CapacityQueueInput,
+} from "@server/modules/agent/domain/capacityQueue";
+export { proposeHomeVisitQueue } from "@server/modules/agent/domain/agentTools/queue";
+export type {
+  ProposedQueueItem,
+  QueueProposal,
+  RejectedProposalItem,
+  WaitlistSummaryItem,
+} from "@server/modules/agent/domain/agentTools/queue";
+export {
+  FOLLOW_UP_REASON_LABELS,
+  FOLLOW_UP_REASONS,
+  composeCanonicalDraft,
+  composeReminderBody,
+  draftReminderMessage,
+} from "@server/modules/agent/domain/agentTools/reminderDraft";
+export type {
+  FollowUpReason,
+  ReminderDraft,
+  ReminderDraftRejection,
+  ReminderDraftResult,
+  ReminderRejectionCode,
+} from "@server/modules/agent/domain/agentTools/reminderDraft";

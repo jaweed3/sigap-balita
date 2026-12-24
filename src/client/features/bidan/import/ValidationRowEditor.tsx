@@ -18,40 +18,51 @@ export default function ValidationRowEditor(props: Props) {
           Perbaiki nilai baris ini lalu simpan — sistem memeriksa ulang sebelum
           masuk data.
         </div>
-        <div class="add-form-grid">
-          <For each={Object.entries(props.draft)}>
-            {([key, value]) => (
-              <div class="field">
-                <label>{FIELD_LABELS[key] ?? key}</label>
-                <input
-                  class="add-input"
-                  value={value}
-                  onInput={(e) =>
-                    props.onFieldChange(key, e.currentTarget.value)
-                  }
-                />
-              </div>
-            )}
-          </For>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            gap: "8px",
-            "margin-top": "10px",
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            props.onSave();
           }}
         >
-          <button type="button" class="btn btn-sm" onClick={props.onSave}>
-            Simpan perbaikan
-          </button>
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            onClick={props.onCancel}
+          <div class="add-form-grid">
+            <For each={Object.entries(props.draft)}>
+              {([key, value]) => (
+                <div class="field">
+                  <label for={`import-fix-${key}`}>
+                    {FIELD_LABELS[key] ?? key}
+                  </label>
+                  <input
+                    id={`import-fix-${key}`}
+                    class="add-input"
+                    value={value}
+                    onInput={(e) =>
+                      props.onFieldChange(key, e.currentTarget.value)
+                    }
+                  />
+                </div>
+              )}
+            </For>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              gap: "8px",
+              "margin-top": "10px",
+            }}
           >
-            Batal
-          </button>
-        </div>
+            <button type="submit" class="btn btn-sm">
+              Simpan perbaikan
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onClick={props.onCancel}
+            >
+              Batal
+            </button>
+          </div>
+        </form>
       </td>
     </tr>
   );

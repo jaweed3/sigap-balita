@@ -1,7 +1,7 @@
 // Konteks bersama alur balasan WA ibu: satu objek diteruskan antar fase
 // (gerbang voice → identitas → guard → register → seleksi anak → efek → jawaban).
 import { uuid } from "@server/infrastructure/db";
-import type { Notifier } from "@server/ports/notifier";
+import type { InboundWhatsAppMessage, Notifier } from "@server/ports/notifier";
 import type { ParentReplyClassification } from "@server/modules/messages/domain/parentReply";
 import type { RegisterDraft } from "@server/modules/messages/domain/parentRegister";
 
@@ -12,7 +12,7 @@ export interface ParentReplyInput {
   fromPhone?: string | null;
   body: string;
   messageId?: string | null;
-  audio?: { bytes: Uint8Array; mimeType?: string } | null;
+  audio?: InboundWhatsAppMessage["audio"];
 }
 
 /** Draf sesi percakapan (wa_conversations.draft_json) untuk alur register WA. */

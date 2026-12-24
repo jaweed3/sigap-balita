@@ -12,7 +12,10 @@ import {
 import { mapRegisterCsvText } from "@server/modules/imports/domain/importNormalize";
 import { wideRegisterToTidy } from "@server/modules/shared/domain/registerWide";
 import { spreadsheetInputToCsvText } from "@server/modules/shared/domain/spreadsheet";
-import { importBundle } from "@server/modules/imports/service/importService";
+import {
+  importBundle,
+  type ImportBundleResult,
+} from "@server/modules/imports/service/importService";
 import { DomainError } from "@server/modules/shared/service/workflowService";
 import {
   getImportDetail,
@@ -34,6 +37,8 @@ type ImportUploadInput = string | ArrayBuffer | Uint8Array;
 
 /** Batas ukuran satu file impor; ditegakkan juga di skema route (`t.File`). */
 export const IMPORT_MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** Batas total semua file dalam satu permintaan impor (UNIDA-510). */
+export const IMPORT_MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 
 function assertImportSize(input: ImportUploadInput, label: string): void {
   const size =
@@ -131,13 +136,35 @@ export async function uploadImportForBidan(
     };
     source = "tiga-file";
   }
-  const result = await importBundle({
-    posyanduId: actor.posyandu_id,
-    uploadedBy: actor.id,
-    period,
-    files: tidy,
-    confirmImmediately: false,
-  });
+  const totalBytes = [
+    tidy.childrenCsv,
+    tidy.measurementsCsv,
+    tidy.immunizationsCsv,
+  ].reduce((sum, text) => sum + new TextEncoder().encode(text).length, 0);
+  if (totalBytes > IMPORT_MAX_TOTAL_BYTES) {
+    throw new DomainError(
+      413,
+      `Total file impor terlalu besar (maksimal ${IMPORT_MAX_TOTAL_BYTES / (1024 * 1024)} MB). Bagi file per periode.`,
+    );
+  }
+  let result: ImportBundleResult;
+  try {
+    result = await importBundle({
+      posyanduId: actor.posyandu_id,
+      uploadedBy: actor.id,
+      period,
+      files: tidy,
+      confirmImmediately: false,
+    });
+  } catch (e) {
+    if (e instanceof DomainError) throw e;
+    // Batas baris/kolom/sel dari parser adalah kesalahan input bidan,
+    // bukan 500: sampaikan pesannya apa adanya.
+    throw new DomainError(
+      400,
+      e instanceof Error ? e.message : "File impor tidak bisa diproses.",
+    );
+  }
   audit({
     posyandu_id: actor.posyandu_id,
     actor_type: "MIDWIFE",

@@ -1,4 +1,4 @@
-import type { ScanFlag } from "@shared/types";
+import type { DataVerificationItem, ScanFlag } from "@shared/types";
 
 /** Interface orkestrasi agen. Implementasi LLM dan deterministik berbagi kontrak ini. */
 export interface AgentRunInput {
@@ -13,6 +13,8 @@ export interface AgentRunResult {
   agentRunId: string;
   mode: "LLM" | "DETERMINISTIC_FALLBACK";
   flags: ScanFlag[];
+  /** Jalur kedua: balita yang datanya perlu diverifikasi bidan sebelum kunjungan. */
+  verification: DataVerificationItem[];
   summary: ReturnType<
     typeof import("@server/modules/agent/domain/scan").computeSKDN
   >;

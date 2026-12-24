@@ -44,6 +44,9 @@ class FakeStorage implements SnapshotStorage, SessionStorage {
   }
 }
 
+const NOW_ISO = new Date().toISOString();
+const LATER_ISO = new Date(Date.now() + 3600_000).toISOString();
+
 const summary = {
   posyandu: null,
   cycle: null,
@@ -81,7 +84,7 @@ describe("snapshot luring kader", () => {
         posyandu_id: user.posyandu_id,
         summary,
         tasks: [task("t1")],
-        saved_at: "2026-12-14T08:00:00.000Z",
+        saved_at: NOW_ISO,
       },
       storage,
     );
@@ -96,21 +99,21 @@ describe("snapshot luring kader", () => {
       user_id: user.id,
       posyandu_id: user.posyandu_id,
       summary,
-      saved_at: "2026-12-14T08:00:00.000Z",
+      saved_at: NOW_ISO,
     };
     saveTodaySnapshot({ ...base, tasks: [task("t1"), task("t2")] }, storage);
     saveBriefSnapshot(
       user.id,
       "t1",
       { child: { child_name: "Ani" } },
-      "2026-12-14T08:05:00.000Z",
+      NOW_ISO,
       storage,
     );
     saveBriefSnapshot(
       user.id,
       "t2",
       { child: { child_name: "Budi" } },
-      "2026-12-14T08:06:00.000Z",
+      NOW_ISO,
       storage,
     );
 
@@ -129,7 +132,7 @@ describe("snapshot luring kader", () => {
         posyandu_id: user.posyandu_id,
         summary,
         tasks: [task("t1")],
-        saved_at: "2026-12-14T08:00:00.000Z",
+        saved_at: NOW_ISO,
       },
       storage,
     );
@@ -137,7 +140,7 @@ describe("snapshot luring kader", () => {
       user.id,
       "t1",
       { status: "COMPLETED", outcome_code: "VISITED_BRING_CHILD" },
-      "2026-12-14T09:00:00.000Z",
+      LATER_ISO,
       storage,
     );
     const snapshot = readSnapshot(user.id, storage);
@@ -145,7 +148,7 @@ describe("snapshot luring kader", () => {
       status: "COMPLETED",
       outcome_code: "VISITED_BRING_CHILD",
     });
-    expect(snapshot?.saved_at).toBe("2026-12-14T09:00:00.000Z");
+    expect(snapshot?.saved_at).toBe(LATER_ISO);
   });
 
   test("removeSnapshot dan clearAllSnapshots tidak menyisakan data", () => {
@@ -154,7 +157,7 @@ describe("snapshot luring kader", () => {
       posyandu_id: user.posyandu_id,
       summary,
       tasks: [],
-      saved_at: "2026-12-14T08:00:00.000Z",
+      saved_at: NOW_ISO,
     };
     saveTodaySnapshot({ ...base, user_id: user.id }, storage);
     saveTodaySnapshot({ ...base, user_id: "u-kader-2" }, storage);
@@ -176,6 +179,50 @@ describe("snapshot luring kader", () => {
     expect(readSnapshot(user.id, storage)).toBeNull();
   });
 
+  test("snapshot basi >7 hari dipurge otomatis dari storage (UNIDA-513)", () => {
+    const storage = new FakeStorage();
+    saveTodaySnapshot(
+      {
+        user_id: user.id,
+        posyandu_id: user.posyandu_id,
+        summary,
+        tasks: [task("t1")],
+        saved_at: new Date(Date.now() - 8 * 24 * 3600_000).toISOString(),
+      },
+      storage,
+    );
+    expect(storage.getItem(snapshotKey(user.id))).not.toBeNull();
+    expect(readSnapshot(user.id, storage)).toBeNull();
+    expect(storage.getItem(snapshotKey(user.id))).toBeNull();
+  });
+
+  test("field sensitif tidak ikut snapshot daftar tugas (UNIDA-513)", () => {
+    const storage = new FakeStorage();
+    saveTodaySnapshot(
+      {
+        user_id: user.id,
+        posyandu_id: user.posyandu_id,
+        summary,
+        tasks: [
+          {
+            ...task("t1"),
+            mother_phone: "6281200000000",
+            health_history: "riwayat",
+            allergies: "kacang",
+            blood_type: "O",
+          } as never,
+        ],
+        saved_at: NOW_ISO,
+      },
+      storage,
+    );
+    const raw = storage.getItem(snapshotKey(user.id)) ?? "";
+    expect(raw).not.toContain("6281200000000");
+    expect(raw).not.toContain("riwayat");
+    expect(raw).not.toContain("kacang");
+    expect(readSnapshot(user.id, storage)?.tasks).toHaveLength(1);
+  });
+
   test("snapshot lama ditandai stale setelah batas usia", () => {
     const saved = "2026-12-10T00:00:00.000Z";
     const now = new Date("2026-12-14T00:00:00.000Z").getTime();
@@ -195,7 +242,7 @@ describe("snapshot luring kader", () => {
 describe("cache sesi luring", () => {
   test("identitas publik tersimpan dan bisa dipakai dalam batas usia", () => {
     const storage = new FakeStorage();
-    saveCachedUser(user, "2026-12-14T08:00:00.000Z", storage);
+    saveCachedUser(user, NOW_ISO, storage);
     const cached = readCachedUser(storage);
     expect(cached?.user).toEqual(user);
     expect(
@@ -216,7 +263,7 @@ describe("cache sesi luring", () => {
     const storage = new FakeStorage();
     storage.setItem("sigap_session_user_v1", JSON.stringify({ user: {} }));
     expect(readCachedUser(storage)).toBeNull();
-    saveCachedUser(user, "2026-12-14T08:00:00.000Z", storage);
+    saveCachedUser(user, NOW_ISO, storage);
     clearCachedUser(storage);
     expect(readCachedUser(storage)).toBeNull();
   });

@@ -11,6 +11,7 @@ import {
   type NotifierContext,
 } from "@server/adapters/baileys/notifier/context";
 import { handleMessagesUpsert } from "@server/adapters/baileys/notifier/inbound";
+import { flushQueuedOutbox } from "@server/adapters/baileys/notifier/outbox";
 
 /**
  * Mulai koneksi Baileys (idempoten). Resolve segera setelah socket
@@ -150,6 +151,10 @@ export async function handleConnectionUpdate(
     const rawId: string | undefined = sock.user?.id;
     ctx.state.phone = rawId ? normalizePhone(rawId.split(/[:@]/)[0]) : null;
     ctx.log("terhubung sebagai nomor posyandu/kader", ctx.state.phone ?? "");
+    // Koneksi pulih: kirim pesan yang sempat antre QUEUED_NOT_SENT.
+    void flushQueuedOutbox(ctx).catch((e) => {
+      ctx.log("flush outbox sesudah connect gagal:", e);
+    });
   } else if (status === "close") {
     const code = update?.lastDisconnect?.error?.output?.statusCode;
     const loggedOut = code === loggedOutCode;
@@ -195,9 +200,12 @@ export async function handleConnectionUpdate(
         });
       }, delay);
     } else {
-      ctx.state.status = "disconnected";
+      // Reconnect habis = error yang terlihat (UI + /ready), bukan
+      // disconnected diam-diam; pesan tetap antre di outbox.
+      ctx.state.status = "error";
       ctx.state.sawQr = false;
       ctx.state.lastError = `Koneksi tidak stabil (berhenti di code ${code ?? "?"} setelah beberapa kali mencoba). Tekan Hubungkan untuk mencoba lagi.`;
+      ctx.log("PERINGATAN: reconnect Baileys berhenti,", ctx.state.lastError);
     }
   }
 }

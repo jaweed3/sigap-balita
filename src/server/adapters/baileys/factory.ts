@@ -1,4 +1,10 @@
-import type { InboundWhatsAppMessage, Notifier } from "@server/ports/notifier";
+import type {
+  InboundWhatsAppMessage,
+  Notifier,
+  OutboundMessage,
+  SendResult,
+} from "@server/ports/notifier";
+import { findPosyandu } from "@server/modules/shared/repository/posyandus";
 import { SimulatedWhatsAppNotifier } from "@server/adapters/simulatedWhatsApp";
 import { BaileysWhatsAppNotifier } from "@server/adapters/baileys/notifier";
 
@@ -10,6 +16,26 @@ export function getBaileysNotifier(): BaileysWhatsAppNotifier {
   return singleton;
 }
 
+/**
+ * Routing per workspace (UNIDA-495): pesan untuk posyandu demo SELALU
+ * simulasi, walau provider global Baileys terhubung — sesi demo publik
+ * tidak boleh mengirim WA nyata ke nomor mana pun. Posyandu tak dikenal
+ * juga jatuh ke simulasi (fail-closed), bukan ke transport asli.
+ */
+export class WorkspaceRoutedNotifier implements Notifier {
+  private readonly simulated = new SimulatedWhatsAppNotifier();
+
+  constructor(private readonly real: Notifier) {}
+
+  async send(message: OutboundMessage): Promise<SendResult> {
+    const posyandu = findPosyandu(message.posyanduId);
+    if (!posyandu || posyandu.kind === "demo") {
+      return this.simulated.send(message);
+    }
+    return this.real.send(message);
+  }
+}
+
 /** Pilih provider dari env: WHATSAPP_PROVIDER=baileys → Baileys, lainnya simulasi. */
 export function createNotifierFromEnv(
   onInbound?: (msg: InboundWhatsAppMessage) => void | Promise<void>,
@@ -17,7 +43,7 @@ export function createNotifierFromEnv(
   if (process.env.WHATSAPP_PROVIDER === "baileys") {
     const notifier = getBaileysNotifier();
     if (onInbound) notifier.setInboundHandler(onInbound);
-    return notifier;
+    return new WorkspaceRoutedNotifier(notifier);
   }
   return new SimulatedWhatsAppNotifier();
 }

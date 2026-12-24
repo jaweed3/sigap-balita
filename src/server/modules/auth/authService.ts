@@ -1,4 +1,4 @@
-import { isBlocklistedSeedPassword } from "@server/modules/demo/service/demoPassword";
+import { isBlocklistedSeedPassword } from "@server/modules/shared/domain/passwordBlocklist";
 import {
   createSession,
   DEMO_SESSION_TTL_MS,

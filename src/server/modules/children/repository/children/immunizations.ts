@@ -111,3 +111,44 @@ export function updateImmunizationImportFields(
     `UPDATE immunizations SET dose_status = ?, date_given = COALESCE(?, date_given), place = COALESCE(?, place) WHERE id = ?`,
   ).run(fields.dose_status, fields.date_given, fields.place, id);
 }
+
+export interface ImmunizationCounts {
+  given: number;
+  missed: number;
+  due: number;
+  total: number;
+}
+
+/** Hitungan imunisasi per balita via agregat SQL (UNIDA-521). */
+export function immunizationCountsByChild(
+  posyanduId: string,
+  childIds?: string[],
+): Map<string, ImmunizationCounts> {
+  const out = new Map<string, ImmunizationCounts>();
+  if (childIds && childIds.length === 0) return out;
+  const scope = childIds
+    ? `AND child_id IN (${childIds.map(() => "?").join(", ")})`
+    : "";
+  const rows = db
+    .query(
+      `SELECT child_id,
+              SUM(dose_status = 'GIVEN') AS given,
+              SUM(dose_status = 'MISSED') AS missed,
+              SUM(dose_status = 'DUE') AS due,
+              COUNT(*) AS total
+       FROM immunizations WHERE posyandu_id = ? ${scope}
+       GROUP BY child_id`,
+    )
+    .all(posyanduId, ...((childIds ?? []) as never[])) as ({
+    child_id: string;
+  } & ImmunizationCounts)[];
+  for (const r of rows) {
+    out.set(r.child_id, {
+      given: r.given ?? 0,
+      missed: r.missed ?? 0,
+      due: r.due ?? 0,
+      total: r.total ?? 0,
+    });
+  }
+  return out;
+}

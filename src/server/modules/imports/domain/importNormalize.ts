@@ -16,6 +16,7 @@ export {
 } from "@server/modules/imports/domain/importNormalize/dates";
 export { parseLooseNumber } from "@server/modules/imports/domain/importNormalize/numbers";
 export {
+  assertCsvRowLimit,
   mapImportRowHeaders,
   mapRegisterCsvText,
   normalizeImportRow,

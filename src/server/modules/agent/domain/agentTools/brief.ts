@@ -35,9 +35,25 @@ export function draftHouseholdBrief(
     "Sampaikan tanda bahaya (anak lemas, tidak mau menyusu, kejang, sesak) harus segera ke fasilitas kesehatan / bidan hari itu juga.",
   );
 
+  if (history.data_verification) {
+    return {
+      child_alias: history.child_alias,
+      rt_rw: history.rt_rw,
+      reasons: [...history.data_verification.reasons],
+      priority_score: 0,
+      saji_checklist: [...SAJI_CHECKLIST],
+      counseling_points: [] as string[],
+      brief: [
+        `Catatan verifikasi data register, balita ${history.child_alias} (${history.rt_rw}), periode ${period}.`,
+        `Data yang perlu diperbaiki atau dikonfirmasi bidan: ${history.data_verification.reasons.join("; ")}.`,
+        "Belum ada brief kunjungan rumah karena data register perlu diverifikasi lebih dulu. Ini bukan kesimpulan gizi atau diagnosis.",
+      ].join("\n"),
+    };
+  }
+
   const lastRows = history.measurements.slice(-3);
   const lines = [
-    `Brief kunjungan rumah — balita ${history.child_alias} (${history.rt_rw}), periode ${period}.`,
+    `Brief kunjungan rumah untuk balita ${history.child_alias} (${history.rt_rw}), periode ${period}.`,
     `Alasan kunjungan: ${history.scan ? history.scan.reasons.join("; ") : "tidak ada tanda layanan terlewat pada periode ini"}.`,
     lastRows.length
       ? `Riwayat timbang terakhir: ${lastRows.map((m) => `${m.period_label} ${m.weight_kg} kg`).join(" → ")}${history.last_weight_change_kg !== null ? ` (perubahan terakhir ${history.last_weight_change_kg} kg)` : ""}.`

@@ -24,7 +24,11 @@ import {
   normalizeBloodType,
   sanitizeOptionalHealthText,
 } from "@shared/healthProfile";
-import { type UserRow } from "@server/modules/users/repository/users";
+import {
+  listKaderAssignmentsByKader,
+  type UserRow,
+} from "@server/modules/users/repository/users";
+import { hasActiveTaskForKaderChild } from "@server/modules/cycles/repository/cycles";
 import { audit } from "@server/modules/shared/repository/audit";
 import { DomainError } from "@server/modules/shared/service/workflow/errors";
 
@@ -40,6 +44,28 @@ export function updateMotherPhone(
 ): { phone: string } {
   const child = getChild(childId, actor.posyandu_id);
   if (!child) throw new DomainError(404, "Balita tidak ditemukan");
+  // UNIDA-498: kader hanya boleh mengubah nomor ibu balita di RT
+  // penugasannya atau yang sedang jadi tugas aktif miliknya. Kader RT
+  // lain tidak boleh mengalihkan nomor ibu (IDOR antar-RT).
+  if (actor.role === "KADER") {
+    const childRt = normalizeRtRw(child.rt_rw) ?? child.rt_rw.trim();
+    const inAssignedRt = listKaderAssignmentsByKader(
+      actor.id,
+      actor.posyandu_id,
+    ).some(
+      (a: { rt_rw: string }) =>
+        (normalizeRtRw(a.rt_rw) ?? a.rt_rw.trim()) === childRt,
+    );
+    if (
+      !inAssignedRt &&
+      !hasActiveTaskForKaderChild(actor.id, actor.posyandu_id, child.id)
+    ) {
+      throw new DomainError(
+        403,
+        "Balita ini di luar wilayah tugas Anda. Minta bidan mengubah nomor WA ibunya.",
+      );
+    }
+  }
   const phone = normalizePhone(rawPhone);
   if (!phone)
     throw new DomainError(

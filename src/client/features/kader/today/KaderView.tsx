@@ -1,7 +1,12 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import Sidebar from "@client/components/Sidebar";
+import {
+  loadSidebarCollapsed,
+  saveSidebarCollapsed,
+} from "@client/lib/sidebarPreference";
 import OnboardingFlow from "@client/components/OnboardingFlow";
 import LoadingOverlay from "@client/components/LoadingOverlay";
+import { PanelLoading } from "@client/components/Alert";
 import FeedbackPopup from "@client/components/FeedbackPopup";
 import WorkReminder from "@client/components/WorkReminder";
 import { useOnboarding } from "@client/lib/useOnboarding";
@@ -13,7 +18,12 @@ import KaderHistoryPage from "@client/features/kader/history/KaderHistoryPage";
 import KaderSettingsPage from "@client/features/kader/settings/KaderSettingsPage";
 import { useKaderData } from "@client/features/kader/shared/useKaderData";
 import type { KaderStatusFilter } from "@client/features/kader/shared/selectors";
-import type { KaderPage } from "@client/features/kader/today/pageTitles";
+import {
+  PAGE_TITLES,
+  type KaderPage,
+} from "@client/features/kader/today/pageTitles";
+import { useKaderHashPage } from "@client/features/kader/today/useKaderHashPage";
+import { titleForAppPage } from "@client/lib/documentTitle";
 import { buildKaderNavItems } from "@client/features/kader/today/buildKaderNavItems";
 import { useKaderActions } from "@client/features/kader/today/useKaderActions";
 import KaderTodayPage from "@client/features/kader/today/KaderTodayPage";
@@ -53,7 +63,7 @@ export default function KaderView(props: {
     applyLocalTaskPatch,
   } = useKaderData(props.user);
 
-  const [page, setPage] = createSignal<KaderPage>("hari");
+  const { page, setPage } = useKaderHashPage();
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const [mobilePane, setMobilePane] = createSignal<"list" | "detail">("list");
   const [statusFilter, setStatusFilter] =
@@ -71,14 +81,23 @@ export default function KaderView(props: {
   const [promisedDate, setPromisedDate] = createSignal("");
   const [dangerConfirmed, setDangerConfirmed] = createSignal(false);
   const [mutationId, setMutationId] = createSignal<string>(crypto.randomUUID());
-  // Sidebar default terlipat (icon rail) supaya konten yang bersih di depan.
-  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(true);
+  // Sidebar default terbuka (label/badge/demo terlihat); pilihan lipat
+  // pengguna diingat per peran (UNIDA-502).
+  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(
+    loadSidebarCollapsed("KADER"),
+  );
+  const toggleSidebar = () => {
+    setSidebarCollapsed((c) => {
+      saveSidebarCollapsed("KADER", !c);
+      return !c;
+    });
+  };
   const {
     show: showOnboarding,
     reopened: reopenedOnboarding,
     close: closeOnboarding,
     reopen: reopenOnboarding,
-  } = useOnboarding("sigap_onboarded_kader_v4");
+  } = useOnboarding("sigap_onboarded_kader_v4", props.user.id);
 
   const selected = createMemo(
     () => tasks().find((t) => t.id === selectedId()) ?? null,
@@ -141,6 +160,20 @@ export default function KaderView(props: {
     run,
   });
 
+  createEffect(() => {
+    document.title = titleForAppPage({
+      pageTitle: PAGE_TITLES[page()],
+      posyanduName: summary()?.posyandu?.name,
+      isDemo: props.user.is_demo,
+    });
+  });
+
+  // Mendarat dari hash/back: halaman malas tetap dimuat seperti via menu.
+  createEffect(() => {
+    if (page() === "wilayah" && !wilayah()) loadWilayah({});
+    if (page() === "riwayat" && !historyLoaded()) loadHistory();
+  });
+
   function retryToday() {
     setErr("");
     setLoading(true);
@@ -158,10 +191,7 @@ export default function KaderView(props: {
       }
     >
       <div class={`app-shell ${sidebarCollapsed() ? "collapsed" : ""}`}>
-        <LoadingOverlay
-          show={loading() || busy()}
-          message={busy() ? "Sebentar ya, lagi diproses…" : undefined}
-        />
+        <LoadingOverlay show={loading() && tasks().length === 0} />
         <FeedbackPopup
           feedback={feedback()}
           onClose={() => setFeedback(null)}
@@ -172,12 +202,13 @@ export default function KaderView(props: {
           items={navItems()}
           activeId={page()}
           collapsed={sidebarCollapsed()}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onToggleCollapse={toggleSidebar}
           onSelect={(id) => goPage(id as KaderPage)}
           onLogout={props.onLogout}
         />
 
-        <main class="main-area">
+        <main class="main-area" aria-busy={busy() || loading()}>
+          <PanelLoading show={busy()} />
           <KaderHeader
             page={page()}
             cycleLabel={

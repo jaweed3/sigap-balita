@@ -8,6 +8,7 @@ export interface MessageRecord {
   recipient_type: string;
   recipient_user_id: string | null;
   recipient_pseudonym: string | null;
+  recipient_phone?: string | null;
   channel?: string;
   template_code: string;
   rendered_body: string | null;
@@ -21,8 +22,8 @@ export interface MessageRecord {
 export function insertMessage(m: MessageRecord): boolean {
   const r = db
     .query(
-      `INSERT OR IGNORE INTO messages (id, posyandu_id, task_id, referral_id, recipient_type, recipient_user_id, recipient_pseudonym, channel, template_code, rendered_body, status, idempotency_key, sent_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO messages (id, posyandu_id, task_id, referral_id, recipient_type, recipient_user_id, recipient_pseudonym, recipient_phone, channel, template_code, rendered_body, status, idempotency_key, sent_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       m.id,
@@ -32,6 +33,7 @@ export function insertMessage(m: MessageRecord): boolean {
       m.recipient_type,
       m.recipient_user_id,
       m.recipient_pseudonym,
+      m.recipient_phone ?? null,
       m.channel ?? "SIMULATED_WHATSAPP",
       m.template_code,
       m.rendered_body,
@@ -132,3 +134,69 @@ export function hasSentTemplateTo(
 }
 
 export { json };
+
+export interface QueuedOutboxRow {
+  id: string;
+  posyandu_id: string;
+  task_id: string | null;
+  recipient_type: string;
+  template_code: string;
+  rendered_body: string | null;
+  /** Nomor tujuan: kolom outbox, fallback nomor ibu dari tugas (baris lama). */
+  phone: string | null;
+  created_at: string;
+}
+
+/**
+ * Pesan WA nyata yang belum terkirim dan menunggu flush (UNIDA-497).
+ * Hanya workspace asli — pesan demo tidak pernah masuk jalur ini.
+ */
+export function listQueuedNotSent(limit = 50): QueuedOutboxRow[] {
+  return db
+    .query(
+      `SELECT m.id, m.posyandu_id, m.task_id, m.recipient_type,
+              m.template_code, m.rendered_body, m.created_at,
+              COALESCE(m.recipient_phone, c.mother_phone) AS phone
+       FROM messages m
+       JOIN posyandus p ON p.id = m.posyandu_id AND p.kind = 'real'
+       LEFT JOIN visit_tasks t ON t.id = m.task_id
+       LEFT JOIN children c ON c.id = t.child_id
+       WHERE m.status = 'QUEUED_NOT_SENT' AND m.channel = 'WA_OUTBOX'
+       ORDER BY m.created_at ASC
+       LIMIT ?`,
+    )
+    .all(limit) as QueuedOutboxRow[];
+}
+
+/** Tandai outbox terkirim; nomor tujuan tidak lagi disimpan sesudahnya. */
+export function markMessageSent(id: string, sentAt: string): void {
+  db.query(
+    `UPDATE messages SET status = 'SENT', channel = 'WHATSAPP_BAILEYS',
+            sent_at = ?, recipient_phone = NULL
+     WHERE id = ? AND status = 'QUEUED_NOT_SENT'`,
+  ).run(sentAt, id);
+}
+
+/** Jumlah pesan WA belum terkirim (readiness/badge jujur). */
+export function countQueuedNotSent(): number {
+  const row = db
+    .query(
+      `SELECT COUNT(*) AS c FROM messages m
+       JOIN posyandus p ON p.id = m.posyandu_id AND p.kind = 'real'
+       WHERE m.status = 'QUEUED_NOT_SENT' AND m.channel = 'WA_OUTBOX'`,
+    )
+    .get() as { c: number };
+  return row.c;
+}
+
+/** Kunci idempotensi yang sudah tercatat (preview pre-reminder exact). */
+export function existingIdempotencyKeys(keys: string[]): Set<string> {
+  if (keys.length === 0) return new Set();
+  const rows = db
+    .query(
+      `SELECT idempotency_key FROM messages
+       WHERE idempotency_key IN (${keys.map(() => "?").join(", ")})`,
+    )
+    .all(...(keys as never[])) as { idempotency_key: string }[];
+  return new Set(rows.map((r) => r.idempotency_key));
+}

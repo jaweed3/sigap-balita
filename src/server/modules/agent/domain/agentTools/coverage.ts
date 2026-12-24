@@ -1,9 +1,13 @@
 import type { AgentToolDataset } from "@server/modules/agent/domain/agentTools/definitions";
-import { scanAll } from "@server/modules/agent/domain/agentTools/scanning";
+import { scanTriage } from "@server/modules/agent/domain/agentTools/scanning";
 
 export function getCoverageByRt(ds: AgentToolDataset, period: string) {
-  const flags = scanAll(ds, period);
+  const triage = scanTriage(ds, period);
+  const flags = triage.needs_visit_flags;
   const flagByChild = new Map(flags.map((f) => [f.child_id, f]));
+  const verificationByChild = new Map(
+    triage.needs_verification_items.map((v) => [v.child_id, v]),
+  );
   const missedByChild = new Map<string, number>();
   for (const im of ds.immunizations) {
     if (im.dose_status === "MISSED")
@@ -21,6 +25,7 @@ export function getCoverageByRt(ds: AgentToolDataset, period: string) {
       max_priority_score: number;
       missed_immunizations: number;
       needs_midwife_review: number;
+      verification_children: number;
     }
   >();
   for (const c of ds.children) {
@@ -31,6 +36,7 @@ export function getCoverageByRt(ds: AgentToolDataset, period: string) {
       max_priority_score: 0,
       missed_immunizations: 0,
       needs_midwife_review: 0,
+      verification_children: 0,
     };
     row.children++;
     const f = flagByChild.get(c.id);
@@ -42,6 +48,7 @@ export function getCoverageByRt(ds: AgentToolDataset, period: string) {
       );
       if (f.needs_midwife_review) row.needs_midwife_review++;
     }
+    if (verificationByChild.has(c.id)) row.verification_children++;
     row.missed_immunizations += missedByChild.get(c.id) ?? 0;
     byRt.set(c.rt_rw, row);
   }

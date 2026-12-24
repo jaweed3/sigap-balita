@@ -38,12 +38,22 @@ export async function dispatchTaskNow(
   updateTaskStatus(t.id, "ASSIGNED", { assigned_at: now });
   const kader = findUserById(t.assigned_kader_id);
   const kaderName = kader?.display_name ?? "Kader";
-  const parentBody = String(
-    templates.REMINDER_PARENT ??
-      "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Anak Ibu belum tercatat ditimbang bulan ini. Balas 1 untuk kunjungan, 2 untuk posyandu.",
-  )
-    .replaceAll("{mother}", t.mother_name ?? "")
-    .replaceAll("{kader}", kaderName);
+  // Tugas dengan draf yang sudah disetujui bidan memakai teks hasil review
+  // itu; tugas lama tanpa draf tetap memakai template posyandu.
+  const approvedDraft =
+    t.reminder_draft_status === "APPROVED" &&
+    typeof t.reminder_draft === "string" &&
+    t.reminder_draft.trim()
+      ? t.reminder_draft
+      : null;
+  const parentBody =
+    approvedDraft ??
+    String(
+      templates.REMINDER_PARENT ??
+        "Assalamu'alaikum Bu {mother}, saya {kader} dari Posyandu. Anak Ibu belum tercatat ditimbang bulan ini. Balas 1 untuk kunjungan, 2 untuk posyandu.",
+    )
+      .replaceAll("{mother}", t.mother_name ?? "")
+      .replaceAll("{kader}", kaderName);
 
   const a = await notifier.send({
     posyanduId,

@@ -1,4 +1,6 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import FieldError, { RequiredMark } from "@client/components/FieldError";
+import { describedBy, focusFirstError } from "@client/lib/formValidation";
 import ReferralStepper from "@client/components/ReferralStepper";
 import {
   REFERRAL_STATUS_LABEL,
@@ -19,6 +21,18 @@ interface ReferralSectionProps {
 export default function ReferralSection(props: ReferralSectionProps) {
   const c = () => props.child;
   const referralReason = () => props.referralReason;
+  const [reasonError, setReasonError] = createSignal("");
+
+  function createReferral() {
+    if (!referralReason().trim()) {
+      setReasonError("Alasan rujukan wajib diisi.");
+      focusFirstError({ "referral-reason": "x" }, ["referral-reason"]);
+      return;
+    }
+    setReasonError("");
+    props.onCreateReferral(referralReason().trim());
+    props.onReferralReasonChange("");
+  }
 
   return (
     <>
@@ -34,26 +48,49 @@ export default function ReferralSection(props: ReferralSectionProps) {
               diputuskan bidan di menu Rujukan, lalu dikirim ke{" "}
               {props.puskesmasName ?? "Puskesmas"}.
             </p>
-            <div class="postpone-row">
-              <input
-                type="text"
-                placeholder="Alasan rujukan… (mis. BB turun 2 bulan, penanda BGM)"
-                value={referralReason()}
-                onInput={(e) =>
-                  props.onReferralReasonChange(e.currentTarget.value)
-                }
-              />
-              <button
-                class="btn btn-amber btn-sm"
-                disabled={props.busyRef || !referralReason().trim()}
-                onClick={() => {
-                  props.onCreateReferral(referralReason().trim());
-                  props.onReferralReasonChange("");
-                }}
-              >
-                {props.busyRef ? "Membuat…" : "Buat Kandidat Rujukan"}
-              </button>
-            </div>
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                createReferral();
+              }}
+            >
+              <div class="field">
+                <label for="referral-reason">
+                  Alasan rujukan
+                  <RequiredMark />
+                </label>
+                <div class="postpone-row">
+                  <input
+                    id="referral-reason"
+                    type="text"
+                    required
+                    aria-invalid={reasonError() ? "true" : undefined}
+                    aria-describedby={describedBy(
+                      "referral-reason",
+                      reasonError() || undefined,
+                    )}
+                    placeholder="Alasan rujukan… (mis. BB turun 2 bulan, penanda BGM)"
+                    value={referralReason()}
+                    onInput={(e) => {
+                      props.onReferralReasonChange(e.currentTarget.value);
+                      if (reasonError()) setReasonError("");
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    class="btn btn-amber btn-sm"
+                    disabled={props.busyRef}
+                  >
+                    {props.busyRef ? "Membuat…" : "Buat Kandidat Rujukan"}
+                  </button>
+                </div>
+                <FieldError
+                  id="referral-reason"
+                  error={reasonError() || undefined}
+                />
+              </div>
+            </form>
           </div>
         }
       >

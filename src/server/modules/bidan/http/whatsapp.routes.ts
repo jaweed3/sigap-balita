@@ -17,8 +17,10 @@ export const whatsappRoutes = new Elysia()
   .get("/whatsapp/status", ({ headers, request }) => {
     const user = requireUser(headers, "BIDAN");
     if (user instanceof Response) return user;
+    // Sesi demo hanya melihat status workspace-nya sendiri: simulasi.
+    // Status/nomor/QR Baileys asli tidak pernah bocor ke demo (UNIDA-495).
     const body =
-      whatsappProviderFromEnv() !== "baileys"
+      user.is_demo === 1 || whatsappProviderFromEnv() !== "baileys"
         ? {
             provider: "simulated",
             status: "simulated",
@@ -31,7 +33,7 @@ export const whatsappRoutes = new Elysia()
     return cachedJson(request, userScope(user), body);
   })
   .post("/whatsapp/connect", async ({ headers }) => {
-    const user = requireUser(headers, "BIDAN");
+    const user = requireUser(headers, "BIDAN", { demo: false });
     if (user instanceof Response) return user;
     if (whatsappProviderFromEnv() !== "baileys") {
       return errorResponse(
@@ -42,7 +44,7 @@ export const whatsappRoutes = new Elysia()
     return { provider: "baileys", ...(await getBaileysNotifier().connect()) };
   })
   .post("/whatsapp/disconnect", async ({ headers }) => {
-    const user = requireUser(headers, "BIDAN");
+    const user = requireUser(headers, "BIDAN", { demo: false });
     if (user instanceof Response) return user;
     if (whatsappProviderFromEnv() !== "baileys") {
       return errorResponse(

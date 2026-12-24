@@ -25,6 +25,8 @@ import {
   type UserRow,
 } from "@server/modules/users/repository/users";
 import { audit } from "@server/modules/shared/repository/audit";
+import { normalizePhone } from "@server/modules/children/domain/phone";
+import { existingIdempotencyKeys } from "@server/modules/messages/repository/messages";
 import { DomainError } from "@server/modules/shared/service/workflow/errors";
 
 /**
@@ -54,21 +56,27 @@ export async function sendPreReminders(
   );
 }
 
-async function sendPreRemindersFor(
-  notifier: Notifier,
+interface PreReminderRecipient {
+  childId: string;
+  motherName: string | null;
+  phone: string;
+  body: string;
+  idempotencyKey: string;
+}
+
+/**
+ * Kriteria penerima pre-reminder yang sama persis untuk preview dan
+ * dispatch (UNIDA-506): anak ACTIVE, umur <=5 tahun pada tanggal
+ * posyandu (kriteria dispatch asli), nomor WA ibu valid ternormalisasi.
+ */
+function collectPreReminderRecipients(
   posyanduId: string,
-  actorId: string | null,
-  actorType: "MIDWIFE" | "SYSTEM",
   input: { posyanduDate: string; offsetDays: number },
-): Promise<{
-  posyandu_date: string;
-  offset_days: number;
+): {
   eligible: number;
-  delivered: number;
-  queued: number;
-  duplicates: number;
-  skipped_no_phone: number;
-}> {
+  skippedNoPhone: number;
+  recipients: PreReminderRecipient[];
+} {
   const { posyanduDate, offsetDays } = input;
   if (!parseIsoDateOnly(posyanduDate)) {
     throw new DomainError(400, "Tanggal posyandu tidak valid");
@@ -111,10 +119,8 @@ async function sendPreRemindersFor(
   }).format(new Date(`${posyanduDate}T00:00:00Z`));
 
   let eligible = 0;
-  let delivered = 0;
-  let queued = 0;
-  let duplicates = 0;
   let skippedNoPhone = 0;
+  const recipients: PreReminderRecipient[] = [];
   const fiveYearsAgo = `${Number(posyanduDate.slice(0, 4)) - 5}${posyanduDate.slice(4)}`;
   for (const child of listChildren(posyanduId)) {
     if (child.status !== "ACTIVE") continue;
@@ -124,25 +130,97 @@ async function sendPreRemindersFor(
     )
       continue;
     eligible++;
-    if (!child.mother_phone) {
+    const phone = normalizePhone(child.mother_phone);
+    if (!phone) {
       skippedNoPhone++;
       continue;
     }
-    const body = template
-      .replaceAll("{mother}", child.mother_name ?? "")
-      .replaceAll("{kader}", kaderNameForRt(child.rt_rw))
-      .replaceAll("{child}", child.child_name ?? child.child_alias)
-      .replaceAll("{date}", dateLabel);
+    recipients.push({
+      childId: child.id,
+      motherName: child.mother_name,
+      phone,
+      body: template
+        .replaceAll("{mother}", child.mother_name ?? "")
+        .replaceAll("{kader}", kaderNameForRt(child.rt_rw))
+        .replaceAll("{child}", child.child_name ?? child.child_alias)
+        .replaceAll("{date}", dateLabel),
+      idempotencyKey: `pre-reminder:${posyanduId}:${child.id}:${posyanduDate}:${offsetDays}`,
+    });
+  }
+  return { eligible, skippedNoPhone, recipients };
+}
+
+/**
+ * Preview exact penerima pre-reminder (UNIDA-506): jumlah yang benar
+ * akan dikirimi (belum pernah terkirim untuk tanggal+offset ini),
+ * yang dilewati karena tanpa nomor valid, dan contoh pesannya.
+ * Tidak mengirim apa pun dan tidak menulis audit kirim.
+ */
+export function previewPreReminders(
+  actor: UserRow,
+  input: { posyanduDate: string; offsetDays: number },
+): {
+  posyandu_date: string;
+  offset_days: number;
+  eligible: number;
+  recipients: number;
+  skipped_no_phone: number;
+  already_sent: number;
+  example_message: string | null;
+} {
+  const { eligible, skippedNoPhone, recipients } = collectPreReminderRecipients(
+    actor.posyandu_id,
+    input,
+  );
+  const already = existingIdempotencyKeys(
+    recipients.map((r) => r.idempotencyKey),
+  );
+  const fresh = recipients.filter((r) => !already.has(r.idempotencyKey));
+  return {
+    posyandu_date: input.posyanduDate,
+    offset_days: input.offsetDays,
+    eligible,
+    recipients: fresh.length,
+    skipped_no_phone: skippedNoPhone,
+    already_sent: recipients.length - fresh.length,
+    example_message: fresh[0]?.body ?? recipients[0]?.body ?? null,
+  };
+}
+
+async function sendPreRemindersFor(
+  notifier: Notifier,
+  posyanduId: string,
+  actorId: string | null,
+  actorType: "MIDWIFE" | "SYSTEM",
+  input: { posyanduDate: string; offsetDays: number },
+): Promise<{
+  posyandu_date: string;
+  offset_days: number;
+  eligible: number;
+  delivered: number;
+  queued: number;
+  duplicates: number;
+  skipped_no_phone: number;
+}> {
+  const { posyanduDate, offsetDays } = input;
+  const { eligible, skippedNoPhone, recipients } = collectPreReminderRecipients(
+    posyanduId,
+    input,
+  );
+  let delivered = 0;
+  let queued = 0;
+  let duplicates = 0;
+  for (const recipient of recipients) {
     const res = await notifier.send({
       posyanduId,
       taskId: null,
       recipientType: "PARENT",
       recipientUserId: null,
-      recipientPseudonym: child.mother_name,
-      recipientPhone: child.mother_phone,
+      recipientPseudonym: recipient.motherName,
+      recipientPhone: recipient.phone,
       templateCode: "PRE_REMINDER_PARENT",
-      renderedBody: body,
-      idempotencyKey: `pre-reminder:${posyanduId}:${child.id}:${posyanduDate}:${offsetDays}`,
+      renderedBody: recipient.body,
+      idempotencyKey: recipient.idempotencyKey,
     });
     if (res.duplicate) duplicates++;
     else if (res.delivered) delivered++;
@@ -181,6 +259,10 @@ export async function sendDuePreReminders(notifier: Notifier): Promise<number> {
   const todayIso = nowIso().slice(0, 10);
   let sent = 0;
   for (const p of listAllPosyandus()) {
+    // Scheduler tidak pernah menyentuh workspace demo (UNIDA-495):
+    // pengingat demo hanya boleh dipicu manual dari sesi demo dan
+    // itupun selalu simulasi lewat WorkspaceRoutedNotifier.
+    if (p.kind === "demo") continue;
     const rule = parseScanConfig(p.scan_config).posyanduScheduleRule;
     if (!rule) continue;
     for (const offset of [2, 1, 0]) {

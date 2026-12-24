@@ -1,69 +1,25 @@
-# Engineering Standards & Coding Guidelines
+# Standar Kerja SigapBalita
 
-## 1. General Principles
+Diperbarui 24 Desember 2026. Panduan lengkap cara kerja kode, lane, review,
+dan perintah cek ada di [`docs/panduan-pengembangan.md`](docs/panduan-pengembangan.md).
 
-- Prioritize readability, maintainability, and correctness.
-- Follow KISS, DRY, YAGNI, and SOLID principles where appropriate.
-- Never sacrifice code quality just to make something work quickly.
-- Avoid unnecessary abstractions and overengineering.
-- Follow the existing project architecture and conventions.
+## Sumber kebenaran dokumentasi
 
-## 2. Function Design
+- Konsep dan scope: [`docs/konsep-dan-scope.md`](docs/konsep-dan-scope.md)
+- Arsitektur: [`docs/arsitektur.md`](docs/arsitektur.md)
+- Timeline dan pelacakan: [`docs/roadmap.md`](docs/roadmap.md)
+- Indeks dokumen hidup dan arsip: [`docs/README.md`](docs/README.md)
 
-- Each function should have one clear responsibility.
-- Keep functions small and focused.
-- Use descriptive names that explain intent.
-- Avoid deeply nested conditions.
-- Extract reusable logic when it genuinely improves readability.
-- Avoid functions with excessive parameters.
-- Avoid side effects unless explicitly necessary.
+## Prinsip umum
 
-## 3. Code Organization
+- Utamakan keterbacaan, pemeliharaan, dan kebenaran; ikuti KISS, DRY, YAGNI, dan SOLID seperlunya.
+- Satu fungsi satu tanggung jawab, kecil dan fokus, dengan nama yang menjelaskan intent.
+- Pisahkan logika bisnis, tampilan, dan akses data; ikuti struktur dan konvensi yang sudah ada.
+- Tangani error yang diharapkan secara eksplisit, validasi input eksternal, dan beri pesan error yang bermakna; jangan menelan exception diam-diam.
+- Jangan menulis ulang kode yang bekerja tanpa kebutuhan, jangan menambah abstraksi tanpa manfaat jelas, dan jangan klaim selesai tanpa verifikasi.
 
-- Separate business logic, UI components, and data access.
-- Keep files focused on a specific responsibility.
-- Avoid oversized files and components.
-- Group related functionality logically.
-- Avoid circular dependencies.
-- Do not duplicate existing utilities or implementations.
+## Batas yang berlaku
 
-## 4. Readability
-
-- Use meaningful variable, function, and class names.
-- Avoid unnecessary comments that simply repeat the code.
-- Add comments for complex logic and non-obvious decisions.
-- Maintain consistent formatting and naming conventions.
-- Prefer straightforward implementations over clever tricks.
-
-## 5. Error Handling
-
-- Handle expected errors explicitly.
-- Never silently swallow exceptions.
-- Validate external inputs.
-- Provide meaningful error messages.
-- Avoid unnecessary try-catch blocks.
-
-## 6. Before Implementing
-
-1. Inspect the existing project structure.
-2. Understand related components and dependencies.
-3. Identify existing reusable utilities.
-4. Plan the implementation before modifying files.
-5. Avoid changing unrelated code.
-
-## 7. After Implementing
-
-1. Review all modified files.
-2. Check for duplicated logic.
-3. Check function responsibilities and file organization.
-4. Remove unused imports, variables, and dead code.
-5. Run relevant tests, lint, and type checks.
-6. Fix issues introduced by the implementation.
-
-## 8. Important Rules
-
-- Do not rewrite working code unnecessarily.
-- Do not create abstractions without a clear benefit.
-- Do not put the entire implementation into one file.
-- Do not claim implementation is complete without verification.
-- Prioritize maintainable code that another developer can understand.
+- Keputusan klinis dan otorisasi antrean ada di bidan; guardrail ditegakkan di server.
+- WhatsApp berupa outbox simulasi, belum terkirim nyata; data demo sintetis, belum ada validasi lapangan atau dampak terukur.
+- Jalankan `bun run check` sebelum minta review, dan koordinasikan lebih dulu bila menyentuh file yang sedang dikerjakan orang lain.

@@ -1,10 +1,11 @@
-import { createMemo, createSignal } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { bidanApi } from "@client/api";
 import {
   nextPosyanduDate,
   type PosyanduScheduleRule,
 } from "@shared/posyanduSchedule";
 import { topPriorityIds } from "@client/features/bidan/shared/selectors";
+import { localTodayIso } from "@client/lib/format";
 import type {
   ActFn,
   QueueFilter,
@@ -50,19 +51,30 @@ export default function VisitsPage(props: VisitsPageProps) {
       null) as PosyanduScheduleRule | null;
   const capacity = () =>
     Number(props.data?.posyandu?.scan_config?.weeklyVisitCapacityPerKader ?? 6);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => localTodayIso();
   const initialRule = (props.data?.posyandu?.scan_config
     ?.posyanduScheduleRule ?? null) as PosyanduScheduleRule | null;
   const [preDate, setPreDate] = createSignal(
-    (initialRule
-      ? nextPosyanduDate(initialRule, new Date().toISOString().slice(0, 10))
-      : null) ?? new Date().toISOString().slice(0, 10),
+    (initialRule ? nextPosyanduDate(initialRule, localTodayIso()) : null) ??
+      localTodayIso(),
   );
   const [preOffset, setPreOffset] = createSignal("2");
   const [preResult, setPreResult] = createSignal("");
   // Kirim manual selalu tertutup secara default — dibuka eksplisit bidan
   // lewat strip pengingat, supaya antrean langsung terlihat.
   const [showManual, setShowManual] = createSignal(false);
+  // Template pengingat untuk pratinjau contoh pesan (UNIDA-506); dimuat
+  // saat modal manual dibuka, gagal muat = template bawaan di pratinjau.
+  const [preTemplate, setPreTemplate] = createSignal("");
+  createEffect(() => {
+    if (!showManual() || preTemplate()) return;
+    bidanApi
+      .settings()
+      .then((s) =>
+        setPreTemplate(s.message_templates?.PRE_REMINDER_PARENT ?? ""),
+      )
+      .catch(() => setPreTemplate(""));
+  });
 
   const nextPosyanduLabel = () => {
     const r = scheduleRule();
@@ -99,7 +111,7 @@ export default function VisitsPage(props: VisitsPageProps) {
         offset_days: Number(preOffset()),
       });
       setPreResult(
-        `Terkirim ${r.delivered + r.queued} pesan ke ibu (eligible ${r.eligible}; ${r.duplicates} sudah pernah dikirim; ${r.skipped_no_phone} tanpa nomor WA).`,
+        `Terkirim ${r.delivered + r.queued} pesan ke ibu, dari ${r.eligible} balita yang memenuhi syarat. ${r.duplicates} sudah pernah dikirimi pengingat ini dan ${r.skipped_no_phone} dilewati karena nomor WA ibu belum tercatat.`,
       );
       return r;
     }, "Pengingat hari posyandu dikirim ke ibu.");
@@ -123,6 +135,8 @@ export default function VisitsPage(props: VisitsPageProps) {
         preResult={preResult()}
         overloads={overloads()}
         capacity={capacity()}
+        childrenTotal={props.data?.children_total ?? null}
+        messageTemplate={preTemplate()}
       />
 
       <VisitsFilterBar
@@ -140,6 +154,10 @@ export default function VisitsPage(props: VisitsPageProps) {
         onOpenTask={props.onOpenTask}
         onApproveRequest={props.onApproveRequest}
         onPostponeRequest={props.onPostponeRequest}
+        onResetFilters={() => {
+          props.onQueryChange("");
+          props.onFilterChange("all");
+        }}
       />
     </>
   );

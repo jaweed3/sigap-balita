@@ -11,3 +11,17 @@ export function isDemoEnabled(
 ): boolean {
   return env.DEMO_ENABLED?.trim().toLowerCase() !== "false";
 }
+
+/**
+ * Mode production yang fail-closed (UNIDA-512): NODE_ENV kosong/tidak
+ * dikenal dianggap production, sehingga `bun start` manual tanpa env
+ * tidak mematikan diam-diam CSRF, cookie Secure/__Host-, HSTS, dan
+ * pengaman reset demo. Pengembangan lokal wajib eksplisit:
+ * NODE_ENV=development (script `bun run dev` sudah menyetelnya).
+ */
+export function isProductionEnv(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const value = env.NODE_ENV?.trim().toLowerCase();
+  return value !== "development" && value !== "test";
+}

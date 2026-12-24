@@ -1,14 +1,17 @@
 import { Show, type JSX } from "solid-js";
 
 interface FileSlotProps {
-  id: string;
   label: string;
   fileName?: string;
-  onPick: (file: File | null) => void;
+  onRemove: () => void;
   children?: JSX.Element;
 }
 
-/** Satu slot pemilih file impor (label + tombol pilih + nama file terpilih). */
+/**
+ * Status satu jenis file impor. Pemilih file hanya ada di dropzone di atas
+ * (satu jalur, UNIDA-508); slot ini hanya menunjukkan yang sudah terpilih
+ * dan memberi jalan membatalkannya.
+ */
 function FileSlot(props: FileSlotProps) {
   return (
     <div class="field">
@@ -21,19 +24,22 @@ function FileSlot(props: FileSlotProps) {
           gap: "8px",
           "align-items": "center",
           "margin-top": "6px",
+          "flex-wrap": "wrap",
         }}
       >
-        <label class="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
-          Pilih file
-          <input
-            id={props.id}
-            type="file"
-            style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"
-            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheetml"
-            onChange={(e) => props.onPick(e.currentTarget.files?.[0] ?? null)}
-          />
-        </label>
-        <span class="small muted">{props.fileName ?? "belum dipilih"}</span>
+        <span class="small muted" role="status">
+          {props.fileName ?? "belum dipilih — pilih lewat kotak di atas"}
+        </span>
+        <Show when={props.fileName}>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            aria-label={`Hapus file ${props.fileName}`}
+            onClick={() => props.onRemove()}
+          >
+            Hapus file
+          </button>
+        </Show>
       </div>
       {props.children}
     </div>
@@ -47,19 +53,24 @@ interface Props {
   measurementsFile: File | null;
   immunizationsFile: File | null;
   onModeChange: (mode: "register" | "triple") => void;
-  onRegisterPick: (file: File | null) => void;
-  onChildrenPick: (file: File | null) => void;
-  onMeasurementsPick: (file: File | null) => void;
-  onImmunizationsPick: (file: File | null) => void;
+  onRegisterRemove: () => void;
+  onChildrenRemove: () => void;
+  onMeasurementsRemove: () => void;
+  onImmunizationsRemove: () => void;
 }
 
-/** Pilihan mode impor dan slot file per jenis. */
+/** Pilihan mode impor dan status file per jenis. */
 export default function ImportFileSlots(props: Props) {
   return (
     <>
-      <div style={{ display: "flex", gap: "8px", "margin-bottom": "14px" }}>
+      <div
+        role="group"
+        aria-label="Jenis paket file impor"
+        style={{ display: "flex", gap: "8px", "margin-bottom": "14px" }}
+      >
         <button
           type="button"
+          aria-pressed={props.mode === "register"}
           class={
             props.mode === "register" ? "btn btn-sm" : "btn btn-outline btn-sm"
           }
@@ -69,6 +80,7 @@ export default function ImportFileSlots(props: Props) {
         </button>
         <button
           type="button"
+          aria-pressed={props.mode === "triple"}
           class={
             props.mode === "triple" ? "btn btn-sm" : "btn btn-outline btn-sm"
           }
@@ -80,10 +92,9 @@ export default function ImportFileSlots(props: Props) {
 
       <Show when={props.mode === "register"}>
         <FileSlot
-          id="import-register"
           label="File register lengkap — satu CSV/XLSX"
           fileName={props.registerFile?.name}
-          onPick={props.onRegisterPick}
+          onRemove={props.onRegisterRemove}
         >
           <div class="small muted" style={{ "margin-top": "4px" }}>
             Satu baris per anak. Kolom <span class="num">bb_2026_01</span> dst
@@ -104,22 +115,19 @@ export default function ImportFileSlots(props: Props) {
 
       <Show when={props.mode === "triple"}>
         <FileSlot
-          id="import-children"
           label="Anak — children.csv/.xlsx"
           fileName={props.childrenFile?.name}
-          onPick={props.onChildrenPick}
+          onRemove={props.onChildrenRemove}
         />
         <FileSlot
-          id="import-measurements"
           label="Penimbangan — measurements.csv/.xlsx"
           fileName={props.measurementsFile?.name}
-          onPick={props.onMeasurementsPick}
+          onRemove={props.onMeasurementsRemove}
         />
         <FileSlot
-          id="import-immunizations"
           label="Imunisasi — immunizations.csv/.xlsx"
           fileName={props.immunizationsFile?.name}
-          onPick={props.onImmunizationsPick}
+          onRemove={props.onImmunizationsRemove}
         />
       </Show>
     </>

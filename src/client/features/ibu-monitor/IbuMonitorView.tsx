@@ -1,6 +1,7 @@
 import { batch, createEffect, createSignal, onMount, Show } from "solid-js";
 import { api, bidanApi, unwrap, type ChildDetail } from "@client/api";
 import LoadingOverlay from "@client/components/LoadingOverlay";
+import { PanelLoading } from "@client/components/Alert";
 import FeedbackPopup, { type Feedback } from "@client/components/FeedbackPopup";
 import IbuMonitorAlerts from "@client/features/ibu-monitor/IbuMonitorAlerts";
 import IbuSearchBar from "@client/features/ibu-monitor/IbuSearchBar";
@@ -156,9 +157,14 @@ export default function IbuMonitorView(props: {
 
   return (
     <div>
-      <LoadingOverlay
-        show={loading() || busyRef()}
-        message={busyRef() ? "Sebentar ya, lagi dibuatkan rujukan…" : undefined}
+      <LoadingOverlay show={loading() && children().length === 0} />
+      <PanelLoading
+        show={busyRef() || (loading() && children().length > 0)}
+        message={
+          busyRef()
+            ? "Sebentar ya, lagi dibuatkan rujukan…"
+            : "Memperbarui daftar…"
+        }
       />
       <FeedbackPopup feedback={feedback()} onClose={() => setFeedback(null)} />
       {/* Gagal muat pertama (belum ada data): overlay ErrorPage custom.
@@ -196,6 +202,13 @@ export default function IbuMonitorView(props: {
           pagination={pagination()}
           onOpen={(id) => setDetailId(id)}
           onPage={(pg) => setPage(pg)}
+          onResetFilters={() =>
+            batch(() => {
+              setQuery("");
+              setStatusFilter("all");
+              setPage(1);
+            })
+          }
         />
       </Show>
 

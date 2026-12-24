@@ -21,6 +21,8 @@ interface WaLogPanelProps {
   onOpenTask?: (taskId: string) => void;
   /** Di dalam popup modal: tanpa chrome panel + judul/deskripsinya sendiri. */
   hideHeader?: boolean;
+  /** Pemulihan empty state kosong total: muat ulang log dari server. */
+  onReload?: () => void;
 }
 
 const FILTERS: { key: WaLogFilter; label: string; tone: string }[] = [
@@ -98,6 +100,15 @@ export default function WaLogPanel(props: WaLogPanelProps) {
               height="72"
             />
             <div class="muted">Belum ada pesan terkirim.</div>
+            <Show when={props.onReload}>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={() => props.onReload?.()}
+              >
+                Muat ulang
+              </button>
+            </Show>
           </div>
         }
       >
@@ -131,9 +142,21 @@ export default function WaLogPanel(props: WaLogPanelProps) {
         <Show
           when={visible().length > 0}
           fallback={
-            <p class="small muted" style={{ margin: "4px 0 0" }}>
-              Tidak ada pesan yang cocok dengan saringan/pencarian ini.
-            </p>
+            <div class="empty-state" style={{ padding: "12px" }}>
+              <div class="muted">
+                Tidak ada pesan yang cocok dengan saringan/pencarian ini.
+              </div>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onClick={() => {
+                  setFilter("all");
+                  setQuery("");
+                }}
+              >
+                Hapus saringan &amp; pencarian
+              </button>
+            </div>
           }
         >
           <For each={groups()}>

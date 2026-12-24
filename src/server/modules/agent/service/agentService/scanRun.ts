@@ -1,8 +1,18 @@
 import { db, json, nowIso, uuid } from "@server/infrastructure/db";
 import { computeSKDN } from "@server/modules/agent/domain/scan";
+import { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
+import { buildEfficiencySummary } from "@server/modules/agent/domain/efficiencySummary";
+import {
+  composeCanonicalDraft,
+  type ReminderDraft,
+} from "@server/modules/agent/domain/agentTools/reminderDraft";
 import type { AgentRunInput, AgentRunResult } from "@server/ports/agent";
-import type { ScanFlag } from "@shared/types";
-import { listChildren } from "@server/modules/children/repository/children";
+import type { DataVerificationItem, ScanFlag } from "@shared/types";
+import {
+  listChildren,
+  listImmunizations,
+  listMeasurements,
+} from "@server/modules/children/repository/children";
 import {
   ACTIVE_TASK_STATUSES,
   insertAgentRun,
@@ -16,7 +26,7 @@ import {
   setAgentRunCycle,
   setCycleAgentRun,
 } from "@server/modules/cycles/repository/cycles";
-import { listKaderAssignments } from "@server/modules/users/repository/users";
+import { listKaderAssignmentsWithLabel } from "@server/modules/users/repository/users";
 import { findPosyandu } from "@server/modules/shared/repository/posyandus";
 import { parseScanConfig } from "@server/modules/settings/domain/bidanSettings";
 import { audit } from "@server/modules/shared/repository/audit";
@@ -64,12 +74,33 @@ export function persistScanRun(
     status: string;
     steps: ToolStepRecord[];
     narrative?: string | null;
+    reminderDrafts?: Record<string, ReminderDraft>;
+    verification: DataVerificationItem[];
   },
 ): AgentRunResult {
   const run = db.transaction(() => {
     const now = nowIso();
     const children = listChildren(input.posyanduId);
-    const assignments = listKaderAssignments(input.posyanduId);
+    const measurements = listMeasurements(input.posyanduId);
+    const immunizations = listImmunizations(input.posyanduId);
+    const dataset = { children, measurements, immunizations };
+    const assignments = listKaderAssignmentsWithLabel(input.posyanduId);
+    const scanConfig = parseScanConfig(
+      findPosyandu(input.posyanduId)?.scan_config,
+    );
+    // Draf dari tool LLM hanya dipakai bila alias, periode, dan statusnya
+    // kanonis; sisanya disusun deterministik dari flag yang sama.
+    const llmDraftByChildId = new Map<string, ReminderDraft>();
+    for (const draft of Object.values(opts.reminderDrafts ?? {})) {
+      const child = children.find((c) => c.child_alias === draft.child_alias);
+      if (
+        child &&
+        draft.period === input.period &&
+        draft.status === "PENDING_MIDWIFE_APPROVAL"
+      ) {
+        llmDraftByChildId.set(child.id, draft);
+      }
+    }
 
     // Satu sumber daftar status aktif dengan tampilan bidan/kader.
     const DOWNSTREAM_ACTIVE = new Set<string>(ACTIVE_TASK_STATUSES);
@@ -105,6 +136,32 @@ export function persistScanRun(
       fromCycleId: previousCycle?.id ?? null,
     };
 
+    const taskFlags = flags.filter((f) =>
+      f.codes.some((c) => c !== "SOURCE_MARKER_BGM"),
+    );
+    // Kapasitas dihitung server dari flag kanonis jalur kunjungan yang sama
+    // untuk fallback dan LLM. Kontrak antrean sadar kapasitas disimpan di
+    // output_summary.capacity_queue (active_queue + waitlist + groups_per_rt)
+    // untuk dipakai UI/approval. Persistensi visit_tasks tetap membuat tugas
+    // PENDING_MIDWIFE_APPROVAL untuk seluruh flag kanonis agar kontrak
+    // 529/530/533 tidak berubah; tidak ada dispatch, dan bidan memakai
+    // active_queue untuk membatasi persetujuan sesuai kapasitas.
+    const capacityQueue = buildCapacityQueue({
+      period: input.period,
+      flags: taskFlags,
+      children,
+      kaderAssignments: assignments,
+      capacityPerKader: scanConfig.weeklyVisitCapacityPerKader,
+    });
+    // Ringkasan efisiensi (UNIDA-534) dihitung server dari capacity_queue dan
+    // register yang sama untuk fallback maupun LLM, dengan asumsi simulasi
+    // yang ikut tertulis di kontrak output run.
+    const efficiencySummary = buildEfficiencySummary({
+      period: input.period,
+      capacityQueue,
+      children,
+    });
+
     const cycleId = uuid();
     const agentRunId = uuid();
 
@@ -125,11 +182,22 @@ export function persistScanRun(
       output_summary: {
         flags: flags.length,
         summary,
+        // Dua jalur triage (UNIDA-533) disimpan di output scan yang sudah ada
+        // agar bidan bisa melihat daftar verifikasi lewat /summary tanpa
+        // kolom tambahan. Penilaian kualitas data, bukan diagnosis.
+        triage: {
+          needs_visit: flags.length,
+          needs_verification: opts.verification.length,
+          verification_items: opts.verification,
+        },
+        // Antrean sadar kapasitas (UNIDA-532): kontrak data bersama UI.
+        // Waitlist berstatus WAITLISTED_NO_TASK dan belum menjadi tugas aktif
+        // sebelum kapasitas dibuka atau bidan menyetujui.
+        capacity_queue: capacityQueue,
+        efficiency_summary: efficiencySummary,
         // Aturan bidan yang dipakai run ini — jejak bahwa bobot/ambang
         // terbaru memang yang menghasilkan antrean ini.
-        scan_config: parseScanConfig(
-          findPosyandu(input.posyanduId)?.scan_config,
-        ),
+        scan_config: scanConfig,
         ...(opts.narrative
           ? { agent_narrative: opts.narrative.slice(0, 2000) }
           : {}),
@@ -152,12 +220,36 @@ export function persistScanRun(
     setAgentRunCycle(agentRunId, cycleId);
     setCycleAgentRun(cycleId, agentRunId);
 
-    const taskFlags = flags.filter((f) =>
-      f.codes.some((c) => c !== "SOURCE_MARKER_BGM"),
-    );
     const steps: ToolStepRecord[] = [
       ...opts.steps,
-      { name: "build_home_visit_queue", output: { tasks: taskFlags.length } },
+      ...(opts.mode === "DETERMINISTIC_FALLBACK"
+        ? [
+            {
+              name: "draft_reminder_message",
+              output: {
+                drafts: taskFlags.length,
+                status: "PENDING_MIDWIFE_APPROVAL",
+              },
+            },
+          ]
+        : []),
+      {
+        name: "build_home_visit_queue",
+        output: {
+          tasks: taskFlags.length,
+          needs_verification: opts.verification.length,
+          capacity_per_kader: capacityQueue.summary.capacity_per_kader,
+          total_capacity: capacityQueue.summary.total_capacity,
+          active_count: capacityQueue.summary.active_count,
+          waitlist_count: capacityQueue.summary.waitlist_count,
+          assumption: capacityQueue.summary.assumption,
+          targeted_visits: efficiencySummary.targeted_visits,
+          blanket_visits: efficiencySummary.blanket_visits,
+          visits_saved: efficiencySummary.visits_saved,
+          savings_percent: efficiencySummary.savings_percent,
+          minutes_per_visit: efficiencySummary.minutes_per_visit,
+        },
+      },
       {
         name: "request_midwife_approval",
         output: { status: "PENDING_MIDWIFE_APPROVAL" },
@@ -181,6 +273,7 @@ export function persistScanRun(
       assignments.find((a) => a.rt_rw === rt)?.kader_user_id ??
       assignments[0]?.kader_user_id;
     const childById = new Map(children.map((c) => [c.id, c]));
+    let draftsCreated = 0;
 
     for (const f of flags) {
       const child = childById.get(f.child_id);
@@ -233,6 +326,9 @@ export function persistScanRun(
         } else {
           const kaderId = kaderForRt(child.rt_rw);
           if (kaderId) {
+            const llmDraft = llmDraftByChildId.get(f.child_id);
+            const draft =
+              llmDraft ?? composeCanonicalDraft(dataset, f, input.period);
             insertTask({
               id: uuid(),
               posyandu_id: input.posyanduId,
@@ -242,9 +338,16 @@ export function persistScanRun(
               reason_flags: reasonFlags,
               priority_score: f.priority_score,
               status: "PENDING_MIDWIFE_APPROVAL",
+              reminder_draft: draft.draft_body,
+              reminder_follow_up_reason: draft.follow_up_reason,
+              reminder_draft_status: "PENDING_MIDWIFE_APPROVAL",
+              reminder_draft_source: llmDraft
+                ? "LLM_TOOL"
+                : "DETERMINISTIC_FALLBACK",
               created_at: now,
               updated_at: now,
             });
+            draftsCreated++;
           }
         }
       }
@@ -275,15 +378,29 @@ export function persistScanRun(
       tool_name: "scan_missing_services",
       payload: {
         flags: flags.length,
+        needs_visit: flags.length,
+        needs_verification: opts.verification.length,
+        reminder_drafts: draftsCreated,
         mode: opts.mode,
         carried_from_cycle_id: carried.fromCycleId,
         carried_approved: carried.approved,
         carried_postponed: carried.postponed,
         skipped_active: carried.skippedActive,
+        capacity_per_kader: capacityQueue.summary.capacity_per_kader,
+        active_count: capacityQueue.summary.active_count,
+        waitlist_count: capacityQueue.summary.waitlist_count,
       },
     });
 
-    return { cycleId, agentRunId, mode: opts.mode, flags, summary, carried };
+    return {
+      cycleId,
+      agentRunId,
+      mode: opts.mode,
+      flags,
+      verification: opts.verification,
+      summary,
+      carried,
+    };
   });
   return run();
 }

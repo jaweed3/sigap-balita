@@ -28,7 +28,7 @@ export const vaccinationsRoutes = new Elysia()
       query: t.Object({
         page: t.Optional(t.Numeric()),
         perPage: t.Optional(t.Numeric()),
-        q: t.Optional(t.String()),
+        q: t.Optional(t.String({ maxLength: 200 })),
         filter: t.Optional(
           t.Union([
             t.Literal("all"),
@@ -65,8 +65,8 @@ export const vaccinationsRoutes = new Elysia()
           t.Literal("DUE"),
           t.Literal("MISSED"),
         ]),
-        date_given: t.Optional(t.String()),
-        place: t.Optional(t.String()),
+        date_given: t.Optional(t.String({ maxLength: 32 })),
+        place: t.Optional(t.String({ maxLength: 200 })),
       }),
     },
   )
@@ -84,15 +84,17 @@ export const vaccinationsRoutes = new Elysia()
     },
     {
       body: t.Object({
-        antigen: t.String(),
+        antigen: t.String({ maxLength: 128 }),
         dose_status: t.Union([
           t.Literal("GIVEN"),
           t.Literal("DUE"),
           t.Literal("MISSED"),
         ]),
-        date_given: t.Optional(t.Union([t.String(), t.Null()])),
-        due_date: t.Optional(t.Union([t.String(), t.Null()])),
-        place: t.Optional(t.Union([t.String(), t.Null()])),
+        date_given: t.Optional(
+          t.Union([t.String({ maxLength: 32 }), t.Null()]),
+        ),
+        due_date: t.Optional(t.Union([t.String({ maxLength: 32 }), t.Null()])),
+        place: t.Optional(t.Union([t.String({ maxLength: 200 }), t.Null()])),
       }),
     },
   )
@@ -114,5 +116,9 @@ export const vaccinationsRoutes = new Elysia()
         ...workflow.updateAntigenCatalog(user, body.antigens),
       }));
     },
-    { body: t.Object({ antigens: t.Array(t.String()) }) },
+    {
+      body: t.Object({
+        antigens: t.Array(t.String({ maxLength: 128 }), { maxItems: 64 }),
+      }),
+    },
   );

@@ -31,6 +31,7 @@ export default function BidanPages(props: {
   onValidated: (id: string) => void;
   onBackImport: () => void;
   onOpenAgent: () => void;
+  onApproveRequest: (task: any) => void;
   onReplayTour: () => void;
   user: PublicUser;
   onLogout: () => void;
@@ -72,6 +73,7 @@ export default function BidanPages(props: {
           onConfirmCloseChange={props.onConfirmCloseChange}
           onConfirmResetChange={props.onConfirmResetChange}
           onOpenTask={props.onOpenTask}
+          isDemo={props.user.is_demo}
         />
       </Show>
 
@@ -92,7 +94,13 @@ export default function BidanPages(props: {
 
       {/* PAGE 4: PINDAIAN AGEN — ringkasan di atas, langkah diterjemahkan backend (domain/agentTrace.ts) */}
       <Show when={props.page === "agent"}>
-        <AgentTracePage data={props.data} busy={props.busy} act={props.act} />
+        <AgentTracePage
+          data={props.data}
+          busy={props.busy}
+          act={props.act}
+          onApproveRequest={props.onApproveRequest}
+          onDataChanged={props.onDataChanged}
+        />
       </Show>
 
       {/* SECTION KHUSUS: PANDUAN — hub bantuan per topik (SKDN di urutan pertama) */}

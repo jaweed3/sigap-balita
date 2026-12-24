@@ -31,7 +31,7 @@ export interface KaderActionsDeps {
   applyLocalTaskPatch: (taskId: string, patch: TaskPatch) => void;
   wilayah: Accessor<any>;
   historyLoaded: Accessor<boolean>;
-  setPage: Setter<KaderPage>;
+  setPage: (next: KaderPage) => void;
   setFeedback: Setter<Feedback | null>;
   reloadToday: () => Promise<any[]>;
   loadBrief: (id: string) => Promise<any>;
