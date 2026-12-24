@@ -1,5 +1,9 @@
 # Mode Luring Lapangan (Kader)
 
+Diperbarui 24 Desember 2026. Status jujur: mode luring tersedia pada build
+produksi, belum ada uji lapangan dengan kader memakai data sendiri, dan belum
+ada dampak terukur yang diklaim.
+
 > Tujuan: kader tetap bisa membuka brief dan mencatat hasil kunjungan saat
 > sinyal hilang, tanpa mengubah alur tiga ketukan dan tanpa menambah aplikasi.
 
@@ -19,11 +23,13 @@
   service worker hanya menyimpan app shell dan aset statis.
 - **Snapshot per pengguna.** Kunci berisi `user_id`; kader lain di perangkat
   yang sama tidak membaca snapshot lama.
-- **Data lama jujur.** Waktu data selalu terlihat saat luring; snapshot > 7 hari
-  ditandai “data lama”.
+- **Data lama jujur.** Waktu data selalu terlihat saat luring; snapshot lebih
+  dari 7 hari dihapus otomatis (`SNAPSHOT_MAX_AGE_MS` di
+  `src/client/lib/offline/snapshot.ts`), bukan sekadar ditandai.
 - **Bukan mode offline penuh.** Halaman Wilayah dan Riwayat tetap butuh
   jaringan; yang dijamin adalah Hari Ini + brief + hasil kunjungan.
-- **Bukan push notification.** Pengingat tetap lewat template WA yang sudah ada.
+- **Bukan push notification.** Pengingat tetap lewat template WA di outbox
+  simulasi, belum terkirim nyata.
 
 ## Cara menguji
 
@@ -35,7 +41,8 @@ bun run build
 bun start                     # http://localhost:3000
 ```
 
-1. Login `kader1`, buka Hari Ini, klik satu tugas sampai brief tampil.
+1. Masuk lewat tombol **Demo** lalu pilih **Kader Sari**, buka Hari Ini, klik
+   satu tugas sampai brief tampil.
 2. Hentikan server (atau matikan jaringan), lalu reload halaman.
 3. Pastikan chip “Luring”, daftar tugas, dan brief tetap terbuka.
 4. Mulai kunjungan + simpan hasil → badge antrean bertambah.

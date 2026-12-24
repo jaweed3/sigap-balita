@@ -63,7 +63,7 @@ Akibatnya screenshot persona tampil polos ala HTML mentah. Temuan
 **teks/alur/data** tetap sah; temuan **rupa/layout** (khususnya Kader
 P1-3) gugur sebagai artefak — lihat bagian akhir `perbaikan.md`.
 Screenshot versi styled (CSS termuat, via driver CDP mentah + Chromium
-CLI) ada di [`screenshots/styled/`](screenshots/styled/); screenshot
+CLI) ada di [`screenshots/styled/`](../../uji-pengguna/screenshots/styled/); screenshot
 persona (bukti langkah, apa adanya) di `screenshots/bidan/` (55 file)
 dan `screenshots/kader/` (30 file).
 

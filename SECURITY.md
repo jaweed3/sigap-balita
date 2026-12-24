@@ -1,6 +1,6 @@
 # Kebijakan Keamanan
 
-SigapBalita menangani data kesehatan balita dan nomor WhatsApp ibu,
+Diperbarui 24 Desember 2026. SigapBalita menangani data kesehatan balita dan nomor WhatsApp ibu,
 jadi laporan keamanan ditangani serius.
 
 ## Melaporkan kerentanan
@@ -30,3 +30,5 @@ sintetis cukup untuk reproduksi.
   kata sandi WhatsApp.
 - Terminasi TLS di reverse proxy/tunnel; cookie sesi production
   berflag `Secure`.
+- WhatsApp pada scope lomba berupa outbox simulasi, belum terkirim nyata;
+  data demo sintetis.
