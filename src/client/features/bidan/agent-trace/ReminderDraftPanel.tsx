@@ -3,6 +3,7 @@ import type { ReminderDraftView } from "@shared/types";
 import { bidanApi } from "@client/api";
 import { childDisplayName } from "@client/lib/format";
 import { describedBy } from "@client/lib/formValidation";
+import { playError, playSuccess } from "@client/lib/sfx";
 import {
   canReviewDraft,
   draftCandidateTasks,
@@ -10,6 +11,9 @@ import {
 } from "@client/features/bidan/agent-trace/reminderDraftView";
 
 type DraftMode = "view" | "edit" | "reject";
+
+const REJECTION_EFFECT_NOTE =
+  "Menolak draf ini ikut menunda tugas kunjungan; tidak ada pesan yang masuk outbox.";
 
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Permintaan gagal. Coba lagi.";
@@ -30,9 +34,6 @@ export default function ReminderDraftPanel(props: {
   const candidates = () => draftCandidateTasks(props.tasks);
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const [views, setViews] = createSignal<Record<string, ReminderDraftView>>({});
-  const [deliveryLabels, setDeliveryLabels] = createSignal<
-    Record<string, string>
-  >({});
   const [mode, setMode] = createSignal<DraftMode>("view");
   const [editText, setEditText] = createSignal("");
   const [editPriority, setEditPriority] = createSignal("0");
@@ -57,8 +58,6 @@ export default function ReminderDraftPanel(props: {
       return derived;
     return views()[task.id] ?? derived;
   };
-  const delivery = () =>
-    selectedTask() ? (deliveryLabels()[selectedTask().id] ?? "") : "";
   const statusTone = () => {
     const status = selectedView()?.status;
     if (status === "Disetujui bidan") return "chip-green";
@@ -86,6 +85,7 @@ export default function ReminderDraftPanel(props: {
       setViews((prev) => ({ ...prev, [taskId]: res.draf }));
     } catch (e: unknown) {
       setLoadError(errorMessage(e));
+      playError();
     } finally {
       setBusy(false);
     }
@@ -143,9 +143,11 @@ export default function ReminderDraftPanel(props: {
       });
       setViews((prev) => ({ ...prev, [task.id]: res.draf }));
       setMode("view");
+      playSuccess();
       props.onDataChanged();
     } catch (e: unknown) {
       setError(errorMessage(e));
+      playError();
     } finally {
       setBusy(false);
     }
@@ -170,6 +172,7 @@ export default function ReminderDraftPanel(props: {
       props.onDataChanged();
     } catch (e: unknown) {
       setError(errorMessage(e));
+      playError();
     } finally {
       setBusy(false);
     }
@@ -182,14 +185,13 @@ export default function ReminderDraftPanel(props: {
     setError("");
     try {
       const res = await bidanApi.approveReminderDraft(task.id);
-      setDeliveryLabels((prev) => ({
-        ...prev,
-        [task.id]: res.pengiriman_label,
-      }));
+      setViews((prev) => ({ ...prev, [task.id]: res.draf }));
       setMode("view");
+      playSuccess();
       props.onDataChanged();
     } catch (e: unknown) {
       setError(errorMessage(e));
+      playError();
     } finally {
       setBusy(false);
     }
@@ -348,6 +350,9 @@ export default function ReminderDraftPanel(props: {
                           }
                         />
                       </div>
+                      <p class="small muted" style={{ margin: 0 }}>
+                        {REJECTION_EFFECT_NOTE}
+                      </p>
                       <div class="agent-draft-actions">
                         <button
                           type="button"
@@ -378,9 +383,13 @@ export default function ReminderDraftPanel(props: {
                           </p>
                         )}
                       </Show>
+                      <Show when={view().status === "Ditolak bidan"}>
+                        <p class="small muted" style={{ margin: 0 }}>
+                          {REJECTION_EFFECT_NOTE}
+                        </p>
+                      </Show>
                       <p class="agent-draft-pengiriman small" role="status">
-                        <strong>Pengiriman:</strong>{" "}
-                        {delivery() || view().pengiriman}
+                        <strong>Pengiriman:</strong> {view().pengiriman}
                       </p>
                       <Show when={view().diedit_oleh}>
                         {(editor) => (

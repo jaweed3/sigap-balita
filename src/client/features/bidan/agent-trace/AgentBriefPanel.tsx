@@ -62,7 +62,7 @@ export default function AgentBriefPanel(props: {
           </Show>
         </p>
         <img
-          class="agent-hero-mascot"
+          class="agent-hero-mascot mascot-bob"
           src={mascotHello}
           alt=""
           aria-hidden="true"

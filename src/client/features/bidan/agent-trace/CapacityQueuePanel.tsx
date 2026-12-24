@@ -5,8 +5,9 @@ import {
   taskStatusLabel,
   taskStatusTone,
 } from "@client/lib/format";
-import { displayText } from "@client/lib/agentModeLabel";
+import { displayQueueNote, displayText } from "@client/lib/agentModeLabel";
 import { evidenceChipLabels } from "@client/features/bidan/agent-trace/toolTraceView";
+import mascotCalm from "@client/assets/mascot-calm.webp"; // tenang — daftar tunggu kosong
 
 function QueueRow(props: {
   item: CapacityQueueItem;
@@ -169,7 +170,7 @@ export default function CapacityQueuePanel(props: {
             </Show>
             <ul class="agent-queue-notes small">
               <For each={s().notes}>
-                {(note) => <li>{displayText(note)}</li>}
+                {(note) => <li>{displayQueueNote(note)}</li>}
               </For>
             </ul>
 
@@ -202,7 +203,8 @@ export default function CapacityQueuePanel(props: {
                   </span>
                 </h3>
                 <p class="small muted" style={{ margin: "0 0 10px" }}>
-                  Menunggu persetujuan bidan sebelum kader bergerak.
+                  Hasil pindai terakhir yang masuk kapasitas kader; keputusan
+                  bidan tercatat per tugas.
                 </p>
                 <Show
                   when={(props.queue?.active_queue.length ?? 0) > 0}
@@ -235,12 +237,18 @@ export default function CapacityQueuePanel(props: {
                   </span>
                 </h3>
                 <p class="small muted" style={{ margin: "0 0 10px" }}>
-                  Terurut risiko, tanpa tugas aktif dan tanpa tombol setujui.
+                  Terurut risiko dari pindaian terakhir, tanpa tugas aktif dan
+                  tanpa tombol setujui.
                 </p>
                 <Show
                   when={(props.queue?.waitlist.length ?? 0) > 0}
                   fallback={
-                    <p class="small muted">Tidak ada anak di daftar tunggu.</p>
+                    <div class="agent-empty-mascot">
+                      <img src={mascotCalm} alt="" aria-hidden="true" />
+                      <p class="small muted" style={{ margin: 0 }}>
+                        Tidak ada anak di daftar tunggu dari pindaian terakhir.
+                      </p>
+                    </div>
                   }
                 >
                   <ol class="agent-queue-list">

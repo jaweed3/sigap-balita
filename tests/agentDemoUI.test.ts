@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 import {
   AGENT_PLAN_STEPS,
+  entriesForPlanStep,
   planStepForTool,
   planStepStates,
 } from "@client/features/bidan/agent-trace/agentPlan";
 import {
   agentModeInfo,
   displayAssumption,
+  displayQueueNote,
   displayText,
 } from "@client/lib/agentModeLabel";
 import {
@@ -23,6 +25,11 @@ import {
 } from "@client/features/bidan/agent-trace/reminderDraftView";
 import { TOOL_NAME_LABEL } from "@client/lib/format";
 import { EFFICIENCY_SIMULATION_LABEL } from "@shared/types";
+import {
+  OUTBOX_SIMULASI_LABEL,
+  REMINDER_DRAFT_PENGIRIMAN_LABELS,
+  reminderDraftPengirimanLabel,
+} from "@shared/reminderDraftLabels";
 
 describe("rencana agent jujur untuk UI bidan", () => {
   test("lima langkah berbahasa Indonesia terhubung ke tool kanonis", () => {
@@ -44,6 +51,39 @@ describe("rencana agent jujur untuk UI bidan", () => {
       expect(planStepForTool(step.tools[0])).toBe(step.id);
     }
     expect(planStepForTool("tool_tidak_dikenal")).toBeNull();
+  });
+
+  test("hitungan kartu rencana sama dengan entri yang ditandai, termasuk tool berulang", () => {
+    const toolNames = [
+      "import_source_exports",
+      "get_child_history",
+      "get_child_history",
+      "get_child_history",
+      "draft_reminder_message",
+      "draft_reminder_message",
+      "request_midwife_approval",
+    ];
+    const entries = toolNames.map((tool_name, index) =>
+      toToolTraceEntry({ tool_name, step_no: index + 1 }, index),
+    );
+    const counts = Object.fromEntries(
+      AGENT_PLAN_STEPS.map((step) => [
+        step.id,
+        entriesForPlanStep(entries, step.id).length,
+      ]),
+    );
+    expect(counts).toEqual({
+      "read-register": 1,
+      "scan-missing": 3,
+      "build-queue": 0,
+      "draft-reminders": 2,
+      "await-approval": 1,
+    });
+    expect(planStepForTool("get_child_history")).toBe("scan-missing");
+    expect(planStepForTool("draft_reminder_message")).toBe("draft-reminders");
+    expect(
+      AGENT_PLAN_STEPS.flatMap((step) => entriesForPlanStep(entries, step.id)),
+    ).toHaveLength(entries.length);
   });
 
   test("status langkah mengikuti jejak tool nyata, bukan animasi karangan", () => {
@@ -108,6 +148,18 @@ describe("indikator mode dan teks jujur", () => {
     expect(displayAssumption("Parameter minutesPerVisit dapat diatur")).toBe(
       "Parameter menit per kunjungan dapat diatur",
     );
+    expect(displayAssumption("Belum ada pengaturan di scan_config bidan")).toBe(
+      "Belum ada pengaturan di pengaturan pindaian bidan",
+    );
+    expect(displayAssumption("Rencana — belum ada")).not.toContain("—");
+    expect(
+      displayAssumption(
+        "Kunjungan terarah adalah 7 anak pada antrean aktif sadar kapasitas yang menunggu persetujuan bidan",
+      ),
+    ).toContain("dari hasil pindai terakhir");
+    expect(
+      displayQueueNote("7 anak muat antrean aktif menunggu persetujuan bidan"),
+    ).toBe("7 anak muat antrean aktif dari hasil pindai terakhir");
   });
 });
 
@@ -258,8 +310,27 @@ describe("tampilan draf pengingat dari tugas", () => {
       reminder_draft_status: "APPROVED",
     });
     expect(approved?.status).toBe("Disetujui bidan");
+    expect(approved?.pengiriman).toBe(OUTBOX_SIMULASI_LABEL);
     expect(canReviewDraft(approved)).toBe(false);
     expect(draftViewFromTask({ id: "x" })).toBeNull();
+  });
+
+  test("label pengiriman dan alasan tindak lanjut identik di semua jalur", () => {
+    const approved = {
+      ...baseTask,
+      status: "APPROVED",
+      reminder_draft_status: "APPROVED",
+    };
+    expect(draftViewFromTask(approved)?.pengiriman).toBe(
+      reminderDraftPengirimanLabel("APPROVED"),
+    );
+    expect(draftViewFromTask(approved)?.alasan_tindak_lanjut).toBe(
+      "Penimbangan belum tercatat",
+    );
+    expect(REMINDER_DRAFT_PENGIRIMAN_LABELS.APPROVED).toBe(
+      OUTBOX_SIMULASI_LABEL,
+    );
+    expect(OUTBOX_SIMULASI_LABEL).not.toContain("saat pengiriman");
   });
 });
 

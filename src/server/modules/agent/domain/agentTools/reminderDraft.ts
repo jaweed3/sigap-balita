@@ -1,5 +1,12 @@
 import type { ScanFlag } from "@shared/types";
+import {
+  FOLLOW_UP_REASON_LABELS,
+  FOLLOW_UP_REASONS,
+  type FollowUpReason,
+} from "@shared/reminderDraftLabels";
 import type { AgentToolDataset } from "@server/modules/agent/domain/agentTools/definitions";
+
+export { FOLLOW_UP_REASON_LABELS, FOLLOW_UP_REASONS, type FollowUpReason };
 import { scanTriage } from "@server/modules/agent/domain/agentTools/scanning";
 
 /**
@@ -9,22 +16,6 @@ import { scanTriage } from "@server/modules/agent/domain/agentTools/scanning";
  * diagnosis, atau janji layanan. Murni domain tanpa DB: tidak ada efek samping
  * kirim, hasil selalu menunggu persetujuan bidan.
  */
-export const FOLLOW_UP_REASONS = [
-  "TINDAK_LANJUT_UMUM",
-  "TIDAK_DITIMBANG",
-  "BERAT_TIDAK_NAIK",
-  "IMUNISASI",
-] as const;
-
-export type FollowUpReason = (typeof FOLLOW_UP_REASONS)[number];
-
-export const FOLLOW_UP_REASON_LABELS: Record<FollowUpReason, string> = {
-  TINDAK_LANJUT_UMUM: "Pengingat layanan umum",
-  TIDAK_DITIMBANG: "Penimbangan belum tercatat",
-  BERAT_TIDAK_NAIK: "Verifikasi hasil timbang",
-  IMUNISASI: "Imunisasi sesuai jadwal",
-};
-
 /**
  * Kode flag kanonis yang boleh dibahas dalam pesan ke ibu. Penanda BGM
  * sengaja tidak masuk: itu perlu tinjauan bidan, bukan kesimpulan otomatis.

@@ -1,8 +1,10 @@
 import { For, Show } from "solid-js";
 import {
   AGENT_PLAN_STEPS,
+  entriesForPlanStep,
   type PlanStepState,
 } from "@client/features/bidan/agent-trace/agentPlan";
+import type { ToolTraceEntry } from "@client/features/bidan/agent-trace/toolTraceView";
 
 /**
  * Rencana agent berupa dekomposisi alur sistem yang benar-benar dijalankan
@@ -15,9 +17,10 @@ export default function AgentPlanPanel(props: {
   onSelectStep: (stepId: string) => void;
   running: boolean;
   hasTrace: boolean;
+  entries: ToolTraceEntry[];
 }) {
   const linkedCount = (stepId: string) =>
-    AGENT_PLAN_STEPS.find((s) => s.id === stepId)?.tools.length ?? 0;
+    entriesForPlanStep(props.entries, stepId).length;
 
   return (
     <section class="panel agent-plan" aria-labelledby="agent-plan-title">

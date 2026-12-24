@@ -162,6 +162,7 @@ export default function AgentTracePage(props: AgentTracePageProps) {
           onSelectStep={selectPlanStep}
           running={running()}
           hasTrace={toolCalls().length > 0}
+          entries={entries()}
         />
 
         <div class="agent-ref-layout">

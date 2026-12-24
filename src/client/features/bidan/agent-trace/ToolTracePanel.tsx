@@ -3,7 +3,10 @@ import type {
   ToolArg,
   ToolTraceEntry,
 } from "@client/features/bidan/agent-trace/toolTraceView";
-import { AGENT_PLAN_STEPS } from "@client/features/bidan/agent-trace/agentPlan";
+import {
+  AGENT_PLAN_STEPS,
+  entriesForPlanStep,
+} from "@client/features/bidan/agent-trace/agentPlan";
 
 function ArgList(props: { title: string; items: ToolArg[] }) {
   return (
@@ -37,7 +40,7 @@ export default function ToolTracePanel(props: {
     AGENT_PLAN_STEPS.find((s) => s.id === props.highlightStepId) ?? null;
   const visible = () =>
     props.highlightStepId
-      ? props.entries.filter((e) => e.planStepId === props.highlightStepId)
+      ? entriesForPlanStep(props.entries, props.highlightStepId)
       : props.entries;
 
   return (

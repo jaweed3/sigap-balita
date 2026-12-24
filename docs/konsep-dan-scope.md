@@ -40,7 +40,7 @@ Agen berperan sebagai pekerja back-office yang menyiapkan daftar, konteks per ru
 - Fallback deterministik tanpa LLM, dengan pipeline dan angka yang sama.
 - Ringkasan efisiensi transparan (UNIDA-534): kontrak `EfficiencySummary` di `/api/summary.efficiency_summary` membandingkan antrean aktif sadar kapasitas dengan kunjungan menyeluruh ke semua balita aktif terdaftar pada periode, memakai asumsi 30 menit per kunjungan yang dapat diatur lewat parameter domain, definisi kunjungan menyeluruh, dan label estimasi simulasi dari data sintetis. Dihitung server identik pada fallback dan LLM, tanpa PII baru, tampil di UI bidan berlabel simulasi, dan belum punya dampak lapangan terukur.
 - UI bidan satu alur agen (UNIDA-531): pada halaman Pindaian Agen, bidan melihat rencana template lima langkah yang terhubung ke jejak tool tersaring (termasuk `propose_home_visit_queue` dan `draft_reminder_message`), indikator mode LLM atau aturan tetap, chip bukti per anak, antrean aktif dan daftar tunggu terpisah, daftar verifikasi data, tinjauan draf pengingat (lihat, edit, tolak, setujui), serta ringkasan efisiensi berlabel simulasi. Persetujuan kunjungan di UI dibatasi ke `active_queue`; rencana adalah dekomposisi alur sistem, bukan reasoning model.
-- Branch integrasi berbasis PR #22 (audit Linear), UNIDA-529 sampai UNIDA-534, UNIDA-531 (UI alur agen bidan), dan ADR 0001 dengan 363 tes lulus.
+- Branch integrasi berbasis PR #22 (audit Linear), UNIDA-529 sampai UNIDA-534, UNIDA-531 (UI alur agen bidan), dan ADR 0001 dengan 367 tes lulus.
 
 ## Scope lock Tech League GDGoC IPB (sisa pekerjaan)
 

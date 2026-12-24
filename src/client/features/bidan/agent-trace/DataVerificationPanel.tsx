@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import type { DataVerificationItem, ScanTriageSummary } from "@shared/types";
 import { displayText } from "@client/lib/agentModeLabel";
+import mascotWonder from "@client/assets/mascot-wonder.webp"; // berpikir — tidak ada data perlu verifikasi
 
 /**
  * Jalur verifikasi data (UNIDA-533): terpisah dari antrean kunjungan,
@@ -41,9 +42,12 @@ export default function DataVerificationPanel(props: {
       <Show
         when={items().length > 0}
         fallback={
-          <p class="small muted" style={{ margin: 0 }}>
-            Tidak ada anak pada jalur verifikasi data dari pindaian terakhir.
-          </p>
+          <div class="agent-empty-mascot">
+            <img src={mascotWonder} alt="" aria-hidden="true" />
+            <p class="small muted" style={{ margin: 0 }}>
+              Tidak ada anak pada jalur verifikasi data dari pindaian terakhir.
+            </p>
+          </div>
         }
       >
         <ul class="agent-verification-list">

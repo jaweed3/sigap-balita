@@ -86,3 +86,13 @@ export function planStepForTool(toolName: string): string | null {
     AGENT_PLAN_STEPS.find((step) => step.tools.includes(toolName))?.id ?? null
   );
 }
+
+/** Entri jejak untuk satu langkah rencana. Dipakai bersama oleh label
+ *  hitungan kartu rencana dan penyaringan panel jejak agar selalu cocok,
+ *  termasuk tool yang dipanggil berulang. */
+export function entriesForPlanStep<T extends { planStepId: string | null }>(
+  entries: readonly T[],
+  stepId: string,
+): T[] {
+  return entries.filter((entry) => entry.planStepId === stepId);
+}

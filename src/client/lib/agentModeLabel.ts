@@ -41,8 +41,24 @@ export function displayText(text: string | null | undefined): string {
     .trim();
 }
 
-/** Asumsi server ditampilkan utuh, hanya nama parameter teknis yang
- *  diganti istilah bahasa bidan tanpa mengubah angka atau makna. */
+/** Asumsi server ditampilkan utuh, hanya nama parameter teknis dan
+ *  kalimat status snapshot lama yang dirapikan tanpa mengubah angka. */
 export function displayAssumption(text: string | null | undefined): string {
-  return displayText(text).replaceAll("minutesPerVisit", "menit per kunjungan");
+  return displayText(text)
+    .replaceAll("minutesPerVisit", "menit per kunjungan")
+    .replaceAll("scan_config bidan", "pengaturan pindaian bidan")
+    .replaceAll("scan_config", "pengaturan pindaian bidan")
+    .replaceAll(
+      "pada antrean aktif sadar kapasitas yang menunggu persetujuan bidan",
+      "pada antrean aktif sadar kapasitas dari hasil pindai terakhir",
+    );
+}
+
+/** Catatan antrean dari snapshot pindaian dibaca netral terhadap
+ *  keputusan bidan yang diambil sesudahnya. */
+export function displayQueueNote(text: string | null | undefined): string {
+  return displayText(text).replaceAll(
+    "muat antrean aktif menunggu persetujuan bidan",
+    "muat antrean aktif dari hasil pindai terakhir",
+  );
 }

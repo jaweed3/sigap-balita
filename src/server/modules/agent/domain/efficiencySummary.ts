@@ -98,9 +98,9 @@ export function buildEfficiencySummary(
     hours_saved: hoursSaved,
     assumptions: [
       `${EFFICIENCY_SIMULATION_LABEL}. Angka ini perbandingan dua skenario dari data demo sintetis, bukan hasil validasi lapangan atau penghematan waktu terukur.`,
-      `Kunjungan terarah adalah ${targetedVisits} anak pada antrean aktif sadar kapasitas yang menunggu persetujuan bidan, dengan kapasitas ${capacity_per_kader} kunjungan per kader; ${waitlist_count} anak lain masuk daftar tunggu tanpa tugas aktif.`,
+      `Kunjungan terarah adalah ${targetedVisits} anak pada antrean aktif sadar kapasitas dari hasil pindai terakhir, dengan kapasitas ${capacity_per_kader} kunjungan per kader; ${waitlist_count} anak lain masuk daftar tunggu tanpa tugas aktif.`,
       `${blanketDefinition} Jumlah pada periode ini: ${blanketVisits} anak.`,
-      `Estimasi jam kader memakai asumsi ${minutesPerVisit} menit per kunjungan, yaitu jumlah kunjungan dikali ${minutesPerVisit} lalu dibagi 60. Parameter minutesPerVisit dapat diatur pada perhitungan domain; belum ada pengaturan menit per kunjungan di scan_config bidan.`,
+      `Estimasi jam kader memakai asumsi ${minutesPerVisit} menit per kunjungan, yaitu jumlah kunjungan dikali ${minutesPerVisit} lalu dibagi 60. Durasi ini belum dapat diatur di pengaturan pindaian bidan.`,
       "Persentase penghematan adalah selisih kunjungan menyeluruh dikurangi kunjungan terarah, dibagi kunjungan menyeluruh lalu dikali 100. Bila kunjungan menyeluruh 0, persentase ditetapkan 0.",
     ],
   };
