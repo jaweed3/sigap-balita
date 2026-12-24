@@ -34,8 +34,10 @@
       "name": "domain-no-io",
       "comment": "Domain murni: tidak boleh mengimpor infra, repositori, adapter, service, atau HTTP.",
       "severity": "error",
-      "from": { "path": "^src/server/domain" },
-      "to": { "path": "^src/server/(infrastructure|repositories|adapters|services|http)" }
+      "from": { "path": "^src/server/modules/[^/]+/domain" },
+      "to": {
+        "path": "^src/server/(infrastructure|repositories|adapters|services|http)|^src/server/modules/[^/]+/(repository|service|routes|http)"
+      }
     },
     {
       "name": "shared-no-app",

@@ -92,7 +92,7 @@
       }
     },
     {
-      "includes": ["src/server/domain/**"],
+      "includes": ["src/server/modules/*/domain/**"],
       "linter": {
         "rules": {
           "style": {
@@ -102,16 +102,25 @@
                 "patterns": [
                   {
                     "group": [
+                      "**/client/**",
                       "**/infrastructure/**",
                       "**/repositories/**",
+                      "**/repository/**",
                       "**/adapters/**",
                       "**/services/**",
+                      "**/service/**",
+                      "**/routes/**",
                       "**/http/**",
+                      "@client/*",
                       "@server/infrastructure/*",
                       "@server/repositories/*",
                       "@server/adapters/*",
                       "@server/services/*",
-                      "@server/http/*"
+                      "@server/http/*",
+                      "@server/modules/*/repository/*",
+                      "@server/modules/*/service/*",
+                      "@server/modules/*/routes/*",
+                      "@server/modules/*/http/*"
                     ]
                   }
                 ]

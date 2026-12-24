@@ -3,7 +3,7 @@
 ## Aturan import
 
 - Pakai alias `@server/*` untuk semua import internal; `@shared/*` untuk tipe/logika murni lintas boundary.
-- `modules/*/domain/**` adalah logika murni: dilarang mengimpor `infrastructure`, `repositories`, `adapters`, `services`, atau `http`.
+- `modules/*/domain/**` adalah logika murni: dilarang mengimpor `infrastructure`, `adapters`, `modules/*/repository`, `modules/*/service`, `modules/*/routes`, atau `modules/*/http`, baik lewat alias `@server/*` maupun path relatif. Aturan `domain-no-io` ditegakkan di Biome `noRestrictedImports` dan `.dependency-cruiser.json` (`check:boundaries`).
 - Server dilarang mengimpor `@client/*`.
 
 ## Struktur

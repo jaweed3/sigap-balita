@@ -73,7 +73,9 @@ makai alias `@client/*`, `@server/*`, `@shared/*`.
   menulis query domain; pengecualian sah hanya koneksi/sesi di `infrastructure/`
   dan seed demo.
 - **`modules/<module>/domain/**` adalah logika murni.** Dilarang mengimpor
-  `infrastructure`, `repository`, `adapters`, `service`, atau `http`.
+  `infrastructure`, `adapters`, `repository`, `service`, atau `routes`/`http`
+  (alias maupun path relatif), ditegakkan oleh `domain-no-io` di Biome dan
+  dependency-cruiser.
 - **Arah dependensi port dan adapter.** Service mengimpor `ports/`, `shared/`,
   dan `domain/`, tidak pernah adapter konkret. Adapter dirangkai di `app.ts`
   atau `infrastructure/` sesuai perannya.

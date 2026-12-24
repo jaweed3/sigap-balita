@@ -18,7 +18,13 @@ Rencana restrukturisasi awal mengasumsikan React + Express serta menganggap `src
 4. **Cascade CSS dipertahankan**: `src/client/styles.css` adalah manifest `@import` dengan urutan asli yang tidak boleh diurutkan ulang; `features/landing/styles/landing.css` dan `components/agentMode/styles/agent-mode.css` mengikuti aturan yang sama.
 5. **Guardrails di `bun run check`** (juga di CI `.github/workflows/check.yml`):
    - Biome `noRestrictedImports` untuk boundary client/server/domain/shared.
-   - `dependency-cruiser` (`.dependency-cruiser.json`) untuk aturan boundary + `no-circular`.
+     Aturan domain murni memantau `src/server/modules/*/domain/**`: domain modul
+     dilarang mengimpor `infrastructure`, `adapters`, `repository`, `service`,
+     `routes`/`http`, atau `@client/*` lewat alias maupun path relatif.
+   - `dependency-cruiser` (`.dependency-cruiser.json`) untuk aturan boundary +
+     `no-circular`, termasuk `domain-no-io` dari
+     `^src/server/modules/[^/]+/domain` ke lapisan IO dan lapisan non-domain
+     dalam modul mana pun.
    - `knip` (`knip.json`) untuk file mati & dependency tak terpakai.
 6. **Tests tetap terpusat di `tests/`** dengan `tests/helpers/` untuk scenario builder. Banyak dokumen arsip merujuk path `tests/<nama>.test.ts`; memindahkannya akan memalsukan catatan historis tanpa manfaat teknis yang sepadan.
 

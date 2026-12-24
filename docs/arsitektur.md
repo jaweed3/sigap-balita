@@ -49,15 +49,21 @@ Sembilan tool yang tersedia saat ini (`@server/modules/agent/domain/agentTools`)
 | --- | --- |
 | `get_register_overview` | Orientasi umum isi register periode berjalan |
 | `compute_skdn` | Hitung S/K/D/N dan rasio cakupan kanonis |
-| `scan_missing_services` | Pindai layanan terlewat per anak beserta alasannya; ringkasan dua jalur kunjungan dan verifikasi data |
+| `scan_missing_services` | Pindai layanan terlewat per anak beserta alasannya; ringkasan dua jalur kunjungan dan verifikasi data, plus ringkasan kapasitas kader (UNIDA-532) |
 | `get_child_history` | Telusuri riwayat satu balita berdasarkan `child_alias`, termasuk status verifikasi data |
 | `get_coverage_by_rt` | Periksa cakupan per RT, termasuk anak yang perlu verifikasi |
 | `get_kader_workload` | Periksa beban kader per wilayah dan kapasitas mingguan |
 | `draft_household_brief` | Susun brief kunjungan SAJI dari data terstruktur |
-| `propose_home_visit_queue` | Usulkan antrean kunjungan tervalidasi server, menolak alias jalur verifikasi dan kandidat tanpa flag (UNIDA-529) |
+| `propose_home_visit_queue` | Usulkan antrean kunjungan tervalidasi server, menolak alias jalur verifikasi dan kandidat tanpa flag (UNIDA-529), serta menyertakan kapasitas kader, alasan urutan bahasa bidan, dan daftar tunggu (UNIDA-532) |
 | `draft_reminder_message` | Susun draf pengingat kanonis tanpa PII atau diagnosis, menunggu review bidan (UNIDA-530) |
 
 Keduanya tool aksi tetap berhenti di gerbang bidan. Endpoints `/api/tasks/:id/reminder-draft` menyediakan lihat, edit, tolak, dan setujui draf; UI bidan untuk review draf dan daftar verifikasi data masih belum dibuat (lihat `docs/konsep-dan-scope.md`).
+
+## Antrean sadar kapasitas kader (UNIDA-532)
+
+`buildCapacityQueue` di `src/server/modules/agent/domain/capacityQueue.ts` membagi flag jalur kunjungan kanonis menjadi `active_queue` (`ACTIVE_PENDING_MIDWIFE_APPROVAL`) dan `waitlist` (`WAITLISTED_NO_TASK`) berdasarkan kapasitas per kader dari pengaturan bidan dan penugasan per RT, dengan alasan urutan bahasa bidan tanpa PII. Perhitungan yang sama dipakai fallback deterministik, tool LLM, dan `persistScanRun`, lalu disimpan sebagai `capacity_queue` pada output run dan dikontrakkan di `/api/summary.capacity_queue` lewat tipe bersama di `@shared/types`.
+
+Batas yang berlaku saat ini: persistensi `visit_tasks` tetap membuat seluruh flag kanonis berstatus `PENDING_MIDWIFE_APPROVAL`, bukan hanya yang muat di `active_queue`; pembatasan persetujuan bidan mengikuti `active_queue`, tanpa dispatch otomatis, dan UI daftar tunggu belum dibuat.
 
 ## Guardrail, privasi, dan angka kanonis
 
@@ -65,6 +71,7 @@ Keduanya tool aksi tetap berhenti di gerbang bidan. Endpoints `/api/tasks/:id/re
 - **`child_alias` tanpa data identitas ke model.** Model hanya menerima kode register `child_alias` sebagai referensi balita. Nama anak, NIK, dan nomor ibu tidak dikirim ke model; narasi disanitasi dari kode alias. Tidak ada NIK yang disimpan di MVP.
 - **Angka kanonis dari server.** Flags, skor prioritas, dan SKDN yang disimpan adalah keluaran penuh tool server, bukan hasil saringan atau karangan model. Tool tak dikenal atau anak tak ditemukan dikembalikan sebagai error untuk dicoba ulang.
 - **Scoping dan minimalisasi data.** Setiap query operasional dibatasi `posyandu_id`, akses kader dibatasi kepemilikan tugas, nomor WA ditampilkan ter-mask di daftar, dan ekspor CSV hanya memakai alias anak.
+- **Domain murni tanpa IO.** `src/server/modules/*/domain/**` dilarang mengimpor `infrastructure`, `adapters`, `repository`, `service`, `routes`/`http`, atau client. Aturan `domain-no-io` ditegakkan di `biome.json` dan `.dependency-cruiser.json`, bukan sekadar konvensi.
 - **WhatsApp outbox simulasi.** Untuk scope lomba, notifikasi dan balasan berjalan di outbox simulasi dan endpoint jembatan inbound, belum terkirim nyata. Adapter Baileys tersedia di kode sebagai opsi konfigurasi, tetapi tidak ada pengiriman WhatsApp sungguhan yang diverifikasi.
 
 ## Fallback deterministik tanpa LLM

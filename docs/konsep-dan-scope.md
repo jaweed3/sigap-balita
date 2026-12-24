@@ -33,20 +33,21 @@ Agen berperan sebagai pekerja back-office yang menyiapkan daftar, konteks per ru
 - Dua tool aksi: `propose_home_visit_queue` (UNIDA-529) dan `draft_reminder_message` (UNIDA-530), keduanya tervalidasi server dan tetap menunggu keputusan bidan.
 - Review draf pengingat bidan lewat endpoint lihat, edit teks dan prioritas, tolak, dan setujui (`/api/tasks/:id/reminder-draft`).
 - Triage sadar ketidakpastian (UNIDA-533): jalur kunjungan dan jalur verifikasi data dipisahkan, ringkasan dua jalur tersedia di `/api/summary.scan_triage`.
+- Antrean sadar kapasitas kader (UNIDA-532): antrean aktif terurut risiko dibatasi kapasitas per kader, sisanya masuk daftar tunggu `WAITLISTED_NO_TASK` tanpa tugas aktif, dengan alasan urutan bahasa bidan dan kontrak `CapacityQueue` di `/api/summary.capacity_queue`. Perhitungan kapasitas di server identik antara fallback dan LLM, dan alias jalur verifikasi ditolak. Batas: persistensi `visit_tasks` masih membuat seluruh flag kanonis berstatus `PENDING_MIDWIFE_APPROVAL`, sedangkan persetujuan bidan dibatasi `active_queue`.
 - Human-in-the-loop di server dengan status `PENDING_MIDWIFE_APPROVAL` dan audit setiap pemanggilan tool.
 - Guardrail `child_alias`: model hanya menerima kode register, tanpa nama anak, NIK, atau nomor ibu.
 - Angka kanonis dari server; hasil tool tidak disaring atau dikarang ulang oleh model.
 - Fallback deterministik tanpa LLM, dengan pipeline dan angka yang sama.
-- Branch integrasi berbasis PR #22 (audit Linear), UNIDA-529, UNIDA-530, UNIDA-533, dan ADR 0001 dengan 334 tes lulus.
+- Branch integrasi berbasis PR #22 (audit Linear), UNIDA-529, UNIDA-530, UNIDA-532, UNIDA-533, dan ADR 0001 dengan 344 tes lulus.
 
 ## Scope lock Tech League GDGoC IPB (sisa pekerjaan)
 
-Sudah terintegrasi di server: P0 tool aksi `propose_home_visit_queue` dan `draft_reminder_message` beserta review bidan, serta inovasi B triage sadar ketidakpastian pada jalur server.
+Sudah terintegrasi di server: P0 tool aksi `propose_home_visit_queue` dan `draft_reminder_message` beserta review bidan, inovasi A antrean sadar kapasitas kader dengan daftar tunggu pada kontrak `CapacityQueue`, serta inovasi B triage sadar ketidakpastian pada jalur server.
 
 Yang berikut belum selesai dan tidak boleh diklaim sebagai fitur jadi:
 
 - **P0 UI:** halaman bidan untuk daftar verifikasi data dan review draf pengingat, chip bukti, serta indikator mode LLM yang baru (saat ini baru ada baris mode pada jejak agen).
-- **Inovasi A:** antrean sadar kapasitas kader per RT dengan daftar tunggu. Konfigurasi kapasitas mingguan dan tampilan beban kader sudah ada, tetapi mekanisme daftar tunggu belum diimplementasikan.
+- **Inovasi A (sisa UI dan alur approval):** kontrak antrean aktif dan daftar tunggu sudah dihitung server, tetapi UI bidan untuk daftar tunggu, pembukaan kapasitas, dan pembatasan persetujuan ke `active_queue` belum dibuat. Persistensi `visit_tasks` masih mencatat seluruh flag kanonis sebagai `PENDING_MIDWIFE_APPROVAL`.
 - **Inovasi D:** ringkasan efisiensi transparan berlabel estimasi simulasi, tanpa klaim dampak terukur di lapangan.
 
 ## Yang sengaja tidak dibawa
@@ -61,4 +62,4 @@ Yang berikut belum selesai dan tidak boleh diklaim sebagai fitur jadi:
 - WhatsApp masih berupa outbox simulasi, belum ada pesan yang terkirim nyata. Semua dokumentasi menyebutnya sebagai simulasi.
 - Data demo di `sample-data/` sintetis (48 anak), dibuat mengikuti format publik, bukan data pasien asli.
 - Belum ada validasi lapangan dengan bidan/kader menggunakan data sendiri, dan belum ada dampak terukur yang diklaim.
-- Tool aksi, review draf, dan triage dua jalur sudah ada di server, tetapi UI bidan untuk keduanya, inovasi A, dan inovasi D masih belum selesai. Rincian status ada di `docs/roadmap.md` dan fondasi teknis di `docs/arsitektur.md`.
+- Tool aksi, review draf, triage dua jalur, dan kontrak antrean sadar kapasitas sudah ada di server, tetapi UI bidan untuk review/verifikasi, daftar tunggu inovasi A, dan inovasi D masih belum selesai; persistensi tugas belum membatasi flag `PENDING_MIDWIFE_APPROVAL` ke antrean aktif. Rincian status ada di `docs/roadmap.md` dan fondasi teknis di `docs/arsitektur.md`.
