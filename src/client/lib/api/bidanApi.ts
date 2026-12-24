@@ -67,9 +67,17 @@ export const bidanApi = {
         .rows({ rowId })
         .fix.post({ payload }),
     ),
-  importRows: (id: string, file: string, page: number, perPage = 25) =>
+  importRows: (
+    id: string,
+    file: string,
+    page: number,
+    perPage = 25,
+    verdict?: "REJECTED" | "DUPLICATE" | "ACCEPTED",
+  ) =>
     typed<ImportRowsResult>(
-      api.api.imports({ id }).rows.get({ query: { file, page, perPage } }),
+      api.api
+        .imports({ id })
+        .rows.get({ query: { file, page, perPage, verdict } }),
     ),
   // Unggah multipart langsung via fetch: treaty tidak meneruskan FormData
   // file dengan mulus, dan respons error memakai bentuk yang sama.

@@ -1,14 +1,12 @@
-import { createSignal, Show, type Accessor, type Setter } from "solid-js";
+import { createSignal, Show, type Setter } from "solid-js";
 import type { ImportRunDetail } from "@client/api";
 import { PanelLoading } from "@client/components/Alert";
-import type { ActFn } from "@client/features/bidan/shared/types";
 import {
   currentPeriodLabel,
   isValidPeriodText,
 } from "@client/features/bidan/import/helpers";
 import ImportDropzone from "@client/features/bidan/import/ImportDropzone";
 import ImportFileSlots from "@client/features/bidan/import/ImportFileSlots";
-import ImportStatusSummary from "@client/features/bidan/import/ImportStatusSummary";
 import { useImportPanelActions } from "@client/features/bidan/import/useImportPanelActions";
 
 export {
@@ -27,16 +25,17 @@ export type { ImportFileKind } from "@client/features/bidan/import/helpers";
  * (Format 2) atau 3 CSV tidy → halaman Validasi Impor per baris →
  * konfirmasi bidan. Agen hanya boleh berjalan atas impor yang sudah
  * terkonfirmasi (guard di server).
+ *
+ * Tampilan satu kolom terfokus: deteksi otomatis menjadi default, pilihan
+ * manual dan status impor terakhir ditempatkan di bagian sekunder agar
+ * bidan tidak dihadapkan pada banyak panel sekaligus.
  */
 export default function ImportPanel(props: {
-  act: ActFn;
   /** Dipanggil sesudah unggahan tervalidasi — halaman induk berpindah ke Validasi Impor. */
   onValidated?: (importRunId: string) => void;
   /** Detail impor terakhir — dimiliki halaman induk (kartu Riwayat membacanya). */
-  detail: Accessor<ImportRunDetail | null>;
   setDetail: Setter<ImportRunDetail | null>;
 }) {
-  const act = props.act;
   // Default periode = bulan berjalan (bukan impor terakhir, yang bisa basi
   // dan diam-diam salah label). File yang dipilih akan menimpanya bila isi
   // file menunjukkan periode lain.
@@ -48,8 +47,6 @@ export default function ImportPanel(props: {
   const [immunizationsFile, setImmunizationsFile] = createSignal<File | null>(
     null,
   );
-  const detail = props.detail;
-  const setDetail = props.setDetail;
   const [localError, setLocalError] = createSignal("");
   const [uploading, setUploading] = createSignal(false);
   const initialMode: "register" | "triple" = (() => {
@@ -65,10 +62,10 @@ export default function ImportPanel(props: {
   const [registerFile, setRegisterFile] = createSignal<File | null>(null);
   const [detectNote, setDetectNote] = createSignal("");
   const [unknownFile, setUnknownFile] = createSignal<File | null>(null);
+  const [showManual, setShowManual] = createSignal(false);
 
-  const { chooseMode, maybeDetectPeriod, applyFiles, upload, confirm } =
+  const { chooseMode, maybeDetectPeriod, applyFiles, upload } =
     useImportPanelActions({
-      act,
       onValidated: props.onValidated,
       period,
       setPeriod,
@@ -82,12 +79,11 @@ export default function ImportPanel(props: {
       setImmunizationsFile,
       registerFile,
       setRegisterFile,
-      setDetail,
+      setDetail: props.setDetail,
       setLocalError,
       setUploading,
       setDetectNote,
       setUnknownFile,
-      detail,
     });
 
   /** Pemulihan file tak dikenal: bidan menentukan jenisnya sekali. */
@@ -151,18 +147,49 @@ export default function ImportPanel(props: {
           onFiles={(files) => void applyFiles(files)}
         />
 
-        <ImportFileSlots
-          mode={mode()}
-          registerFile={registerFile()}
-          childrenFile={childrenFile()}
-          measurementsFile={measurementsFile()}
-          immunizationsFile={immunizationsFile()}
-          onModeChange={chooseMode}
-          onRegisterRemove={() => setRegisterFile(null)}
-          onChildrenRemove={() => setChildrenFile(null)}
-          onMeasurementsRemove={() => setMeasurementsFile(null)}
-          onImmunizationsRemove={() => setImmunizationsFile(null)}
-        />
+        <div class="impor-template-row">
+          <a
+            class="btn btn-outline btn-sm"
+            href="/template-register.csv"
+            download="template-register.csv"
+          >
+            Unduh template register
+          </a>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            aria-expanded={showManual()}
+            onClick={() => setShowManual((v) => !v)}
+          >
+            {showManual() ? "Sembunyikan pilihan manual" : "Ubah pilihan file"}
+          </button>
+          <a class="btn btn-outline btn-sm" href="#/panduan">
+            Lihat Panduan
+          </a>
+          <button
+            type="button"
+            class="btn btn-sm impor-submit"
+            disabled={uploading()}
+            onClick={upload}
+          >
+            Unggah &amp; validasi
+          </button>
+        </div>
+
+        <Show when={showManual()}>
+          <ImportFileSlots
+            mode={mode()}
+            registerFile={registerFile()}
+            childrenFile={childrenFile()}
+            measurementsFile={measurementsFile()}
+            immunizationsFile={immunizationsFile()}
+            onModeChange={chooseMode}
+            onRegisterRemove={() => setRegisterFile(null)}
+            onChildrenRemove={() => setChildrenFile(null)}
+            onMeasurementsRemove={() => setMeasurementsFile(null)}
+            onImmunizationsRemove={() => setImmunizationsFile(null)}
+          />
+        </Show>
 
         <Show when={unknownFile()}>
           {(file) => (
@@ -219,26 +246,6 @@ export default function ImportPanel(props: {
             {localError()}
           </p>
         </Show>
-
-        <div class="impor-actions-row">
-          <a class="btn btn-outline btn-sm" href="#/panduan">
-            Lihat Panduan
-          </a>
-          <button
-            type="button"
-            class="btn btn-sm"
-            disabled={uploading()}
-            onClick={upload}
-          >
-            Unggah &amp; validasi
-          </button>
-        </div>
-
-        <ImportStatusSummary
-          detail={detail()}
-          onValidated={props.onValidated}
-          onConfirm={confirm}
-        />
       </div>
     </>
   );

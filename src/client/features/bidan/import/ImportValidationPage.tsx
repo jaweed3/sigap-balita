@@ -36,6 +36,7 @@ export default function ImportValidationPage(props: ImportValidationPageProps) {
   const [loadError, setLoadError] = createSignal("");
   const [fileTab, setFileTab] = createSignal<FileTab>("children.csv");
   const [page, setPage] = createSignal(1);
+  const [onlyProblems, setOnlyProblems] = createSignal(true);
   const [rowsData, setRowsData] = createSignal<ImportRowsResult | null>(null);
   const [rowsLoading, setRowsLoading] = createSignal(false);
   const [editingId, setEditingId] = createSignal<string | null>(null);
@@ -56,12 +57,23 @@ export default function ImportValidationPage(props: ImportValidationPageProps) {
   }
   onMount(() => void loadDetail());
 
+  const rejectedCount = () =>
+    detailSig()?.importRun.files.find((f) => f.file === fileTab())?.rejected ??
+    0;
+  const filterProblems = () => onlyProblems() && rejectedCount() > 0;
+
   function loadRows() {
     const run = detailSig()?.importRun;
     if (!run) return;
     setRowsLoading(true);
     void bidanApi
-      .importRows(run.id, fileTab(), page(), PER_PAGE)
+      .importRows(
+        run.id,
+        fileTab(),
+        page(),
+        PER_PAGE,
+        filterProblems() ? "REJECTED" : undefined,
+      )
       .then(setRowsData)
       .catch((e: unknown) =>
         setLoadError(
@@ -76,6 +88,7 @@ export default function ImportValidationPage(props: ImportValidationPageProps) {
     detailSig()?.importRun;
     fileTab();
     page();
+    onlyProblems();
     loadRows();
   });
 
@@ -172,6 +185,27 @@ export default function ImportValidationPage(props: ImportValidationPageProps) {
                     setPage(1);
                   }}
                 />
+
+                <Show when={rejectedCount() > 0}>
+                  <div class="impor-filter-row">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={filterProblems()}
+                        onChange={(e) => {
+                          setOnlyProblems(e.currentTarget.checked);
+                          setPage(1);
+                        }}
+                      />{" "}
+                      Hanya tampilkan baris yang perlu diperbaiki
+                    </label>
+                    <span class="small muted">
+                      {filterProblems()
+                        ? `${rejectedCount()} baris ditolak · Tampilkan semua (${rowsData()?.total ?? 0} baris)`
+                        : `Menampilkan semua · ${rejectedCount()} baris perlu diperbaiki`}
+                    </span>
+                  </div>
+                </Show>
 
                 <ValidationTable
                   fileTab={fileTab()}

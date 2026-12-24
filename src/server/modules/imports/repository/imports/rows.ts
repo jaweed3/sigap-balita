@@ -48,23 +48,29 @@ export function listImportRows(
   sourceFile: string,
   page: number,
   perPage: number,
+  verdict?: ImportVerdict,
 ): { rows: ImportRowVerdict[]; total: number } {
+  const filter = verdict ? " AND verdict = ?" : "";
+  const filterArgs = verdict ? [verdict] : [];
   const totalRow = db
     .query(
-      `SELECT COUNT(*) AS n FROM import_rows WHERE import_run_id = ? AND source_file = ?`,
+      `SELECT COUNT(*) AS n FROM import_rows
+       WHERE import_run_id = ? AND source_file = ?${filter}`,
     )
-    .get(importRunId, sourceFile) as { n: number };
+    .get(importRunId, sourceFile, ...filterArgs) as { n: number };
   const total = totalRow.n;
   const safePage = Math.max(1, Math.floor(page) || 1);
   const safePerPage = Math.min(100, Math.max(1, Math.floor(perPage) || 25));
   const rows = db
     .query(
-      `SELECT * FROM import_rows WHERE import_run_id = ? AND source_file = ?
+      `SELECT * FROM import_rows
+       WHERE import_run_id = ? AND source_file = ?${filter}
        ORDER BY row_number ASC LIMIT ? OFFSET ?`,
     )
     .all(
       importRunId,
       sourceFile,
+      ...filterArgs,
       safePerPage,
       (safePage - 1) * safePerPage,
     ) as ImportRowVerdict[];

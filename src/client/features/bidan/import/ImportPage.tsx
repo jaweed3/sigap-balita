@@ -35,21 +35,17 @@ export default function ImportPage(props: {
 
   return (
     <>
-      <div class="impor-layout">
-        <ImportPanel
-          act={props.act}
-          onValidated={props.onValidated}
-          detail={detail}
-          setDetail={setDetail}
-        />
-        <aside class="impor-side">
+      <ImportPanel onValidated={props.onValidated} setDetail={setDetail} />
+      <details class="impor-secondary">
+        <summary>Bantuan &amp; riwayat impor</summary>
+        <div class="impor-secondary-body">
           <ImportStepCard detail={detail()} />
           <ImportHistoryCard
             detail={detail()}
             onOpenHistory={() => setShowHistory(true)}
           />
-        </aside>
-      </div>
+        </div>
+      </details>
       <ImportHistoryModal
         open={showHistory()}
         act={props.act}

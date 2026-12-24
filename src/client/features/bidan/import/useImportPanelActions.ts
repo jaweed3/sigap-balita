@@ -1,6 +1,5 @@
 import type { Accessor, Setter } from "solid-js";
 import { bidanApi, type ImportRunDetail } from "@client/api";
-import type { ActFn } from "@client/features/bidan/shared/types";
 import {
   classifyImportFile,
   detectPeriodFromText,
@@ -9,7 +8,6 @@ import {
 } from "@client/features/bidan/import/helpers";
 
 export interface ImportPanelActionsDeps {
-  act: ActFn;
   onValidated?: (importRunId: string) => void;
   period: Accessor<string>;
   setPeriod: Setter<string>;
@@ -29,13 +27,11 @@ export interface ImportPanelActionsDeps {
   setDetectNote: Setter<string>;
   /** File yang jenisnya tak dikenali, menunggu bidan menentukannya. */
   setUnknownFile: Setter<File | null>;
-  detail: Accessor<ImportRunDetail | null>;
 }
 
 /** Aksi panel impor: pilih mode, terima paket file, unggah, konfirmasi. */
 export function useImportPanelActions(deps: ImportPanelActionsDeps) {
   const {
-    act,
     period,
     setPeriod,
     mode,
@@ -53,7 +49,6 @@ export function useImportPanelActions(deps: ImportPanelActionsDeps) {
     setUploading,
     setDetectNote,
     setUnknownFile,
-    detail,
     onValidated,
   } = deps;
 
@@ -208,15 +203,5 @@ export function useImportPanelActions(deps: ImportPanelActionsDeps) {
     })();
   }
 
-  function confirm() {
-    const d = detail();
-    if (!d) return;
-    void act(async () => {
-      const next = await bidanApi.confirmImport(d.importRun.id);
-      setDetail(next);
-      return next;
-    }, "Impor terkonfirmasi — sekarang agen boleh dijalankan dari Pindaian Agen.");
-  }
-
-  return { chooseMode, maybeDetectPeriod, applyFiles, upload, confirm };
+  return { chooseMode, maybeDetectPeriod, applyFiles, upload };
 }

@@ -6,6 +6,7 @@ import {
   listImportRows,
   listImportRuns,
   type ImportRunInput,
+  type ImportVerdict,
 } from "@server/modules/imports/repository/imports";
 import type { UserRow } from "@server/modules/users/repository/users";
 import { DomainError } from "@server/modules/shared/service/workflowService";
@@ -73,6 +74,7 @@ export function getImportRows(
   file: string,
   page: number,
   perPage: number,
+  verdict?: ImportVerdict,
 ): ImportRowsResult {
   const run = getImportRun(importRunId, actor.posyandu_id);
   if (!run) throw new DomainError(404, "Impor tidak ditemukan");
@@ -84,14 +86,20 @@ export function getImportRows(
   }
   const safePerPage = Math.min(100, Math.max(1, Math.floor(perPage) || 25));
   const requestedPage = Math.max(1, Math.floor(page) || 1);
-  const first = listImportRows(run.id, file, requestedPage, safePerPage);
+  const first = listImportRows(
+    run.id,
+    file,
+    requestedPage,
+    safePerPage,
+    verdict,
+  );
   const total = first.total;
   const totalPages = Math.max(1, Math.ceil(total / safePerPage));
   const safePage = Math.min(requestedPage, totalPages);
   const rows =
     safePage === requestedPage
       ? first.rows
-      : listImportRows(run.id, file, safePage, safePerPage).rows;
+      : listImportRows(run.id, file, safePage, safePerPage, verdict).rows;
   return {
     file: file as ImportFileName,
     rows: rows.map((r) => {

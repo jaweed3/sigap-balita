@@ -11,6 +11,7 @@ import { importBundle } from "@server/modules/imports/service/importService";
 import {
   exportRejectedRowsCsv,
   fixImportRow,
+  getImportRows,
 } from "@server/modules/imports/service/importApiService";
 import { listImportRows } from "@server/modules/imports/repository/imports";
 import { listChildren } from "@server/modules/children/repository/children";
@@ -137,6 +138,35 @@ async function main(): Promise<void> {
     "campur: 1 ditolak, sisanya masuk",
   );
   assert(!hasAlias("BAL-9912"), "anak bertanggal mustahil belum terdaftar");
+
+  // 3b) Filter verdict di layanan baris: pagination & total mengikuti filter.
+  const onlyRejected = getImportRows(
+    actor!,
+    campur.importRunId,
+    "children.csv",
+    1,
+    25,
+    "REJECTED",
+  );
+  assert(
+    onlyRejected.total === 1 && onlyRejected.rows.length === 1,
+    "filter REJECTED: total & baris hanya yang ditolak",
+  );
+  assert(
+    onlyRejected.rows[0]?.verdict === "REJECTED",
+    "filter REJECTED: verdict baris sesuai",
+  );
+  const allRows = getImportRows(
+    actor!,
+    campur.importRunId,
+    "children.csv",
+    1,
+    25,
+  );
+  assert(
+    allRows.total === 10 && allRows.rows.length === 10,
+    "tanpa filter: semua baris tetap dikembalikan",
+  );
 
   // 4) Unduh CSV koreksi memuat baris yang ditolak.
   const rejectedCsv = exportRejectedRowsCsv(

@@ -46,6 +46,9 @@ export default function IbuSearchBar(props: Props) {
           Terpantau ({props.totals.ok})
         </button>
       </div>
+      <a class="btn btn-outline btn-sm" href="#/import">
+        Impor data register
+      </a>
       <button type="button" class="btn btn-sm" onClick={props.onAdd}>
         + Tambah Data Ibu
       </button>

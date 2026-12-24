@@ -1,16 +1,42 @@
-/* ── Halaman Impor Data: layout dua kolom, dropzone, stepper alur,
-   kartu riwayat, dan popup riwayat ── */
-.impor-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 18px;
-  align-items: start;
+/* ── Halaman Impor Data: satu kolom terfokus, dropzone, stepper alur,
+   kartu riwayat (sekunder/collapse), dan popup riwayat ── */
+.impor-template-row,
+.impor-filter-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
 }
-.impor-side {
+.impor-submit {
+  margin-left: auto;
+}
+#import-period {
+  max-width: 220px;
+}
+.impor-filter-row label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.impor-secondary {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--surface, #fff);
+}
+.impor-secondary summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.impor-secondary-body {
   display: grid;
-  gap: 18px;
-  align-content: start;
-  min-width: 0;
+  gap: 16px;
+  margin-top: 14px;
 }
 .panel h2.impor-card-title {
   font-family: var(--font-sans);
@@ -91,14 +117,6 @@
   height: 96px;
   width: auto;
   pointer-events: none;
-}
-.impor-actions-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
 }
 .impor-stepper {
   display: flex;
@@ -185,11 +203,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-@media (max-width: 900px) {
-  .impor-layout {
-    grid-template-columns: 1fr;
-  }
-}
+
 @media (max-width: 640px) {
   .impor-dropzone-mascot {
     display: none;

@@ -82,6 +82,7 @@ export const importsRoutes = new Elysia()
           query.file ?? "children.csv",
           query.page ?? 1,
           query.perPage ?? 25,
+          query.verdict,
         ),
       );
     },
@@ -90,6 +91,13 @@ export const importsRoutes = new Elysia()
         file: t.Optional(t.String({ maxLength: 64 })),
         page: t.Optional(t.Numeric()),
         perPage: t.Optional(t.Numeric()),
+        verdict: t.Optional(
+          t.Union([
+            t.Literal("ACCEPTED"),
+            t.Literal("REJECTED"),
+            t.Literal("DUPLICATE"),
+          ]),
+        ),
       }),
     },
   )
