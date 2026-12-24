@@ -117,7 +117,7 @@ function composeNotes(input: {
   multiRtKader: boolean;
 }): string[] {
   const notes = [
-    `Kapasitas ${input.capacityPerKader} kunjungan per kader: ${input.activeCount} anak muat antrean aktif menunggu persetujuan bidan, ${input.waitlistCount} anak masuk daftar tunggu terprioritas.`,
+    `Kapasitas ${input.capacityPerKader} kunjungan per kader: ${input.activeCount} muat antrean aktif dari hasil pindai terakhir, ${input.waitlistCount} masuk daftar tunggu terprioritas.`,
     "Daftar tunggu tidak dibuatkan tugas aktif sampai kapasitas dibuka atau bidan menyetujui. Anak risiko tertinggi diproses lebih dulu, sehingga tidak kalah oleh risiko rendah hanya karena kapasitas.",
   ];
   if (input.capacityPerKader === 0) {

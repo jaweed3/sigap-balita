@@ -3,6 +3,8 @@ import {
   deliveryLabel,
   toReminderDraftView,
 } from "@server/modules/shared/service/workflow/reminderDraft";
+import { draftViewFromTask } from "@client/features/bidan/agent-trace/reminderDraftView";
+import { OUTBOX_SIMULASI_LABEL } from "@shared/reminderDraftLabels";
 
 /** Kontrak DTO draf pengingat untuk UI: bahasa Indonesia tanpa kode mentah. */
 describe("toReminderDraftView & deliveryLabel (UNIDA-530)", () => {
@@ -56,6 +58,34 @@ describe("toReminderDraftView & deliveryLabel (UNIDA-530)", () => {
     });
     expect(approved.status).toBe("Disetujui bidan");
     expect(approved.sumber).toBe("Diedit bidan");
+    expect(approved.pengiriman).toBe(OUTBOX_SIMULASI_LABEL);
+  });
+
+  test("label status, alasan, dan pengiriman identik di jalur aksi, GET, dan reload", () => {
+    for (const status of [
+      "PENDING_MIDWIFE_APPROVAL",
+      "EDITED",
+      "REJECTED",
+      "APPROVED",
+    ]) {
+      const task = {
+        ...row,
+        reminder_draft_status: status,
+        reminder_rejected_reason:
+          status === "REJECTED" ? "Data perlu diverifikasi" : null,
+      };
+      const server = toReminderDraftView(task);
+      const client = draftViewFromTask(task);
+      expect(client).not.toBeNull();
+      expect(client?.status).toBe(server.status);
+      expect(client?.sumber).toBe(server.sumber);
+      expect(client?.alasan_tindak_lanjut).toBe(server.alasan_tindak_lanjut);
+      expect(client?.pengiriman).toBe(server.pengiriman);
+    }
+    expect(
+      toReminderDraftView({ ...row, reminder_draft_status: "APPROVED" })
+        .pengiriman,
+    ).toBe(deliveryLabel("simulated", 0, 1));
   });
 
   test("label pengiriman jujur: outbox simulasi tidak diklaim terkirim", () => {

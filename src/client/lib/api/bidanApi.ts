@@ -16,6 +16,10 @@ import type {
   PreReminderResult,
   ScanConfigPatch,
 } from "@client/lib/api/bidanTypes";
+import type {
+  ReminderDraftActionResponse,
+  ReminderDraftApproveResponse,
+} from "@shared/types";
 
 export const bidanApi = {
   summary: () => typed<BidanSummary>(api.api.summary.get()),
@@ -96,6 +100,25 @@ export const bidanApi = {
       delivered: number;
       queued: number;
     }>(api.api.cycles({ id: cycleId }).dispatch.post()),
+  reminderDraft: (taskId: string) =>
+    typed<ReminderDraftActionResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].get(),
+    ),
+  editReminderDraft: (
+    taskId: string,
+    payload: { text?: string; priority_score?: number },
+  ) =>
+    typed<ReminderDraftActionResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].put(payload),
+    ),
+  rejectReminderDraft: (taskId: string, reason: string) =>
+    typed<ReminderDraftActionResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].reject.post({ reason }),
+    ),
+  approveReminderDraft: (taskId: string) =>
+    typed<ReminderDraftApproveResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].approve.post({}),
+    ),
   approveAndDispatch: (taskId: string, assignedKaderId?: string) =>
     typed<{
       ok: boolean;

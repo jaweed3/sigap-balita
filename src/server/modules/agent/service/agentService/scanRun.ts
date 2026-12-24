@@ -1,6 +1,7 @@
 import { db, json, nowIso, uuid } from "@server/infrastructure/db";
 import { computeSKDN } from "@server/modules/agent/domain/scan";
 import { buildCapacityQueue } from "@server/modules/agent/domain/capacityQueue";
+import { buildEfficiencySummary } from "@server/modules/agent/domain/efficiencySummary";
 import {
   composeCanonicalDraft,
   type ReminderDraft,
@@ -152,6 +153,14 @@ export function persistScanRun(
       kaderAssignments: assignments,
       capacityPerKader: scanConfig.weeklyVisitCapacityPerKader,
     });
+    // Ringkasan efisiensi (UNIDA-534) dihitung server dari capacity_queue dan
+    // register yang sama untuk fallback maupun LLM, dengan asumsi simulasi
+    // yang ikut tertulis di kontrak output run.
+    const efficiencySummary = buildEfficiencySummary({
+      period: input.period,
+      capacityQueue,
+      children,
+    });
 
     const cycleId = uuid();
     const agentRunId = uuid();
@@ -185,6 +194,7 @@ export function persistScanRun(
         // Waitlist berstatus WAITLISTED_NO_TASK dan belum menjadi tugas aktif
         // sebelum kapasitas dibuka atau bidan menyetujui.
         capacity_queue: capacityQueue,
+        efficiency_summary: efficiencySummary,
         // Aturan bidan yang dipakai run ini — jejak bahwa bobot/ambang
         // terbaru memang yang menghasilkan antrean ini.
         scan_config: scanConfig,
@@ -233,6 +243,11 @@ export function persistScanRun(
           active_count: capacityQueue.summary.active_count,
           waitlist_count: capacityQueue.summary.waitlist_count,
           assumption: capacityQueue.summary.assumption,
+          targeted_visits: efficiencySummary.targeted_visits,
+          blanket_visits: efficiencySummary.blanket_visits,
+          visits_saved: efficiencySummary.visits_saved,
+          savings_percent: efficiencySummary.savings_percent,
+          minutes_per_visit: efficiencySummary.minutes_per_visit,
         },
       },
       {

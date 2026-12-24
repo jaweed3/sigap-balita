@@ -31,3 +31,4 @@
 @import "./features/bidan/visits/styles/whatsapp.css";
 @import "./features/panduan/styles/panduan.css";
 @import "./components/agentMode/styles/agent-mode.css";
+@import "./features/bidan/agent-trace/styles/agent-demo.css";

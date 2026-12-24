@@ -57,13 +57,17 @@ Sembilan tool yang tersedia saat ini (`@server/modules/agent/domain/agentTools`)
 | `propose_home_visit_queue` | Usulkan antrean kunjungan tervalidasi server, menolak alias jalur verifikasi dan kandidat tanpa flag (UNIDA-529), serta menyertakan kapasitas kader, alasan urutan bahasa bidan, dan daftar tunggu (UNIDA-532) |
 | `draft_reminder_message` | Susun draf pengingat kanonis tanpa PII atau diagnosis, menunggu review bidan (UNIDA-530) |
 
-Keduanya tool aksi tetap berhenti di gerbang bidan. Endpoints `/api/tasks/:id/reminder-draft` menyediakan lihat, edit, tolak, dan setujui draf; UI bidan untuk review draf dan daftar verifikasi data masih belum dibuat (lihat `docs/konsep-dan-scope.md`).
+Keduanya tool aksi tetap berhenti di gerbang bidan. Endpoints `/api/tasks/:id/reminder-draft` menyediakan lihat, edit, tolak, dan setujui draf; halaman Pindaian Agen menampilkan review draf tersebut, daftar verifikasi data, rencana template yang terhubung ke jejak tool tersaring, dan indikator mode aktif (lihat `docs/konsep-dan-scope.md`).
 
 ## Antrean sadar kapasitas kader (UNIDA-532)
 
 `buildCapacityQueue` di `src/server/modules/agent/domain/capacityQueue.ts` membagi flag jalur kunjungan kanonis menjadi `active_queue` (`ACTIVE_PENDING_MIDWIFE_APPROVAL`) dan `waitlist` (`WAITLISTED_NO_TASK`) berdasarkan kapasitas per kader dari pengaturan bidan dan penugasan per RT, dengan alasan urutan bahasa bidan tanpa PII. Perhitungan yang sama dipakai fallback deterministik, tool LLM, dan `persistScanRun`, lalu disimpan sebagai `capacity_queue` pada output run dan dikontrakkan di `/api/summary.capacity_queue` lewat tipe bersama di `@shared/types`.
 
-Batas yang berlaku saat ini: persistensi `visit_tasks` tetap membuat seluruh flag kanonis berstatus `PENDING_MIDWIFE_APPROVAL`, bukan hanya yang muat di `active_queue`; pembatasan persetujuan bidan mengikuti `active_queue`, tanpa dispatch otomatis, dan UI daftar tunggu belum dibuat.
+Batas yang berlaku saat ini: persistensi `visit_tasks` tetap membuat seluruh flag kanonis berstatus `PENDING_MIDWIFE_APPROVAL`, bukan hanya yang muat di `active_queue`; UI membatasi tombol persetujuan bidan ke `active_queue` dan menampilkan daftar tunggu tanpa tombol setujui atau dispatch, tanpa pembukaan kapasitas dari antrean.
+
+## Ringkasan efisiensi transparan (UNIDA-534)
+
+`buildEfficiencySummary` di `src/server/modules/agent/domain/efficiencySummary.ts` membandingkan `capacity_queue.active_queue.length` (kunjungan terarah) dengan jumlah balita aktif terdaftar pada register yang lahir pada atau sebelum awal periode (kunjungan menyeluruh, populasi yang sama dengan `scanMissingServices`). Selisih, persentase penghematan, dan estimasi jam kader dihitung dari asumsi 30 menit per kunjungan yang dapat diatur lewat parameter `minutesPerVisit` pada domain; tidak ada kolom dataset baru. Kontrak `EfficiencySummary` di `@shared/types` menyertakan definisi menyeluruh, asumsi, dan label "Estimasi simulasi dari data sintetis, bukan dampak terukur di lapangan", disimpan di `output_summary.efficiency_summary` oleh `persistScanRun` untuk fallback maupun LLM, dan dikontrakkan di `/api/summary.efficiency_summary`. Tampilan UI bidan sudah ada dengan label simulasi persis dari kontrak; validasi lapangan belum ada.
 
 ## Guardrail, privasi, dan angka kanonis
 

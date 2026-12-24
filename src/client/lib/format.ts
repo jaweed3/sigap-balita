@@ -168,6 +168,8 @@ export const TOOL_NAME_LABEL: Record<string, string> = {
   get_coverage_by_rt: "Periksa cakupan per RT",
   get_kader_workload: "Periksa beban kader",
   draft_household_brief: "Susun brief kunjungan SAJI",
+  propose_home_visit_queue: "Usulkan antrean kunjungan ke bidan",
+  draft_reminder_message: "Susun draf pengingat untuk bidan",
   build_home_visit_queue: "Susun prioritas antrean kunjungan",
   request_midwife_approval: "Siapkan antrean untuk persetujuan bidan",
   llm_orchestration: "Model bahasa mengorkestrasi",
