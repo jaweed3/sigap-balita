@@ -60,7 +60,7 @@ export default function ApproveConfirmModal(props: ApproveConfirmModalProps) {
         succeeded = true;
         return result;
       },
-      `${childDisplayName(t())} disetujui — tugas terkirim ke ${kaderLabel}, pengingat ibu via WhatsApp/outbox.`,
+      `${childDisplayName(t())} disetujui. Tugas terkirim ke ${kaderLabel}, pengingat ibu via WhatsApp/outbox.`,
     );
     if (succeeded) props.onClose();
   }
@@ -73,7 +73,7 @@ export default function ApproveConfirmModal(props: ApproveConfirmModalProps) {
       <h2 style={{ margin: "0 0 4px" }}>Setujui &amp; kirim ke kader?</h2>
       <div class="small muted" style={{ "margin-bottom": "14px" }}>
         {childDisplayName(t())} · usia {ageLabel(t().date_of_birth)}. Tugas
-        langsung dikirim setelah disetujui — tidak perlu kirim terpisah.
+        langsung dikirim setelah disetujui. Tidak perlu kirim terpisah.
       </div>
 
       <div class="monitor-box" style={{ "margin-bottom": "14px" }}>
@@ -128,7 +128,7 @@ export default function ApproveConfirmModal(props: ApproveConfirmModalProps) {
               {(k) => (
                 <option value={k.id}>
                   {k.label}
-                  {k.rt_rw.length > 0 ? ` — wilayah ${k.rt_rw.join(", ")}` : ""}
+                  {k.rt_rw.length > 0 ? `, wilayah ${k.rt_rw.join(", ")}` : ""}
                 </option>
               )}
             </For>
@@ -137,7 +137,7 @@ export default function ApproveConfirmModal(props: ApproveConfirmModalProps) {
         <Show when={overridden()}>
           <div class="small muted" style={{ "margin-top": "6px" }}>
             Penugasan awal wilayah RT ini:{" "}
-            <b>{t()?.kader_label ?? "Kader wilayah"}</b> — penerima diganti
+            <b>{t()?.kader_label ?? "Kader wilayah"}</b>. Penerima diganti
             sesuai pilihan di atas.
           </div>
         </Show>

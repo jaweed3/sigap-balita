@@ -38,18 +38,19 @@ Agen berperan sebagai pekerja back-office yang menyiapkan daftar, konteks per ru
 - Guardrail `child_alias`: model hanya menerima kode register, tanpa nama anak, NIK, atau nomor ibu.
 - Angka kanonis dari server; hasil tool tidak disaring atau dikarang ulang oleh model.
 - Fallback deterministik tanpa LLM, dengan pipeline dan angka yang sama.
-- Ringkasan efisiensi transparan (UNIDA-534): kontrak `EfficiencySummary` di `/api/summary.efficiency_summary` membandingkan antrean aktif sadar kapasitas dengan kunjungan menyeluruh ke semua balita aktif terdaftar pada periode, memakai asumsi 30 menit per kunjungan yang dapat diatur lewat parameter domain, definisi kunjungan menyeluruh, dan label estimasi simulasi dari data sintetis. Dihitung server identik pada fallback dan LLM, tanpa PII baru, dan belum punya tampilan UI atau dampak lapangan terukur.
-- Branch integrasi berbasis PR #22 (audit Linear), UNIDA-529, UNIDA-530, UNIDA-532, UNIDA-533, UNIDA-534, dan ADR 0001 dengan 353 tes lulus.
+- Ringkasan efisiensi transparan (UNIDA-534): kontrak `EfficiencySummary` di `/api/summary.efficiency_summary` membandingkan antrean aktif sadar kapasitas dengan kunjungan menyeluruh ke semua balita aktif terdaftar pada periode, memakai asumsi 30 menit per kunjungan yang dapat diatur lewat parameter domain, definisi kunjungan menyeluruh, dan label estimasi simulasi dari data sintetis. Dihitung server identik pada fallback dan LLM, tanpa PII baru, tampil di UI bidan berlabel simulasi, dan belum punya dampak lapangan terukur.
+- UI bidan satu alur agen (UNIDA-531): pada halaman Pindaian Agen, bidan melihat rencana template lima langkah yang terhubung ke jejak tool tersaring (termasuk `propose_home_visit_queue` dan `draft_reminder_message`), indikator mode LLM atau aturan tetap, chip bukti per anak, antrean aktif dan daftar tunggu terpisah, daftar verifikasi data, tinjauan draf pengingat (lihat, edit, tolak, setujui), serta ringkasan efisiensi berlabel simulasi. Persetujuan kunjungan di UI dibatasi ke `active_queue`; rencana adalah dekomposisi alur sistem, bukan reasoning model.
+- Branch integrasi berbasis PR #22 (audit Linear), UNIDA-529 sampai UNIDA-534, UNIDA-531 (UI alur agen bidan), dan ADR 0001 dengan 367 tes lulus.
 
 ## Scope lock Tech League GDGoC IPB (sisa pekerjaan)
 
-Sudah terintegrasi di server: P0 tool aksi `propose_home_visit_queue` dan `draft_reminder_message` beserta review bidan, inovasi A antrean sadar kapasitas kader dengan daftar tunggu pada kontrak `CapacityQueue`, serta inovasi B triage sadar ketidakpastian pada jalur server.
+Sudah terintegrasi di server dan tampil di UI bidan: P0 tool aksi `propose_home_visit_queue` dan `draft_reminder_message` beserta review draf pengingat, inovasi A antrean sadar kapasitas kader dengan daftar tunggu pada kontrak `CapacityQueue`, inovasi B triage sadar ketidakpastian, serta inovasi D ringkasan efisiensi berlabel estimasi simulasi.
 
 Yang berikut belum selesai dan tidak boleh diklaim sebagai fitur jadi:
 
-- **P0 UI:** halaman bidan untuk daftar verifikasi data dan review draf pengingat, chip bukti, serta indikator mode LLM yang baru (saat ini baru ada baris mode pada jejak agen).
-- **Inovasi A (sisa UI dan alur approval):** kontrak antrean aktif dan daftar tunggu sudah dihitung server, tetapi UI bidan untuk daftar tunggu, pembukaan kapasitas, dan pembatasan persetujuan ke `active_queue` belum dibuat. Persistensi `visit_tasks` masih mencatat seluruh flag kanonis sebagai `PENDING_MIDWIFE_APPROVAL`.
-- **Inovasi D (sisa UI):** kontrak ringkasan efisiensi transparan berlabel estimasi simulasi sudah dihitung server, tetapi tampilan UI bidan belum dibuat; tidak ada klaim dampak terukur di lapangan.
+- **Pembukaan kapasitas dari UI:** daftar tunggu sudah tampil terpisah tanpa tombol setujui atau dispatch, tetapi bidan belum bisa membuka kapasitas langsung dari antrean; kapasitas masih diatur lewat pengaturan pindaian.
+- **Batas persistensi tugas:** `visit_tasks` masih mencatat seluruh flag kanonis sebagai `PENDING_MIDWIFE_APPROVAL`; UI membatasi tombol persetujuan ke `active_queue`, sedangkan guardrail status ditegakkan di server.
+- **UNIDA-535 dan validasi lapangan:** belum ada validasi dengan bidan/kader memakai data sendiri, dan tidak ada klaim dampak terukur di lapangan.
 
 ## Yang sengaja tidak dibawa
 
@@ -63,4 +64,4 @@ Yang berikut belum selesai dan tidak boleh diklaim sebagai fitur jadi:
 - WhatsApp masih berupa outbox simulasi, belum ada pesan yang terkirim nyata. Semua dokumentasi menyebutnya sebagai simulasi.
 - Data demo di `sample-data/` sintetis (48 anak), dibuat mengikuti format publik, bukan data pasien asli.
 - Belum ada validasi lapangan dengan bidan/kader menggunakan data sendiri, dan belum ada dampak terukur yang diklaim.
-- Tool aksi, review draf, triage dua jalur, kontrak antrean sadar kapasitas, dan kontrak ringkasan efisiensi simulasi sudah ada di server, tetapi UI bidan untuk review/verifikasi, daftar tunggu inovasi A, dan tampilan inovasi D masih belum selesai; persistensi tugas belum membatasi flag `PENDING_MIDWIFE_APPROVAL` ke antrean aktif. Rincian status ada di `docs/roadmap.md` dan fondasi teknis di `docs/arsitektur.md`.
+- Tool aksi, review draf, triage dua jalur, antrean sadar kapasitas, dan ringkasan efisiensi simulasi sudah ada di server dan tampil di UI bidan; persistensi tugas belum membatasi flag `PENDING_MIDWIFE_APPROVAL` ke antrean aktif, dan pembukaan kapasitas dari UI belum tersedia. Rincian status ada di `docs/roadmap.md` dan fondasi teknis di `docs/arsitektur.md`.

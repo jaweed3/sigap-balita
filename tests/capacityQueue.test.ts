@@ -162,6 +162,8 @@ describe("antrean kunjungan sadar kapasitas (UNIDA-532)", () => {
     ).toBe(true);
     expect(result.summary.total_capacity).toBe(0);
     expect(result.summary.notes.join(" ")).toContain("Kapasitas kader 0");
+    expect(result.summary.notes[0]).toContain("hasil pindai terakhir");
+    expect(result.summary.notes[0]).not.toContain("menunggu persetujuan");
     expect(
       result.waitlist.every(
         (i) =>

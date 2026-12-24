@@ -281,6 +281,20 @@ describe("ringkasan efisiensi transparan (UNIDA-534)", () => {
     expect(serialized).not.toContain("628111000532");
   });
 
+  test("asumsi efisiensi netral terhadap keputusan dan bebas kode mentah", () => {
+    const { children, dataset } = knownScenario();
+    const result = buildEfficiencySummary({
+      period: PERIOD,
+      capacityQueue: queueFor(dataset, 2),
+      children,
+    });
+    const text = result.assumptions.join(" ");
+    expect(text).toContain("hasil pindai terakhir");
+    expect(text).toContain("pengaturan pindaian bidan");
+    expect(text).not.toContain("menunggu persetujuan bidan");
+    expect(text).not.toMatch(/scan_config|minutesPerVisit|—|–/);
+  });
+
   test("input tidak konsisten atau asumsi menit tidak valid ditolak dengan pesan jelas", () => {
     const { children, dataset } = knownScenario();
     const capacityQueue = queueFor(dataset, 2);

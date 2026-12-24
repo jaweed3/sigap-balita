@@ -9,7 +9,13 @@ import {
   findUserById,
   type UserRow,
 } from "@server/modules/users/repository/users";
-import { FOLLOW_UP_REASON_LABELS } from "@server/modules/agent/domain/agentTools/reminderDraft";
+import {
+  followUpReasonLabel,
+  reminderDraftPengirimanLabel,
+  OUTBOX_SIMULASI_LABEL,
+  REMINDER_DRAFT_SOURCE_LABELS,
+  REMINDER_DRAFT_STATUS_LABELS,
+} from "@shared/reminderDraftLabels";
 import { DomainError } from "@server/modules/shared/service/workflow/errors";
 
 export const REMINDER_DRAFT_MAX_LENGTH = 1000;
@@ -18,47 +24,28 @@ export const PRIORITY_MAX = 100;
 
 const ACTIVE_DRAFT_STATUSES = ["PENDING_MIDWIFE_APPROVAL", "EDITED"];
 
-const DRAFT_STATUS_LABEL: Record<string, string> = {
-  PENDING_MIDWIFE_APPROVAL: "Menunggu persetujuan bidan",
-  EDITED: "Sudah diedit bidan",
-  REJECTED: "Ditolak bidan",
-  APPROVED: "Disetujui bidan",
-};
-
-const DRAFT_SOURCE_LABEL: Record<string, string> = {
-  LLM_TOOL: "Draf dari agen",
-  DETERMINISTIC_FALLBACK: "Draf otomatis",
-  MIDWIFE_EDITED: "Diedit bidan",
-};
-
 /** DTO siap render UI: istilah bahasa Indonesia, tanpa kode teknis mentah. */
 export function toReminderDraftView(task: any): ReminderDraftView {
   const status = String(task.reminder_draft_status ?? "");
   const source = String(task.reminder_draft_source ?? "");
-  const followUpReason = task.reminder_follow_up_reason;
-  const pengiriman =
-    status === "REJECTED"
-      ? "Ditolak, tidak ada pesan masuk outbox"
-      : status === "APPROVED"
-        ? "Disetujui, pesan masuk outbox saat pengiriman"
-        : "Menunggu persetujuan, belum ada pesan masuk outbox";
   return {
     task_id: task.id,
     child_alias: task.child_alias ?? "",
     draf: task.reminder_draft ?? "",
-    alasan_tindak_lanjut:
-      FOLLOW_UP_REASON_LABELS[
-        followUpReason as keyof typeof FOLLOW_UP_REASON_LABELS
-      ] ?? "Pengingat layanan umum",
-    status: DRAFT_STATUS_LABEL[status] ?? "Menunggu persetujuan bidan",
-    sumber: DRAFT_SOURCE_LABEL[source] ?? "Draf otomatis",
+    alasan_tindak_lanjut: followUpReasonLabel(task.reminder_follow_up_reason),
+    status:
+      REMINDER_DRAFT_STATUS_LABELS[status] ??
+      REMINDER_DRAFT_STATUS_LABELS.PENDING_MIDWIFE_APPROVAL,
+    sumber:
+      REMINDER_DRAFT_SOURCE_LABELS[source] ??
+      REMINDER_DRAFT_SOURCE_LABELS.DETERMINISTIC_FALLBACK,
     prioritas: Number(task.priority_score ?? 0),
     diedit_oleh: task.reminder_draft_edited_by
       ? (findUserById(task.reminder_draft_edited_by)?.display_name ?? "Bidan")
       : null,
     diedit_pada: task.reminder_draft_edited_at ?? null,
     alasan_penolakan: task.reminder_rejected_reason ?? null,
-    pengiriman,
+    pengiriman: reminderDraftPengirimanLabel(status),
   };
 }
 
@@ -212,7 +199,7 @@ export function deliveryLabel(
   if (delivered > 0 && queued === 0) return "Terkirim ke WhatsApp";
   if (queued > 0 && delivered === 0) {
     return provider === "simulated"
-      ? "Tercatat di outbox simulasi, belum terkirim ke WhatsApp"
+      ? OUTBOX_SIMULASI_LABEL
       : "Tercatat di outbox, belum terkirim ke WhatsApp";
   }
   return "Tidak ada pesan yang masuk outbox";
