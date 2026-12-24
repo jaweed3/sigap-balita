@@ -1,6 +1,6 @@
 import type { ScanFlag } from "../../../shared/types";
 import type { AgentToolDataset } from "./definitions";
-import { scanAll } from "./scanning";
+import { scanTriage } from "./scanning";
 
 /**
  * Tool draf pengingat: model hanya memilih satu `child_alias` kanonis dan
@@ -58,6 +58,7 @@ const CODE_PHRASE: Record<string, string> = {
 export type ReminderRejectionCode =
   | "INVALID_ALIAS"
   | "UNKNOWN_ALIAS"
+  | "NEEDS_VERIFICATION"
   | "NOT_FLAGGED"
   | "BGM_ONLY"
   | "INVALID_REASON"
@@ -66,6 +67,8 @@ export type ReminderRejectionCode =
 const REJECTION_REASON: Record<ReminderRejectionCode, string> = {
   INVALID_ALIAS: "Argumen child_alias harus berupa kode register berupa teks.",
   UNKNOWN_ALIAS: "Alias tidak ditemukan di register posyandu ini.",
+  NEEDS_VERIFICATION:
+    "Data register perlu diverifikasi bidan lebih dulu; pengingat otomatis belum disusun.",
   NOT_FLAGGED: "Anak tidak terflag pada scan kanonis untuk periode ini.",
   BGM_ONLY:
     "Hanya penanda BGM dari sumber, ditangani sebagai kandidat review bidan, bukan pengingat otomatis.",
@@ -183,8 +186,8 @@ function rejected(code: ReminderRejectionCode): ReminderDraftResult {
 
 /**
  * Validasi permintaan model terhadap scan kanonis periode run. Alias
- * karangan, tidak terflag, BGM saja, atau jenis alasan yang tidak cocok
- * ditolak; teks draf tidak pernah memakai masukan bebas dari model.
+ * karangan, perlu verifikasi data, tidak terflag, BGM saja, atau jenis alasan
+ * yang tidak cocok ditolak; teks draf tidak pernah memakai masukan bebas dari model.
  */
 export function draftReminderMessage(
   ds: AgentToolDataset,
@@ -207,12 +210,18 @@ export function draftReminderMessage(
     followUpReason = rawReason as FollowUpReason;
   }
 
-  const flags = scanAll(ds, period);
-  const flagByChild = new Map(flags.map((f) => [f.child_id, f]));
+  const triage = scanTriage(ds, period);
+  const flagByChild = new Map(
+    triage.needs_visit_flags.map((f) => [f.child_id, f]),
+  );
+  const verificationIds = new Set(
+    triage.needs_verification_items.map((v) => v.child_id),
+  );
   const child = ds.children.find(
     (c) => c.child_alias.trim().toLowerCase() === rawAlias.trim().toLowerCase(),
   );
   if (!child) return rejected("UNKNOWN_ALIAS");
+  if (verificationIds.has(child.id)) return rejected("NEEDS_VERIFICATION");
   const flag = flagByChild.get(child.id);
   if (!flag) return rejected("NOT_FLAGGED");
   if (flag.codes.every((c) => c === "SOURCE_MARKER_BGM")) {

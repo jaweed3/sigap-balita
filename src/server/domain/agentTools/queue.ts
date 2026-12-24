@@ -1,6 +1,6 @@
 import type { ScanFlag } from "../../../shared/types";
 import type { AgentToolDataset } from "./definitions";
-import { scanAll } from "./scanning";
+import { scanTriage } from "./scanning";
 
 /** Batas usulan per panggilan, mengikuti batas tampilan scan_missing_services. */
 const MAX_PROPOSALS = 50;
@@ -8,6 +8,7 @@ const MAX_PROPOSALS = 50;
 export type ProposalRejectionCode =
   | "INVALID_ITEM"
   | "UNKNOWN_ALIAS"
+  | "NEEDS_VERIFICATION"
   | "NOT_FLAGGED"
   | "BGM_ONLY"
   | "DUPLICATE_ALIAS";
@@ -42,6 +43,8 @@ export interface QueueProposal {
 const REJECTION_REASON: Record<ProposalRejectionCode, string> = {
   INVALID_ITEM: "Item tidak memuat child_alias berupa teks.",
   UNKNOWN_ALIAS: "Alias tidak ditemukan di register posyandu ini.",
+  NEEDS_VERIFICATION:
+    "Data register perlu diverifikasi bidan lebih dulu; lihat daftar verifikasi data pada hasil scan.",
   NOT_FLAGGED: "Anak tidak terflag pada scan kanonis untuk periode ini.",
   BGM_ONLY:
     "Hanya penanda BGM dari sumber, ditangani sebagai kandidat review bidan, bukan antrean kunjungan.",
@@ -60,7 +63,11 @@ export function proposeHomeVisitQueue(
   args: Record<string, unknown>,
   period: string,
 ): QueueProposal {
-  const flags = scanAll(ds, period);
+  const triage = scanTriage(ds, period);
+  const flags = triage.needs_visit_flags;
+  const verificationIds = new Set(
+    triage.needs_verification_items.map((v) => v.child_id),
+  );
   const canonicalFlagIndex = new Map(flags.map((f, i) => [f.child_id, i]));
   const flagByChild = new Map(flags.map((f) => [f.child_id, f]));
   const childByAlias = new Map(
@@ -125,6 +132,14 @@ export function proposeHomeVisitQueue(
       });
       continue;
     }
+    if (verificationIds.has(child.id)) {
+      rejected.push({
+        child_alias: child.child_alias,
+        code: "NEEDS_VERIFICATION",
+        reason: REJECTION_REASON.NEEDS_VERIFICATION,
+      });
+      continue;
+    }
     const flag = flagByChild.get(child.id);
     if (!flag) {
       rejected.push({
@@ -160,7 +175,7 @@ export function proposeHomeVisitQueue(
   }
   if (rejected.length > 0) {
     notes.push(
-      `${rejected.length} usulan ditolak (alias tak dikenal, tidak terflag, atau duplikat).`,
+      `${rejected.length} usulan ditolak (alias tak dikenal, perlu verifikasi data, BGM saja, tidak terflag, atau duplikat).`,
     );
   }
   notes.push(

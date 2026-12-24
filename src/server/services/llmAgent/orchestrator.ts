@@ -124,7 +124,7 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
       return res.json();
     };
 
-    const { summary, flags, steps, narrative, reminderDrafts } =
+    const { summary, flags, verification, steps, narrative, reminderDrafts } =
       await runAgentToolLoop({
         dataset,
         period: input.period,
@@ -138,6 +138,7 @@ export class LlmAgentOrchestrator implements AgentOrchestrator {
       provider: "openai-compatible",
       model: cfg.model,
       status: "COMPLETED",
+      verification,
       steps,
       narrative,
       reminderDrafts,

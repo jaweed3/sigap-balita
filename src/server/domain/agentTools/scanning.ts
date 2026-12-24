@@ -1,10 +1,10 @@
-import { scanMissingServices } from "../scan";
-import type { ScanFlag } from "../../../shared/types";
+import { assembleScanTriage } from "../triage";
+import type { ScanFlag, ScanTriage } from "../../../shared/types";
 import type { AgentChild, AgentToolDataset } from "./definitions";
 
-/** Flag kanonis (disimpan server) selalu scan penuh; tampilan ke model boleh disaring. */
-export function scanAll(ds: AgentToolDataset, period: string): ScanFlag[] {
-  return scanMissingServices({
+/** Hasil scan kanonis dua jalur: perlu kunjungan dan perlu verifikasi data. */
+export function scanTriage(ds: AgentToolDataset, period: string): ScanTriage {
+  return assembleScanTriage({
     children: ds.children,
     measurements: ds.measurements,
     immunizations: ds.immunizations,
@@ -14,6 +14,18 @@ export function scanAll(ds: AgentToolDataset, period: string): ScanFlag[] {
   });
 }
 
+/** Flag kanonis jalur kunjungan (disimpan server); tampilan ke model boleh disaring. */
+export function scanAll(ds: AgentToolDataset, period: string): ScanFlag[] {
+  return scanTriage(ds, period).needs_visit_flags;
+}
+
+/** Batas tampilan yang sama untuk jalur kunjungan maupun verifikasi. */
+export function clampViewLimit(limit?: number): number {
+  return Number.isFinite(limit)
+    ? Math.min(50, Math.max(1, Math.floor(limit ?? 30)))
+    : 30;
+}
+
 export function scanView(
   flags: ScanFlag[],
   opts: { minPriority?: number; limit?: number },
@@ -21,10 +33,9 @@ export function scanView(
   const min = Number.isFinite(opts.minPriority)
     ? Math.min(100, Math.max(0, opts.minPriority ?? 0))
     : 0;
-  const limit = Number.isFinite(opts.limit)
-    ? Math.min(50, Math.max(1, Math.floor(opts.limit ?? 30)))
-    : 30;
-  return flags.filter((f) => f.priority_score >= min).slice(0, limit);
+  return flags
+    .filter((f) => f.priority_score >= min)
+    .slice(0, clampViewLimit(opts.limit));
 }
 
 export function resolveChild(ds: AgentToolDataset, ref: string): AgentChild {

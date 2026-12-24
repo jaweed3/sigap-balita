@@ -28,6 +28,10 @@ import {
   rtCoverageDrop,
   taskContextLine,
 } from "../../../shared/agentContext";
+import type {
+  DataVerificationItem,
+  ScanTriageSummary,
+} from "../../../shared/types";
 import {
   findUserById,
   listKaderAssignments,
@@ -75,6 +79,16 @@ function kaderOptions(posyanduId: string) {
   return [...byId.values()];
 }
 
+export interface ScanTriageView extends ScanTriageSummary {
+  verification_items: DataVerificationItem[];
+}
+
+const EMPTY_TRIAGE: ScanTriageView = {
+  needs_visit: 0,
+  needs_verification: 0,
+  verification_items: [],
+};
+
 export function getSummary(user: UserRow) {
   const cycle = latestCycle(user.posyandu_id);
   if (!cycle)
@@ -88,6 +102,7 @@ export function getSummary(user: UserRow) {
       referral_counts: null,
       immunization_totals: null,
       flag_breakdown: [],
+      scan_triage: EMPTY_TRIAGE,
       wa_attention_count: 0,
       agent_brief: null,
       children_total: countChildren(user.posyandu_id),
@@ -147,6 +162,26 @@ export function getSummary(user: UserRow) {
     ),
     summary: summaryNow,
   };
+  // Daftar verifikasi data diambil dari output scan tersimpan (jalur data
+  // yang sudah ada). Tidak ada kolom DB baru; UI tinggal memakai kontrak
+  // ScanTriageView dari shared/types.ts saat halaman verifikasi dibuat.
+  const runOutput = cycle.agent_run_id
+    ? parse(getAgentRun(cycle.agent_run_id)?.output_summary)
+    : null;
+  const savedTriage = runOutput?.triage;
+  const scan_triage: ScanTriageView = savedTriage
+    ? {
+        needs_visit: savedTriage.needs_visit ?? runOutput.flags ?? tasks.length,
+        needs_verification: savedTriage.needs_verification ?? 0,
+        verification_items: Array.isArray(savedTriage.verification_items)
+          ? savedTriage.verification_items
+          : [],
+      }
+    : {
+        ...EMPTY_TRIAGE,
+        needs_visit: runOutput?.flags ?? tasks.length,
+      };
+
   return {
     // Tujuan rujukan yang jelas di UI: selalu ke Puskesmas binaan posyandu ini.
     posyandu: posyandu
@@ -175,6 +210,8 @@ export function getSummary(user: UserRow) {
     immunization_totals: immunizationTotals(user.posyandu_id),
     // Ringkasan "kenapa anak masuk daftar" untuk halaman Jejak Agen.
     flag_breakdown: flagBreakdown(tasks),
+    // Dua jalur triage siap tampil UI, tanpa kode teknis mentah pada alasan.
+    scan_triage,
     // Badge sidebar Evaluasi & WA: cukup angkanya — daftar pesan, jejak
     // audit, dan langkah agen dimuat halaman masing-masing lewat
     // /messages, /audit-trail, /agent-trace (dulu semua menumpang di

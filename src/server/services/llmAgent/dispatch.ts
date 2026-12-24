@@ -8,7 +8,11 @@ import {
   computeSkdnTool,
   getRegisterOverview,
 } from "../../domain/agentTools/register";
-import { scanAll, scanView } from "../../domain/agentTools/scanning";
+import {
+  clampViewLimit,
+  scanTriage,
+  scanView,
+} from "../../domain/agentTools/scanning";
 import { getChildHistory } from "../../domain/agentTools/childHistory";
 import {
   getCoverageByRt,
@@ -86,14 +90,22 @@ export function executeAgentTool(
       break;
     }
     case "scan_missing_services": {
-      flags = scanAll(ds, period); // kanonis: scan penuh, tak peduli saringan model
+      const triage = scanTriage(ds, period);
+      flags = triage.needs_visit_flags; // kanonis: scan penuh, tak peduli saringan model
+      const limit = numArg(args.limit);
       const view = scanView(flags, {
         minPriority: numArg(args.min_priority),
-        limit: numArg(args.limit),
+        limit,
       });
+      const displayLimit = clampViewLimit(limit);
       result = {
         period,
         total_flagged: flags.length,
+        summary: {
+          needs_visit: triage.needs_visit,
+          needs_verification: triage.needs_verification,
+        },
+        ringkasan: `${triage.needs_visit} anak perlu kunjungan atau review bidan; ${triage.needs_verification} anak perlu verifikasi data sebelum menentukan kunjungan.`,
         shown: view.map((f) => ({
           child_alias:
             ds.children.find((c) => c.id === f.child_id)?.child_alias ??
@@ -103,15 +115,28 @@ export function executeAgentTool(
           priority_score: f.priority_score,
           needs_midwife_review: f.needs_midwife_review,
         })),
+        verification_shown: triage.needs_verification_items
+          .slice(0, displayLimit)
+          .map((v) => ({
+            child_alias: v.child_alias,
+            rt_rw: v.rt_rw,
+            issue_codes: v.issue_codes,
+            reasons: v.reasons,
+          })),
       };
       steps.push({
         name,
         input: {
           period,
           min_priority: numArg(args.min_priority),
-          limit: numArg(args.limit),
+          limit,
         },
-        output: { flags: flags.length, shown: view.length },
+        output: {
+          flags: flags.length,
+          needs_visit: triage.needs_visit,
+          needs_verification: triage.needs_verification,
+          shown: view.length,
+        },
       });
       break;
     }

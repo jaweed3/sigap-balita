@@ -1,4 +1,5 @@
-import { computeSKDN, scanMissingServices } from "../../domain/scan";
+import { computeSKDN } from "../../domain/scan";
+import { assembleScanTriage } from "../../domain/triage";
 import type {
   AgentOrchestrator,
   AgentRunInput,
@@ -32,7 +33,7 @@ export class DeterministicAgentOrchestrator implements AgentOrchestrator {
     const scanConfig = parseScanConfig(
       findPosyandu(input.posyanduId)?.scan_config,
     );
-    const flags = scanMissingServices({
+    const triage = assembleScanTriage({
       children,
       measurements,
       immunizations,
@@ -40,12 +41,14 @@ export class DeterministicAgentOrchestrator implements AgentOrchestrator {
       weights: scanConfig.weights,
       absentMonthsTrigger: scanConfig.absentMonthsTrigger,
     });
+    const flags = triage.needs_visit_flags;
 
     return persistScanRun(input, summary, flags, {
       mode: "DETERMINISTIC_FALLBACK",
       provider: null,
       model: null,
       status: "FALLBACK_COMPLETED",
+      verification: triage.needs_verification_items,
       steps: [
         {
           name: "import_source_exports",
@@ -69,7 +72,11 @@ export class DeterministicAgentOrchestrator implements AgentOrchestrator {
         {
           name: "scan_missing_services",
           input: { period: input.period },
-          output: { flags: flags.length },
+          output: {
+            flags: flags.length,
+            needs_visit: triage.needs_visit,
+            needs_verification: triage.needs_verification,
+          },
         },
       ],
     });

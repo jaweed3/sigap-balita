@@ -1,10 +1,12 @@
-import type { ScanFlag } from "../../../shared/types";
+import type { DataVerificationItem, ScanFlag } from "../../../shared/types";
 import type { ReminderDraft } from "../../domain/agentTools/reminderDraft";
 import type { ScanSummary, ToolStepRecord } from "../agentService/scanRun";
 
 export interface ToolLoopResult {
   summary: ScanSummary;
   flags: ScanFlag[];
+  /** Daftar verifikasi data kanonis dari jalur kedua hasil scan. */
+  verification: DataVerificationItem[];
   steps: ToolStepRecord[];
   narrative: string | null;
   iterations: number;

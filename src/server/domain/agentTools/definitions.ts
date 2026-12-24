@@ -92,7 +92,7 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "scan_missing_services",
-    "Pindai layanan terlewat per balita: belum ditimbang, absen beruntun, berat tidak naik, imunisasi terlewat, penanda BGM dari sumber. Kembalikan daftar terurut prioritas (alias, alasan, skor).",
+    "Pindai layanan terlewat per balita dan pisahkan dua jalur: perlu kunjungan (belum ditimbang, absen beruntun, berat tidak naik, imunisasi terlewat, penanda BGM dari sumber, dengan skor dan alasan) serta perlu verifikasi data (register kosong, basi, tidak bisa dibaca, atau bertentangan, dengan alasan data). Anak pada jalur verifikasi data belum boleh diusulkan untuk kunjungan atau pengingat.",
     {
       period: periodProp("Periode yyyy-mm"),
       min_priority: {
@@ -146,7 +146,7 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "propose_home_visit_queue",
-    "Usulkan antrean kunjungan rumah untuk satu periode dari daftar child_alias terurut prioritas hasil scan_missing_services, dengan alasan singkat opsional per anak. Server memvalidasi alias terhadap flag kanonis periode, menolak alias tak dikenal, tidak terflag, atau duplikat, lalu memakai skor, alasan, dan urutan kanonis server. Hasil hanya antrean usulan menunggu persetujuan bidan, tanpa tugas aktif atau pesan terkirim.",
+    "Usulkan antrean kunjungan rumah untuk satu periode dari daftar child_alias pada jalur perlu kunjungan hasil scan_missing_services, dengan alasan singkat opsional per anak. Server memvalidasi alias terhadap flag kanonis periode, menolak alias tak dikenal, perlu verifikasi data, BGM saja, tidak terflag, atau duplikat, lalu memakai skor, alasan, dan urutan kanonis server. Hasil hanya antrean usulan menunggu persetujuan bidan, tanpa tugas aktif atau pesan terkirim.",
     {
       period: periodProp(
         "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
@@ -154,7 +154,7 @@ export const AGENT_TOOLS = [
       items: {
         type: "array",
         description:
-          "Daftar usulan maksimal 50 anak, gunakan child_alias persis dari output scan_missing_services",
+          "Daftar usulan maksimal 50 anak, gunakan child_alias persis dari jalur perlu kunjungan pada output scan_missing_services",
         items: {
           type: "object",
           properties: {
@@ -177,7 +177,7 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "draft_reminder_message",
-    "Susun draf pesan pengingat WA ke ibu untuk satu balita terflag pada periode run, dengan jenis alasan tindak lanjut opsional. Server menyusun teks dari data terstruktur kanonis (tanpa nama anak/ibu, NIK, nomor telepon, diagnosis, atau janji layanan) dan menolak alias karangan, tidak terflag, BGM saja, atau jenis alasan yang tidak cocok. Hasil berstatus draf menunggu persetujuan bidan, tanpa efek samping kirim.",
+    "Susun draf pesan pengingat WA ke ibu untuk satu balita pada jalur perlu kunjungan di periode run, dengan jenis alasan tindak lanjut opsional. Server menyusun teks dari data terstruktur kanonis (tanpa nama anak/ibu, NIK, nomor telepon, diagnosis, atau janji layanan) dan menolak alias karangan, perlu verifikasi data, tidak terflag, BGM saja, atau jenis alasan yang tidak cocok. Hasil berstatus draf menunggu persetujuan bidan, tanpa efek samping kirim.",
     {
       period: periodProp(
         "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
@@ -185,7 +185,7 @@ export const AGENT_TOOLS = [
       child_alias: {
         type: "string",
         description:
-          "Kode register anak, persis dari output scan_missing_services",
+          "Kode register anak, persis dari jalur perlu kunjungan pada output scan_missing_services",
       },
       follow_up_reason: {
         type: "string",

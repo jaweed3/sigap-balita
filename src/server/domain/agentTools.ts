@@ -15,7 +15,7 @@ export type {
 } from "./agentTools/definitions";
 export { AGENT_TOOLS, AGENT_TOOL_NAMES } from "./agentTools/definitions";
 export { computeSkdnTool, getRegisterOverview } from "./agentTools/register";
-export { scanAll, scanView } from "./agentTools/scanning";
+export { scanAll, scanTriage, scanView } from "./agentTools/scanning";
 export { getChildHistory } from "./agentTools/childHistory";
 export { getCoverageByRt, getKaderWorkload } from "./agentTools/coverage";
 export { SAJI_CHECKLIST, draftHouseholdBrief } from "./agentTools/brief";

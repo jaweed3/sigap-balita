@@ -5,6 +5,7 @@ import type { ReminderDraft } from "../../domain/agentTools/reminderDraft";
 import { SYSTEM_PROMPT } from "./prompt";
 import { normalizeToolCalls, sanitizeNarrative } from "./narrative";
 import { executeAgentTool } from "./dispatch";
+import { scanTriage } from "../../domain/agentTools/scanning";
 import type { ChatFn, ToolLoopResult } from "./types";
 
 /**
@@ -36,6 +37,8 @@ export async function runAgentToolLoop(opts: {
       },
     },
   ];
+
+  const verification = scanTriage(ds, period).needs_verification_items;
 
   const messages: any[] = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -135,6 +138,7 @@ export async function runAgentToolLoop(opts: {
   return {
     summary,
     flags,
+    verification,
     steps,
     narrative: sanitizeNarrative(narrative, ds),
     iterations,

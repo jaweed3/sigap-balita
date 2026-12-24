@@ -52,6 +52,58 @@ export interface ScanFlag {
   needs_midwife_review: boolean;
 }
 
+/**
+ * Kode masalah kualitas data register (UNIDA-533). Ini penilaian kelengkapan
+ * dan konsistensi catatan, bukan diagnosis maupun penilaian akurasi klinis.
+ */
+export const DATA_QUALITY_ISSUE_CODES = [
+  "KEY_FIELD_MISSING",
+  "INVALID_DATE_OF_BIRTH",
+  "DUPLICATE_CHILD_ALIAS",
+  "NO_MEASUREMENT",
+  "INVALID_MEASUREMENT_DATE",
+  "INVALID_MEASUREMENT_PERIOD",
+  "DATE_PERIOD_MISMATCH",
+  "MEASUREMENT_AFTER_PERIOD",
+  "MEASUREMENT_BEFORE_BIRTH",
+  "INVALID_WEIGHT",
+  "INVALID_HEIGHT",
+  "IMPLAUSIBLE_WEIGHT_CHANGE",
+  "STALE_LATEST_MEASUREMENT",
+  "DUPLICATE_MEASUREMENT_PERIOD",
+  "CONFLICTING_MEASUREMENT",
+  "IMMUNIZATION_MISSING_DATE",
+  "INVALID_IMMUNIZATION_STATUS",
+  "EMPTY_IMMUNIZATION_ANTIGEN",
+  "DUPLICATE_IMMUNIZATION",
+  "CONFLICTING_IMMUNIZATION",
+] as const;
+
+export type DataQualityIssueCode = (typeof DATA_QUALITY_ISSUE_CODES)[number];
+
+/** Satu balita yang datanya perlu diverifikasi bidan sebelum diputuskan kunjungan. */
+export interface DataVerificationItem {
+  child_id: string;
+  child_alias: string;
+  rt_rw: string;
+  issue_codes: DataQualityIssueCode[];
+  /** Alasan data yang kurang atau bertentangan, bahasa Indonesia untuk bidan. */
+  reasons: string[];
+}
+
+/** Ringkasan dua jalur hasil pindaian. */
+export interface ScanTriageSummary {
+  needs_visit: number;
+  needs_verification: number;
+}
+
+/** Kontrak bersama server dan UI untuk pembagian dua jalur hasil scan. */
+export interface ScanTriage extends ScanTriageSummary {
+  period: string;
+  needs_visit_flags: ScanFlag[];
+  needs_verification_items: DataVerificationItem[];
+}
+
 export const OUTCOME_CODES = [
   "VISITED_BRING_CHILD",
   "VISITED_IMMUNIZATION_SCHEDULE",

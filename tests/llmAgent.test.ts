@@ -321,6 +321,7 @@ describe("runAgentToolLoop", () => {
           agentRunId: "run-1",
           mode: "DETERMINISTIC_FALLBACK",
           flags: scanAll(ds, input.period),
+          verification: [],
           summary: computeSkdnTool(ds, input.period),
         };
       },

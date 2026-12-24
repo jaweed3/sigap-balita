@@ -1,5 +1,5 @@
 import type { AgentToolDataset } from "./definitions";
-import { ageMonthsAt, resolveChild, scanAll } from "./scanning";
+import { ageMonthsAt, resolveChild, scanTriage } from "./scanning";
 
 export function getChildHistory(
   ds: AgentToolDataset,
@@ -11,7 +11,12 @@ export function getChildHistory(
     .filter((m) => m.child_id === child.id)
     .sort((a, b) => a.measured_date.localeCompare(b.measured_date));
   const imms = ds.immunizations.filter((i) => i.child_id === child.id);
-  const flag = scanAll(ds, period).find((f) => f.child_id === child.id) ?? null;
+  const triage = scanTriage(ds, period);
+  const flag =
+    triage.needs_visit_flags.find((f) => f.child_id === child.id) ?? null;
+  const verification =
+    triage.needs_verification_items.find((v) => v.child_id === child.id) ??
+    null;
   const last = rows[rows.length - 1];
   const prev = rows.length > 1 ? rows[rows.length - 2] : null;
   return {
@@ -44,6 +49,12 @@ export function getChildHistory(
           reasons: flag.reasons,
           priority_score: flag.priority_score,
           needs_midwife_review: flag.needs_midwife_review,
+        }
+      : null,
+    data_verification: verification
+      ? {
+          issue_codes: verification.issue_codes,
+          reasons: verification.reasons,
         }
       : null,
   };

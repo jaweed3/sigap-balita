@@ -1,7 +1,7 @@
 import { db, json, nowIso, uuid } from "../../infrastructure/db";
 import { computeSKDN } from "../../domain/scan";
 import type { AgentRunInput, AgentRunResult } from "../../ports/agent";
-import type { ScanFlag } from "../../../shared/types";
+import type { DataVerificationItem, ScanFlag } from "../../../shared/types";
 import {
   listChildren,
   listImmunizations,
@@ -73,6 +73,7 @@ export function persistScanRun(
     steps: ToolStepRecord[];
     narrative?: string | null;
     reminderDrafts?: Record<string, ReminderDraft>;
+    verification: DataVerificationItem[];
   },
 ): AgentRunResult {
   const run = db.transaction(() => {
@@ -150,6 +151,14 @@ export function persistScanRun(
       output_summary: {
         flags: flags.length,
         summary,
+        // Dua jalur triage (UNIDA-533) disimpan di output scan yang sudah ada
+        // agar bidan bisa melihat daftar verifikasi lewat /summary tanpa
+        // kolom tambahan. Penilaian kualitas data, bukan diagnosis.
+        triage: {
+          needs_visit: flags.length,
+          needs_verification: opts.verification.length,
+          verification_items: opts.verification,
+        },
         // Aturan bidan yang dipakai run ini — jejak bahwa bobot/ambang
         // terbaru memang yang menghasilkan antrean ini.
         scan_config: parseScanConfig(
@@ -193,7 +202,13 @@ export function persistScanRun(
             },
           ]
         : []),
-      { name: "build_home_visit_queue", output: { tasks: taskFlags.length } },
+      {
+        name: "build_home_visit_queue",
+        output: {
+          tasks: taskFlags.length,
+          needs_verification: opts.verification.length,
+        },
+      },
       {
         name: "request_midwife_approval",
         output: { status: "PENDING_MIDWIFE_APPROVAL" },
@@ -322,6 +337,8 @@ export function persistScanRun(
       tool_name: "scan_missing_services",
       payload: {
         flags: flags.length,
+        needs_visit: flags.length,
+        needs_verification: opts.verification.length,
         reminder_drafts: draftsCreated,
         mode: opts.mode,
         carried_from_cycle_id: carried.fromCycleId,
@@ -331,7 +348,15 @@ export function persistScanRun(
       },
     });
 
-    return { cycleId, agentRunId, mode: opts.mode, flags, summary, carried };
+    return {
+      cycleId,
+      agentRunId,
+      mode: opts.mode,
+      flags,
+      verification: opts.verification,
+      summary,
+      carried,
+    };
   });
   return run();
 }
