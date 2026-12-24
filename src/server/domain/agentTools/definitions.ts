@@ -6,11 +6,12 @@ import type {
 } from "../../../shared/types";
 
 /**
- * Tool registry agen (domain murni, tanpa DB/LLM) — satu-satunya jalur
- * yang boleh dipanggil model bahasa. Setiap tool read-only dan
- * deterministik: angka yang dilihat model adalah output fungsi ini,
- * bukan karangan model. Nama anak tidak pernah keluar dari sini —
- * model hanya menerima `child_alias` (kode register) sebagai referensi.
+ * Tool registry agen (domain murni, tanpa DB/LLM) adalah satu-satunya jalur
+ * yang boleh dipanggil model bahasa. Tool pembaca deterministik: angka yang
+ * dilihat model adalah output fungsi ini, bukan karangan model. Satu tool aksi
+ * (propose_home_visit_queue) hanya mengusulkan antrean menunggu persetujuan
+ * bidan tanpa efek samping. Nama anak tidak pernah keluar dari sini: model
+ * hanya menerima `child_alias` (kode register) sebagai referensi.
  */
 export interface AgentChild extends ChildInput {
   has_kia_book?: number | boolean;
@@ -41,6 +42,7 @@ export const AGENT_TOOL_NAMES = [
   "get_coverage_by_rt",
   "get_kader_workload",
   "draft_household_brief",
+  "propose_home_visit_queue",
 ] as const;
 
 const fn = (
@@ -130,7 +132,7 @@ export const AGENT_TOOLS = [
   ),
   fn(
     "draft_household_brief",
-    "Susun brief kunjungan rumah tangga SAJI untuk satu anak: alasan kunjungan, riwayat timbang terakhir, imunisasi tertinggal, checklist konseling. Teks dibuat dari data terstruktur — tanpa kesimpulan diagnosis.",
+    "Susun brief kunjungan rumah tangga SAJI untuk satu anak: alasan kunjungan, riwayat timbang terakhir, imunisasi tertinggal, checklist konseling. Teks dibuat dari data terstruktur tanpa kesimpulan diagnosis.",
     {
       child_alias: {
         type: "string",
@@ -139,5 +141,36 @@ export const AGENT_TOOLS = [
       period: periodProp("Periode yyyy-mm"),
     },
     ["child_alias", "period"],
+  ),
+  fn(
+    "propose_home_visit_queue",
+    "Usulkan antrean kunjungan rumah untuk satu periode dari daftar child_alias terurut prioritas hasil scan_missing_services, dengan alasan singkat opsional per anak. Server memvalidasi alias terhadap flag kanonis periode, menolak alias tak dikenal, tidak terflag, atau duplikat, lalu memakai skor, alasan, dan urutan kanonis server. Hasil hanya antrean usulan menunggu persetujuan bidan, tanpa tugas aktif atau pesan terkirim.",
+    {
+      period: periodProp(
+        "Periode pindaian yyyy-mm (dikunci ke periode run oleh server)",
+      ),
+      items: {
+        type: "array",
+        description:
+          "Daftar usulan maksimal 50 anak, gunakan child_alias persis dari output scan_missing_services",
+        items: {
+          type: "object",
+          properties: {
+            child_alias: {
+              type: "string",
+              description: "Kode register anak (persis dari output scan)",
+            },
+            reason: {
+              type: "string",
+              description:
+                "Alasan singkat opsional; server menggantinya dengan alasan kanonis",
+            },
+          },
+          additionalProperties: false,
+          required: ["child_alias"],
+        },
+      },
+    },
+    ["period", "items"],
   ),
 ];

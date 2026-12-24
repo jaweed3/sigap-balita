@@ -63,6 +63,26 @@ export function describeToolCall(
             : [],
       };
     }
+    case "propose_home_visit_queue": {
+      const facts: TraceFact[] = [];
+      const accepted = num(output.accepted);
+      const rejected = num(output.rejected);
+      if (accepted !== null)
+        facts.push({ label: "Anak diusulkan", value: accepted });
+      if (rejected !== null)
+        facts.push({ label: "Usulan ditolak", value: rejected });
+      if (typeof output.status === "string")
+        facts.push({
+          label: "Status antrean",
+          value: "Menunggu persetujuan bidan",
+        });
+      return {
+        title: "Antrean kunjungan diusulkan",
+        description:
+          "Model mengusulkan antrean dari hasil scan. Server memvalidasi alias, skor, dan alasan; antrean menunggu keputusan bidan.",
+        facts,
+      };
+    }
     case "build_home_visit_queue":
       return {
         title: "Antrean kunjungan disusun",

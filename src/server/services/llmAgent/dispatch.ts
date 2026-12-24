@@ -15,6 +15,7 @@ import {
   getKaderWorkload,
 } from "../../domain/agentTools/coverage";
 import { draftHouseholdBrief } from "../../domain/agentTools/brief";
+import { proposeHomeVisitQueue } from "../../domain/agentTools/queue";
 import { numArg } from "./narrative";
 
 export interface ToolDispatchContext {
@@ -162,6 +163,25 @@ export function executeAgentTool(
           rt_rw: brief.rt_rw,
           reasons: brief.reasons.length,
           priority_score: brief.priority_score,
+        },
+      });
+      break;
+    }
+    case "propose_home_visit_queue": {
+      const proposal = proposeHomeVisitQueue(ds, args, period);
+      result = proposal;
+      steps.push({
+        name,
+        input: {
+          period,
+          proposed: Array.isArray(args.items) ? args.items.length : 0,
+          child_aliases: proposal.queue.map((i) => i.child_alias).join(","),
+        },
+        output: {
+          period: proposal.period,
+          accepted: proposal.queue.length,
+          rejected: proposal.rejected.length,
+          status: proposal.status,
         },
       });
       break;
