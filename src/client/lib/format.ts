@@ -1,5 +1,5 @@
-import type { OutcomeCode } from "../../shared/types";
-import { OUTCOME_LABELS } from "../../shared/types";
+import type { OutcomeCode } from "@shared/types";
+import { OUTCOME_LABELS } from "@shared/types";
 
 export function parseJson(v: unknown): any {
   if (typeof v !== "string") return v;
@@ -168,13 +168,15 @@ export const TOOL_NAME_LABEL: Record<string, string> = {
   get_coverage_by_rt: "Periksa cakupan per RT",
   get_kader_workload: "Periksa beban kader",
   draft_household_brief: "Susun brief kunjungan SAJI",
+  propose_home_visit_queue: "Usulkan antrean kunjungan ke bidan",
+  draft_reminder_message: "Susun draf pengingat untuk bidan",
   build_home_visit_queue: "Susun prioritas antrean kunjungan",
   request_midwife_approval: "Siapkan antrean untuk persetujuan bidan",
   llm_orchestration: "Model bahasa mengorkestrasi",
 };
 
 export function taskStatusLabel(status: string): string {
-  return TASK_STATUS_LABEL[status] ?? status;
+  return TASK_STATUS_LABEL[status] ?? humanizeCode(status);
 }
 
 export function taskStatusTone(status: string): string {
@@ -182,7 +184,7 @@ export function taskStatusTone(status: string): string {
 }
 
 export function outcomeLabel(code: string): string {
-  return OUTCOME_LABELS[code as OutcomeCode] ?? code;
+  return OUTCOME_LABELS[code as OutcomeCode] ?? humanizeCode(code);
 }
 
 /** Label pendek kode pindaian untuk chip alasan di daftar tugas (bidan & kader). */
@@ -196,3 +198,45 @@ export const FLAG_LABELS: Record<string, string> = {
   SOURCE_MARKER_BGM: "Penanda BGM · review bidan",
   AGE_UNDER_12MO: "Usia < 12 bln",
 };
+
+/**
+ * Tanggal hari ini menurut jam perangkat (bukan UTC): min tanggal janji /
+ * posyandu tidak boleh mundur sehari di pagi hari WIB (UNIDA-518).
+ */
+export function localTodayIso(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Kode teknis yang tak dikenal tidak ditampilkan mentah ke awam. */
+export function humanizeCode(code: string): string {
+  const text = code.replaceAll("_", " ").toLowerCase().trim();
+  return text ? text[0].toUpperCase() + text.slice(1) : code;
+}
+
+const IMPORT_ERROR_LABEL: Record<string, string> = {
+  CONFLICT_MANUAL: "Bentrok dengan data yang pernah diubah manual",
+  UNCHANGED: "Tidak berubah dari data yang sudah ada",
+  UPDATED: "Memperbarui data yang sudah ada",
+  DUPLICATE: "Baris ganda",
+  DUPLICATE_CHILD: "Anak yang sama sudah ada",
+  DUPLICATE_MEASUREMENT: "Penimbangan yang sama sudah ada",
+  DUPLICATE_IMMUNIZATION: "Imunisasi yang sama sudah ada",
+  UNKNOWN_CHILD: "Anak belum dikenal di data posyandu",
+  INVALID_CHILD: "Data anak belum benar",
+  INVALID_DATE: "Tanggal belum benar",
+  INVALID_WEIGHT: "Berat badan belum masuk akal",
+  INVALID_HEIGHT: "Tinggi badan belum masuk akal",
+  INVALID_BIRTH_WEIGHT: "Berat lahir belum masuk akal",
+  INVALID_PERIOD: "Periode belum benar",
+  INVALID_STATUS: "Status belum dikenal",
+  INVALID_ANTIGEN: "Jenis vaksin belum dikenal",
+};
+
+/** Alasan baris impor dalam bahasa manusia (UNIDA-518). */
+export function importErrorLabel(code: string | null | undefined): string {
+  if (!code) return "";
+  return IMPORT_ERROR_LABEL[code] ?? humanizeCode(code);
+}

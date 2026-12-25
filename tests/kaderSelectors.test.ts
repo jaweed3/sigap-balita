@@ -4,7 +4,7 @@ import {
   groupTasksByRt,
   kaderStatusMatches,
   uniqueRtList,
-} from "../src/client/views/kader/selectors";
+} from "@client/features/kader/shared/selectors";
 
 const tasks = [
   {

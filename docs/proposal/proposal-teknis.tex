@@ -1,0 +1,473 @@
+% =====================================================================
+% Proposal Teknis — Tech League GDGoC IPB 2026 (Software Development)
+% Tim: antech antech async | Kapten: Fatih Mumtaz
+% Nama berkas final: SoftDev_antech antech async_Fatih Mumtaz_Proposal.pdf
+%
+% CATATAN SAMPUL (Bagian A): mengikuti template cover resmi dari
+% ipb.link/cover-proposal-tech-league (Google Docs), diunduh 24 Des 2026.
+% Logo Tech League diekstrak dari template resmi tersebut.
+% Instansi ketua tim: Universitas Darussalam Gontor, Ponorogo.
+%
+% Kompilasi: xelatex -interaction=nonstopmode proposal-teknis.tex
+% =====================================================================
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\newfontfamily\CourierNew{Courier New}
+\usepackage[left=4cm,top=3cm,right=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=false,hidelinks}
+\usepackage{listings}
+\lstset{basicstyle=\CourierNew\fontsize{10}{12}\selectfont,
+  frame=single, framesep=6pt, breaklines=true, xleftmargin=8pt,
+  columns=fullflexible}
+\usepackage{titlesec}
+\renewcommand{\thesection}{}
+\renewcommand{\thesubsection}{}
+\titleformat{\section}{\normalfont\bfseries\fontsize{14}{17}\selectfont}{}{0em}{}
+\titleformat{\subsection}{\normalfont\bfseries\fontsize{12}{15}\selectfont}{}{0em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+% A. SAMPUL
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{-0.4cm}
+{\bfseries\fontsize{14}{17}\selectfont SigapBalita: Asisten Kunjungan Rumah Posyandu\par
+berbasis Agen AI dengan Kendali Bidan\par}
+\vspace{2.2cm}
+{\bfseries\fontsize{14}{17}\selectfont ANTECH ANTECH ASYNC\par}
+\vspace{3.2cm}
+\includegraphics[width=12.5cm]{figures/tech-league-logo.png}\par
+\vspace{3.6cm}
+{\fontsize{12}{15}\selectfont Proposal ini ditulis oleh:\par}
+\vspace{0.5cm}
+{\fontsize{12}{15}\selectfont
+Fatih Mumtaz (Kapten)\\
+Farrel Ghozy Affifudin\\
+Aasa Malaayiine\par}
+\vfill
+{\bfseries\fontsize{12}{15}\selectfont
+Universitas Darussalam Gontor\\{}Ponorogo\\{}2026\par}
+\vspace{1.2cm}
+\end{titlepage}
+
+% ---------------------------------------------------------------------
+% B. LATAR BELAKANG MASALAH
+% ---------------------------------------------------------------------
+\section{B. Latar Belakang Masalah}
+
+Transformasi digital di sektor kesehatan masyarakat merupakan bagian dari
+ekonomi digital: data layanan posyandu yang dulunya tertulis di register kertas
+kini diekspor dalam bentuk CSV/XLSX dari sistem e-PPGBM maupun ASIK. Namun,
+ekspor tersebut belum otomatis menjadi keputusan lapangan. Bidan
+penanggung jawab posyandu harus membaca ratusan hingga ribuan baris timbangan
+dan imunisasi setiap bulan, memilih balita yang terlewat layanan, lalu
+mendistribusikan tugas kunjungan rumah ke kader RT. Beban ini menyita waktu
+klinis dan memperlambat deteksi dini.
+
+Satu pelanggan utama yang ditargetkan adalah \textbf{bidar penanggung jawab
+posyandu}, bukan orang tua balita maupun kader secara terpisah. Evaluasi
+pengguna terhadap aplikasi yang berjalan menunjukkan bahwa bidan mampu
+mengimpor 1.220 baris contoh register puskesmas (48 anak, 273 pengukuran,
+899 imunisasi) tanpa baris ditolak, tetapi merasa ragu saat konfirmasi karena:
+(i) tabel validasi menampilkan seluruh baris yang tidak berubah disertai
+istilah teknis seperti \textit{Alias}, \textit{Verdict}, dan
+\textit{UNCHANGED}; (ii) pengimporan ulang file lama berpotensi menimpa
+catatan vaksin manual yang baru dicatat bidan; dan (iii) belum ada jaminan
+yang terlihat bahwa keputusan klinis tetap berada di tangan bidan
+(\texttt{docs/uji-pengguna/bidan.md}, \texttt{docs/uji-pengguna/perbaikan.md}).
+
+Ruang lingkup masalah dibatasi pada \textit{alur kerja bidan dari data register
+bulanan hingga penugasan kunjungan rumah dan penutupan siklus}. Aplikasi orang
+tua terpisah, integrasi API ASIK langsung, dan klasifikasi gizi baru sengaja
+tidak dibangun; komunikasi dengan ibu memakai WhatsApp biasa, dan status gizi
+diambil dari sumber lalu diverifikasi bidan.
+
+% ---------------------------------------------------------------------
+% C. SOLUSI YANG DITAWARKAN
+% ---------------------------------------------------------------------
+\section{C. Solusi yang Ditawarkan}
+
+SigapBalita adalah \textbf{aplikasi web browser-based} (modular monolith) yang
+mengubah ekspor register menjadi antrean kunjungan rumah yang terjelaskan,
+dengan agen AI yang menjalankan tool calling namun tidak pernah mengambil
+keputusan klinis secara permanen tanpa persetujuan bidan.
+
+Lima fitur utama:
+\begin{enumerate}
+  \item \textbf{Impor \& Validasi Data}: menerima satu file register lebar
+  (Format 2) atau tiga CSV/XLSX tidy (anak, penimbangan, imunisasi);
+  mendeteksi jenis file dan periode otomatis, menormalkan delimiter, header
+  sinonim Indonesia, tanggal, dan angka; menyimpan verdict tiap baris serta
+  ambang tolak utuh sebelum konfirmasi bidan.
+  \item \textbf{Pindaian Agen, Triage, dan Gerbang Persetujuan}: agen
+  menjalankan sembilan tool domain untuk menghitung SKDN, memindai layanan
+  terlewat, memisahkan jalur verifikasi data dari jalur kunjungan,
+  menyusun antrean sadar kapasitas kader, serta membuat draf brief dan
+  pengingat; seluruh hasil berstatus \texttt{PENDING\_MIDWIFE\_APPROVAL}
+  sampai bidan menyetujui, menolak, atau menunda tiap antrean.
+  \item \textbf{Penugasan Kader \& Dashboard Hari Ini}: bidan menetapkan
+  kader per RT; kader membuka daftar tugas, brief SAJI interaktif, dan
+  mencatat hasil kunjungan dalam tiga ketukan.
+  \item \textbf{Evaluasi \& Komunikasi WhatsApp}: draf pengingat ditinjau,
+  diedit, atau ditolak bidan sebelum pengiriman; balasan ibu (termasuk kata
+  kunci tanda bahaya dan permintaan jadwal ulang) tercatat untuk
+  ditindaklanjuti bidan, bukan diputuskan agen. Untuk scope lomba, notifikasi
+  berjalan di outbox simulasi dengan adapter Baileys tersedia sebagai opsi
+  konfigurasi.
+  \item \textbf{Tutup Siklus \& Ekspor Hasil}: hasil kunjungan diekspor ke
+  CSV deterministik memakai alias anak (tanpa NIK maupun nomor telepon)
+  untuk dicatat kembali ke register sumber.
+\end{enumerate}
+
+Keunggulan dibanding pencatatan manual atau sekadar chatbot: (i) aturan
+pindaian dan skor prioritas adalah kode deterministik yang diuji unit, bukan
+karangan model; (ii) \textit{guardrail} dipaksakan di server—model hanya
+menerima kode alias anak tanpa nama, NIK, atau nomor ibu; (iii) setiap
+panggilan tool dan persetujuan tercatat di log audit \textit{append-only};
+(iv) tidak memerlukan aplikasi bagi ibu balita.
+
+Pembagian peran agen--manusia: agen melakukan orientasi data, agregasi,
+pindaian anomali, penyusunan prioritas, dan draf brief; bidan menentukan
+tujuan, mengonfirmasi impor, menyetujui/menunda antrean, memutuskan rujukan,
+menyetujui pengiriman pesan, dan menutup siklus.
+
+\textbf{Deklarasi orisinalitas.} Seluruh kode repositori dibangun dalam masa
+kompetisi (commit pertama 10 Desember 2026, berada dalam periode 7 Desember
+2026--6 Januari 2027) dan belum pernah memenangkan kompetisi. Fitur agen AI
+(tool calling, otonomi eksekusi, dan gerbang kendali manusia) dikembangkan
+dalam periode tersebut. Alat AI bantu yang dipakai selama pengerjaan: \textbf{Pi} (asisten AI untuk
+bantuan penyusunan proposal teknis dan dokumentasi) serta \textbf{Muse}
+(untuk beberapa pekerjaan coding); deklarasi ini juga dicantumkan pada
+Surat Pernyataan Orisinalitas.
+
+% ---------------------------------------------------------------------
+% D. RANCANGAN TEKNIS
+% ---------------------------------------------------------------------
+\section{D. Rancangan Teknis}
+
+\subsection{D.1 Diagram Arsitektur Sistem}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/arsitektur-sistem.png}
+\caption{Arsitektur modular monolith SigapBalita: klien SolidJS, Elysia di
+runtime Bun, domain murni, port/adapter, dan repositori data.}
+\end{figure}
+
+Satu proses Bun menyajikan API Elysia sekaligus frontend statis dari origin
+yang sama. Struktur \textbf{feature-based client} dan \textbf{vertical slice
+server} memakai alias \texttt{@client/*}, \texttt{@server/*}, dan
+\texttt{@shared/*}: \texttt{src/client/features/} menempatkan komponen, hook,
+dan CSS per fitur secara colocated; \texttt{src/server/modules/} memecah
+API menjadi irisan per domain (auth, bidan, kader, agent, children, cycles,
+imports, messages, referrals, settings, summary, users, demo, shared) yang
+masing-masing memuat \texttt{routes/domain/repository/service} seperlunya.
+\texttt{src/server/ports/} mendefinisikan kontrak \texttt{AgentOrchestrator},
+\texttt{Notifier}, \texttt{Transcriber}, dan \texttt{RegisterExtractor};
+\texttt{src/server/adapters/} dan \texttt{infrastructure/} merangkai
+implementasinya di \texttt{app.ts} (composition root). Aturan
+\texttt{domain-no-io} ditegakkan otomatis agar modul domain murni tidak
+mengimpor infrastruktur, adapter, atau repository, sehingga aturan pindaian
+dapat diuji unit tanpa IO.
+
+% ---------------------------------------------------------------------
+\subsection{D.2 Alur Kerja Pengguna dan Interaksi Agen}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\linewidth]{figures/alur-agen-hitl.png}
+\caption{Alur kerja impor hingga penutupan siklus dengan dua gerbang
+persetujuan bidan (human-in-the-loop).}
+\end{figure}
+
+Alur dimulai dari unggahan register oleh bidan. Deteksi otomatis menentukan
+jenis file dan periode, lalu normalisasi dan validasi menghasilkan verdict per
+baris. Gerbang pertama mensyaratkan konfirmasi bidan sebelum data masuk;
+impor dengan lebih dari 10\% baris ditolak, lebih dari 20\% pada satu file,
+atau nol anak diterima ditolak utuh (HTTP 409). Setelah terkonfirmasi, agen
+menjalankan loop tool secara otonom, memisahkan anak yang perlu verifikasi
+data dari kandidat kunjungan, lalu membagi kunjungan menjadi antrean aktif
+sesuai kapasitas kader dan daftar tunggu. Draf pengingat disusun tanpa PII.
+Gerbang kedua mensyaratkan keputusan bidan (setujui/tolak/edit) sebelum
+server mengizinkan pengiriman WhatsApp ke kader dan ibu.
+
+% ---------------------------------------------------------------------
+\subsection{D.3 Spesifikasi Integrasi AI}
+
+Model bahasa yang dipakai bersifat OpenAI-compatible dan dikonfigurasi lewat
+variabel lingkungan \texttt{LLM\_API\_KEY}; variabel \texttt{OPENAI\_API\_KEY}
+sengaja tidak dibaca agar tidak ada panggilan LLM berbayar yang aktif tanpa
+sengaja. Bila kunci tidak tersedia, orkestrator deterministik menjalankan tool
+inti yang sama dan menandai jejaknya \texttt{FALLBACK\_COMPLETED}.
+
+Model hanya boleh memanggil sembilan tool yang terdaftar di
+\texttt{src/server/modules/agent/domain/agentTools}:
+
+\begin{tabular}{@{}p{5.2cm} p{7.0cm}@{}}
+\toprule
+\textbf{Tool} & \textbf{Fungsi} \\
+\midrule
+\texttt{get\_register\_overview} & Orientasi jumlah balita, catatan, periode, sebaran RT \\
+\texttt{compute\_skdn} & Menghitung S/K/D/N dan rasio periode \\
+\texttt{scan\_missing\_services} & Pindaian layanan terlewat, triage dua jalur, kapasitas kader \\
+\texttt{get\_child\_history} & Riwayat satu balita berdasarkan kode alias \\
+\texttt{get\_coverage\_by\_rt} & Cakupan per RT, termasuk anak perlu verifikasi \\
+\texttt{get\_kader\_workload} & Beban dan kapasitas mingguan kader per wilayah \\
+\texttt{draft\_household\_brief} & Draf brief kunjungan SAJI \\
+\texttt{propose\_home\_visit\_queue} & Usul antrean tervalidasi server + daftar tunggu \\
+\texttt{draft\_reminder\_message} & Draf pengingat kanonis tanpa PII untuk review bidan \\
+\bottomrule
+\end{tabular}
+
+Kedua tool aksi berhenti di gerbang bidan; antrean aktif dibatasi kapasitas
+kader oleh \texttt{buildCapacityQueue} yang sama dipakai fallback
+determistik maupun loop LLM.
+
+Guardrail di server, bukan di prompt: argumen periode dibatasi pola
+\texttt{YYYY-MM} dan di-\textit{clamp} ke periode run; angka SKDN dan flag
+yang disimpan selalu berasal dari output tool kanonis; model hanya menerima
+\texttt{child\_alias} sehingga nama anak, NIK, dan nomor ibu tidak dikirim;
+tool tak dikenal dikembalikan sebagai error; pengiriman pesan ditolak bila
+antrean belum disetujui bidan; seluruh pemanggilan tercatat di tabel
+\texttt{agent\_runs}, \texttt{tool\_calls}, dan \texttt{audit\_logs}
+\textit{append-only}.
+
+Untuk integrasi lain, port \texttt{Notifier} diimplementasikan oleh adapter
+outbox simulasi (aktif untuk lomba) dan adapter Baileys sebagai opsi;
+\texttt{RegisterExtractor} oleh parser LLM/deterministik pesan ibu, dan
+\texttt{Transcriber} untuk masukan suara. Mengganti adapter tidak menyentuh
+modul domain.
+
+% ---------------------------------------------------------------------
+\subsection{D.4 Tech Stack dan Dependensi Utama}
+
+\begin{tabular}{@{}p{3.5cm} p{8.7cm}@{}}
+\toprule
+\textbf{Lapisan} & \textbf{Pilihan dan Versi} \\
+\midrule
+Runtime \& server & Bun 1.4.3; Elysia \textasciicircum1.2.0;
+  \texttt{@elysiajs/eden} \textasciicircum1.2.0 (client type-safe) \\
+Frontend & SolidJS \textasciicircum1.9.0; Vite \textasciicircum6.0.0;
+  \texttt{vite-plugin-solid} \textasciicircum2.11.0 \\
+Basis data & SQLite embedded via \texttt{bun:sqlite} (\texttt{infrastructure/schema/},
+  aktif di demo); dialek PostgreSQL cermin di \texttt{db/schema/} untuk produksi \\
+Integrasi \& utilitas & \texttt{@whiskeysockets/baileys} \textasciicircum7.2.0;
+  papaparse \textasciicircum5.4.1; pino \textasciicircum10.4.0;
+  qrcode \textasciicircum1.5.4 \\
+Kualitas & TypeScript \textasciicircum5.7.0; Biome \textasciicircum2.6.10;
+  Prettier \textasciicircum3.10.2; dependency-cruiser \textasciicircum18.9.1;
+  knip \textasciicircum6.58.0; \texttt{bun test} \\
+\bottomrule
+\end{tabular}
+
+% ---------------------------------------------------------------------
+% E. RENCANA PENGERJAAN
+% ---------------------------------------------------------------------
+\section{E. Rencana Pengerjaan}
+
+Periode pengerjaan kompetisi: 7 Desember 2026--6 Januari 2027, dengan tim
+beranggotakan tiga orang dari kuota maksimal empat.
+
+\begin{tabular}{@{}p{4.4cm} p{7.8cm}@{}}
+\toprule
+\textbf{Anggota} & \textbf{Peran Teknis} \\
+\midrule
+Fatih Mumtaz (Kapten) & Machine Learning \& AI (orkestrasi agen, tool
+  calling, integrasi model) \\
+Farrel Ghozy Affifudin & Full Stack (backend Elysia, layanan domain,
+  frontend SolidJS, integrasi data) \\
+Aasa Malaayiine & UI/UX \& Project Manager (rancangan antarmuka, uji
+  pengguna, koordinasi jadwal \& dokumentasi) \\
+\bottomrule
+\end{tabular}
+
+Rentang waktu disusun sesuai periode kompetisi 7 Desember 2026--6 Januari
+2027 (batas unggah karya 6 Januari 2027 pukul 23.59 WIB):
+
+\begin{tabular}{@{}p{3.1cm} p{3.3cm} p{5.8cm}@{}}
+\toprule
+\textbf{Tahap} & \textbf{Rentang} & \textbf{Target Pengerjaan} \\
+\midrule
+Fondasi & 7--10 Des 2026 & Skema data, seed sintetis, kerangka Elysia
+  + SolidJS, landing page \\
+Impor \& agen & 11--14 Des 2026 & Normalisasi CSV/XLSX, verdict per baris,
+  tool domain, loop agen + HITL, autentikasi \\
+Alur lapangan \& hardening & 15--21 Des 2026 & Penugasan kader RT, pencatatan
+  hasil, adapter WhatsApp, audit, perbaikan uji pengguna \\
+Verifikasi \& perapian & 22 Des 2026--4 Jan 2027 & Refaktor feature-based client
+  \& vertical slice server, integrasi antrean kapasitas/triage/draf pengingat,
+  uji integrasi/UI, perapian alur impor, dokumentasi, foto \& video demo \\
+Submission final & 5--6 Jan 2027 & Pemeriksaan akhir \texttt{bun run check},
+  unggah berkas sebelum 6 Januari 23.59 WIB \\
+\bottomrule
+\end{tabular}
+
+% ---------------------------------------------------------------------
+% F. DAMPAK DAN KEBERLANJUTAN
+% ---------------------------------------------------------------------
+\section{F. Dampak dan Keberlanjutan}
+
+Tolak ukur yang telah terukur dari repositori dan pengujian yang berjalan:
+\begin{itemize}
+  \item \textbf{1.220 baris} data contoh puskesmas (48 anak, 273 pengukuran,
+  899 imunisasi) berhasil diimpor dan divalidasi dengan \textbf{0 baris
+  ditolak} pada uji bidan.
+  \item \textbf{367 test otomatis lulus, 0 gagal} (\texttt{bun test}),
+  mencakup aturan pindaian, validasi impor, pemisahan workspace demo/asli,
+  keamanan sesi, kapasitas kader, dan ekspor CSV tanpa PII.
+  \item \textbf{Dua gerbang persetujuan bidan} diimplementasikan secara
+  eksplisit di server, sehingga tidak ada data impor maupun draf pengingat
+  yang diproses tanpa keputusan manusia.
+  \item \textbf{Ringkasan efisiensi transparan} dihitung dari data sintetis
+  dengan asumsi 30 menit per kunjungan dan diberi label \emph{estimasi
+  simulasi}, bukan dampak terukur di lapangan.
+\end{itemize}
+Manfaat terukur bagi bidan adalah berkurangnya pekerjaan manual membaca
+register menjadi satu siklus terpandu dengan alasan yang jelas per anak,
+tanpa menyerahkan keputusan klinis kepada model. Potensi implementasi nyata
+terdapat pada posyandu yang sudah memiliki ekspor e-PPGBM/ASIK: aplikasi
+dapat di-deploy sebagai web app mandiri tanpa perlu aplikasi bagi ibu balita.
+
+Peta jalan pasca-kompetisi: (i) mengganti adaptor sumber CSV/XLSX dengan API
+ASIK/SatuSehat tanpa mengubah layanan domain; (ii) mengganti Notifier simulasi
+dengan WhatsApp Business API resmi; (iii) migrasi dari SQLite demo ke
+PostgreSQL (skema sudah tersedia di \texttt{db/schema/}) untuk multi-posyandu;
+(iv) penuntasan temuan uji pengguna pada penanganan konflik catatan manual
+saat konfirmasi impor dan antrean mutation offline kader.
+
+% ---------------------------------------------------------------------
+% G. KESIMPULAN DAN SARAN
+% ---------------------------------------------------------------------
+\section{G. Kesimpulan dan Saran}
+
+SigapBalita membuktikan bahwa agen AI dapat memberi nilai nyata pada alur
+kerja posyandu tanpa mengambil alih keputusan klinis: inti deterministik
+menjadi sumber angka, model mengorkestrasi sembilan tool, dan dua gerbang
+persetujuan bidan mengawal perubahan data serta aksi eksternal. Arsitektur
+modular monolith berbasis vertical slice dengan aturan \texttt{domain-no-io}
+dan port/adapter menjaga perubahan integrasi tetap terlokalisasi dan
+memudahkan pengujian.
+
+Batasan teknis saat ini: basis data SQLite dipakai untuk kemudahan
+\textit{clone-and-run} sehingga skala multi-posyandu belum diuji pada
+PostgreSQL; integrasi LLM bersifat opsional dengan fallback deterministik;
+pengiriman WhatsApp pada scope lomba masih memakai outbox simulasi (adapter
+Baileys tersedia, tetapi pengiriman nyata belum diverifikasi); validasi
+lapangan atas manfaat dan ringkasan efisiensi belum dilakukan; enkripsi
+snapshot offline kader belum diimplementasikan; dan sejumlah temuan evaluasi
+pengguna---khususnya perlindungan catatan manual bidan saat konfirmasi impor
+ulang serta sinkronisasi offline kader---masih perlu diselesaikan lebih
+lanjut.
+
+Saran penyempurnaan: memperluas pratinjau pemetaan kolom dan kolom tak
+dikenali sebelum unggah, menampilkan secara default hanya baris bermasalah
+pada validasi, menandai konflik dengan catatan manual bidan secara eksplisit,
+serta melakukan uji beban pada skema PostgreSQL sebelum dipakai lintas
+posyandu.
+
+% ---------------------------------------------------------------------
+% H. DAFTAR PUSTAKA (IEEE, maks. 1 halaman)
+% ---------------------------------------------------------------------
+\newpage
+\section{H. Daftar Pustaka}
+\renewcommand{\refname}{}
+\begin{thebibliography}{9}
+\bibitem{who2023} World Health Organization, \emph{Stunting: Child Growth
+  Standards and Monitoring}, Geneva: WHO, 2023. [Online]. Available:
+  https://www.who.int/news-room/fact-sheets/detail/malnutrition
+\bibitem{kementkes2023} Kementerian Kesehatan Republik Indonesia,
+  \emph{Buku Saku Pelayanan Kesehatan Anak di Posyandu}, Jakarta: Kemenkes,
+  2023.
+\bibitem{openai2023} OpenAI, ``Function calling and other API updates,''
+  OpenAI Blog, Jun. 2023. [Online]. Available:
+  https://openai.com/index/function-calling-and-other-api-updates/
+\bibitem{bun2025} Oven, ``Bun: Fast all-in-one JavaScript runtime,''
+  [Online]. Available: https://bun.sh/docs
+\bibitem{elysia2025} Elysia, ``Elysia documentation: Type-safe web framework,''
+  [Online]. Available: https://elysiajs.com/
+\bibitem{solid2025} SolidJS, ``Solid: A declarative JavaScript library for
+  building user interfaces,'' [Online]. Available: https://docs.solidjs.com/
+\bibitem{baileys2025} WhiskeySockets, ``Baileys: A Node.js library for the
+  WhatsApp Web API,'' [Online]. Available:
+  https://github.com/WhiskeySockets/Baileys
+\end{thebibliography}
+
+% ---------------------------------------------------------------------
+% I. LAMPIRAN (maks. 5 halaman, tanpa narasi/analisis)
+% ---------------------------------------------------------------------
+\newpage
+\section{I. Lampiran}
+
+\subsection{I.1 Tangkapan Layar Aplikasi Berjalan}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{screenshots/01-landing.png}
+\caption{Halaman depan SigapBalita dengan alur siklus posyandu.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{screenshots/02-login.png}
+\caption{Gerbang login production dan tombol masuk demo untuk peran bidan/kader.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{screenshots/03-beranda-bidan.png}
+\caption{Beranda bidan: antrean perlu kunjungan dan ringkasan SKDN periode.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{screenshots/04-pindaian-agen.png}
+\caption{Hasil pindaian agen dengan alasan per anak dan tombol persetujuan bidan.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{screenshots/05-evaluasi-wa.png}
+\caption{Evaluasi siklus dan komunikasi WhatsApp ibu yang tercatat.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\linewidth]{screenshots/06-dashboard-kader.png}
+\caption{Dashboard Hari Ini kader pada tampilan ponsel.}
+\end{figure}
+
+\subsection{I.2 Potongan Kode Pendukung}
+
+Registrasi tool agen (domain murni, read-only):
+\begin{lstlisting}
+export const AGENT_TOOL_NAMES = [
+  "get_register_overview", "compute_skdn",
+  "scan_missing_services", "get_child_history",
+  "get_coverage_by_rt", "get_kader_workload",
+  "draft_household_brief",
+] as const;
+\end{lstlisting}
+
+Konfirmasi impor adalah gerbang sebelum agen berjalan:
+\begin{lstlisting}
+// @server/modules/imports/service/importBundle/finalize.ts
+if (validation.blocked) throw new DomainError(409, reason);
+confirmImportRun(run.id, actor.id, counts);
+// agent/run menolak bila impor terbaru belum dikonfirmasi
+\end{lstlisting}
+
+\end{document}

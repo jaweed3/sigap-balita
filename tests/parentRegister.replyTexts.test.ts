@@ -4,7 +4,7 @@ import {
   buildRegisterIncompleteText,
   buildRegisterInviteText,
   buildRegisterThanksText,
-} from "../src/server/domain/parentBot";
+} from "@server/modules/messages/domain/parentBot";
 
 describe("templte bot register", () => {
   test("undangan menyebut format & voice note", () => {

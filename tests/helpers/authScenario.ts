@@ -1,8 +1,8 @@
-import { resetAndSeed } from "../../src/server/services/seedService";
-import { createRealPosyanduWithAdmin } from "../../src/server/services/bootstrapAdmin";
-import { insertUser } from "../../src/server/repositories/users";
-import { db, nowIso, uuid } from "../../src/server/infrastructure/db";
-import { createApp } from "../../src/server/app";
+import { resetAndSeed } from "@server/modules/demo/service/seedService";
+import { createRealPosyanduWithAdmin } from "@server/modules/demo/service/bootstrapAdmin";
+import { insertUser } from "@server/modules/users/repository/users";
+import { db, nowIso, uuid } from "@server/infrastructure/db";
+import { createApp } from "@server/app";
 
 /**
  * Skenario integrasi auth (subprocess DB temp, pola readPathScenario):
@@ -251,6 +251,19 @@ async function main(): Promise<void> {
   );
   assert(resetByDemo.status === 200, "reset dari sesi demo → 200");
   await resetByDemo.arrayBuffer();
+
+  // Sesi yang memicu reset tidak boleh ikut terhapus: kalau terhapus, UI
+  // menampilkan angka lama sampai pengguna memuat ulang halaman.
+  const afterReset = await app.handle(
+    new Request("http://localhost/api/summary", {
+      headers: { cookie: demoCookie2 },
+    }),
+  );
+  assert(
+    afterReset.status === 200,
+    "sesi demo pemanggil reset tetap hidup → 200",
+  );
+  await afterReset.arrayBuffer();
 
   const realAfterReset = await postJson(app, "/api/auth/login", {
     username: "bidan@posyandu.id",

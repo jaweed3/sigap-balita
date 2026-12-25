@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { NetworkError, unwrap } from "../src/client/api";
+import { NetworkError, unwrap } from "@client/api";
 import {
   countQueueFor,
   enqueueQueued,
@@ -8,7 +8,7 @@ import {
   loadQueueFor,
   removeQueued,
   type QueueStorage,
-} from "../src/client/lib/kaderOfflineQueue";
+} from "@client/lib/kaderOfflineQueue";
 
 class FakeStorage implements QueueStorage {
   private m = new Map<string, string>();

@@ -6,7 +6,7 @@ import {
   missingNewRegisterFields,
   normalizeRtRw,
   parseRegisterData,
-} from "../src/server/domain/parentRegister";
+} from "@server/modules/messages/domain/parentRegister";
 
 describe("parseRegisterData — kelengkapan draft pendaftaran", () => {
   test("kelengkapan pendaftaran baru: umur saja tidak cukup, wajib tanggal lahir + kelamin + RT", () => {

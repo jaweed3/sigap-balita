@@ -1,6 +1,9 @@
 import { For, Show } from "solid-js";
-import { fmtDateOnly, parseJson } from "../../lib/format";
-import { REGISTER_FIELD_LABELS, registerFieldDisplay } from "./registerFields";
+import { fmtDateOnly, parseJson } from "@client/lib/format";
+import {
+  REGISTER_FIELD_LABELS,
+  registerFieldDisplay,
+} from "@client/components/childDetail/registerFields";
 
 interface RegisterUpdateProps {
   child: any;

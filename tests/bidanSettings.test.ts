@@ -5,7 +5,7 @@ import {
   parseScanConfig,
   validateReminderTemplate,
   validateScanConfigPatch,
-} from "../src/server/domain/bidanSettings";
+} from "@server/modules/settings/domain/bidanSettings";
 
 describe("parseScanConfig", () => {
   test("JSON seed terbaca apa adanya", () => {

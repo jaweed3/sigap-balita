@@ -6,7 +6,7 @@ import {
   cycleExportFilename,
   exportReasonCodes,
   type CycleExportSourceRow,
-} from "../src/server/domain/cycleExport";
+} from "@server/modules/cycles/domain/cycleExport";
 
 const row = (
   over: Partial<CycleExportSourceRow> = {},

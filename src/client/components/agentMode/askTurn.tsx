@@ -1,8 +1,8 @@
 import { createSignal, Show } from "solid-js";
 import type { Accessor } from "solid-js";
-import mascotSad from "../../assets/mascot-sad.webp";
-import BabyAvatar from "../BabyAvatar";
-import { childDisplayName, motherLabel } from "../../lib/format";
+import mascotSad from "@client/assets/mascot-sad.webp";
+import BabyAvatar from "@client/components/BabyAvatar";
+import { childDisplayName, motherLabel } from "@client/lib/format";
 
 export interface AskAnswer {
   intent: string;

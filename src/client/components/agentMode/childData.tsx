@@ -5,8 +5,8 @@ import {
   IconReferral,
   IconVaccine,
   IconVisits,
-} from "../icons/navIcons";
-import { ageLabel, fmtDateOnly, taskStatusLabel } from "../../lib/format";
+} from "@client/components/icons/navIcons";
+import { ageLabel, fmtDateOnly, taskStatusLabel } from "@client/lib/format";
 
 function sexLabel(sex: unknown): string {
   const s = String(sex ?? "")

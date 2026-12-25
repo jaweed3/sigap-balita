@@ -68,7 +68,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
 }
 .btn:hover:not(:disabled) {
   filter: brightness(1.07);
@@ -102,7 +102,7 @@
 }
 .btn:focus-visible,
 a.btn:focus-visible {
-  outline: 2px solid var(--emerald-border);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .btn-lg {
@@ -130,6 +130,8 @@ input[type="password"],
 input[type="search"],
 input[type="tel"],
 input[type="date"],
+input[type="month"],
+input[type="email"],
 input[type="number"],
 input[type="file"],
 select,
@@ -139,13 +141,16 @@ textarea,
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--surface);
-  font-size: 14.5px;
+  /* 16px: di bawah ini iOS Safari auto-zoom saat input difokus (UNIDA-517). */
+  font-size: 16px;
 }
 input[type="text"],
 input[type="password"],
 input[type="search"],
 input[type="tel"],
 input[type="date"],
+input[type="month"],
+input[type="email"],
 input[type="number"],
 input[type="file"],
 textarea,
@@ -160,7 +165,8 @@ input:focus,
 select:focus,
 textarea:focus,
 .add-input:focus {
-  outline: 2px solid var(--emerald-border);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
   border-color: var(--emerald);
 }
 input:disabled,
@@ -188,4 +194,62 @@ input[type="file"]::file-selector-button {
 textarea {
   min-height: 82px;
   resize: vertical;
+}
+
+/* UNIDA-504/505: error inline terhubung field, penanda wajib, helper,
+   indikator perubahan belum disimpan. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.required-mark {
+  color: var(--rose, #b91c1c);
+  font-weight: 700;
+}
+.field-error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rose, #b91c1c);
+}
+.field-helper {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--rose, #b91c1c);
+}
+input[aria-invalid="true"]:focus,
+select[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus {
+  outline-color: var(--rose, #b91c1c);
+}
+.dirty-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--amber, #92400e);
+}
+.dirty-indicator::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--amber, #92400e);
+}
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }

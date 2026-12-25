@@ -5,7 +5,7 @@ import {
   workStartLabel,
   workStartStorageKey,
   workSnoozeStorageKey,
-} from "../lib/workReminder";
+} from "@client/lib/workReminder";
 
 const CHECK_INTERVAL_MS = 30_000;
 

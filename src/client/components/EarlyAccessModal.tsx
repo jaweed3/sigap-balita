@@ -1,6 +1,7 @@
-import { createEffect, onCleanup, Show } from "solid-js";
-import mascotAsking from "../assets/mascot-asking.webp";
-import "../landing.css";
+import { Show } from "solid-js";
+import mascotAsking from "@client/assets/mascot-asking.webp";
+import "@client/features/landing/styles/landing.css";
+import Modal from "@client/components/Modal";
 
 /**
  * Overlay modal untuk menginformasikan status Early Access sebelum
@@ -10,61 +11,55 @@ export default function EarlyAccessModal(props: {
   open: boolean;
   onContinue: () => void;
   onClose: () => void;
+  /** Jalan ke login asli, diberi label apa adanya (bukan disamarkan demo). */
+  onLogin?: () => void;
 }) {
-  createEffect(() => {
-    if (!props.open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
-  });
-
   return (
     <Show when={props.open}>
-      <div
-        class="ea-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="eaModalTitle"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) props.onClose();
-        }}
+      <Modal
+        backdropClass="ea-backdrop"
+        cardClass="ea-modal"
+        labelledBy="eaModalTitle"
+        onClose={props.onClose}
       >
-        <div class="ea-modal">
-          <span class="ea-badge">Early Access · Dalam Pengembangan</span>
-          <img
-            src={mascotAsking}
-            alt="Maskot Melati SigapBalita"
-            class="ea-mascot"
-            width="124"
-            height="141"
-          />
-          <h3 class="ea-title" id="eaModalTitle">
-            Sistem Masih Tahap Early Access
-          </h3>
-          <p class="ea-desc">
-            SigapBalita saat ini masih dalam pengembangan aktif. Data dan alur
-            yang tampil merupakan simulasi Posyandu untuk uji coba.
-          </p>
-          <div class="ea-actions">
-            <button
-              type="button"
-              class="lp-btn-pill"
-              onClick={props.onContinue}
-            >
-              Lanjut ke Demo
-            </button>
+        <span class="ea-badge">Early Access · Dalam Pengembangan</span>
+        <img
+          src={mascotAsking}
+          alt="Maskot Melati SigapBalita"
+          class="ea-mascot"
+          width="124"
+          height="141"
+        />
+        <h3 class="ea-title" id="eaModalTitle">
+          Sistem Masih Tahap Early Access
+        </h3>
+        <p class="ea-desc">
+          SigapBalita saat ini masih dalam pengembangan aktif. Lanjut ke Demo
+          membuka akun contoh dengan data simulasi, tanpa kata sandi dan
+          terpisah dari data asli.
+        </p>
+        <div class="ea-actions">
+          <button type="button" class="lp-btn-pill" onClick={props.onContinue}>
+            Lanjut ke Demo
+          </button>
+          <Show when={props.onLogin}>
             <button
               type="button"
               class="lp-btn-pill lp-btn-pill--light"
-              onClick={props.onClose}
+              onClick={() => props.onLogin?.()}
             >
-              Tutup
+              Masuk akun asli
             </button>
-          </div>
+          </Show>
+          <button
+            type="button"
+            class="lp-btn-pill lp-btn-pill--light"
+            onClick={props.onClose}
+          >
+            Tutup
+          </button>
         </div>
-      </div>
+      </Modal>
     </Show>
   );
 }

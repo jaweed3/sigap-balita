@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { detectAskIntent } from "../src/server/domain/agentAsk";
+import { detectAskIntent } from "@server/modules/agent/domain/agentAsk";
 
 const NAMES = ["Citra Nabila", "Aisyah Sari", "Bima Pratama", "Damar Wijaya"];
 

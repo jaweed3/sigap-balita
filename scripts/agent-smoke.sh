@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test browser seperti user asli, digemudikan agent-browser.
-# Peta journey: feature-map.md (J-01..J-05 di sini; J-06+ menyusul di peta).
+# Peta journey: docs/feature-map.md (J-01..J-05 di sini; J-06+ menyusul di peta).
 #
 # Aman secara konstruksi:
 # - database disposable baru di /tmp (db demo user tidak disentuh)

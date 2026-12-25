@@ -1,15 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { resetAndSeed } from "../../src/server/services/seedService";
-import { createRealPosyanduWithAdmin } from "../../src/server/services/bootstrapAdmin";
-import { insertUser } from "../../src/server/repositories/users";
-import { createApp } from "../../src/server/app";
-import {
-  db,
-  nowIso as dbNowIso,
-  uuid,
-} from "../../src/server/infrastructure/db";
-import { uploadImportForBidan } from "../../src/server/services/importApiService";
-import { findUserByUsername } from "../../src/server/repositories/users";
+import { resetAndSeed } from "@server/modules/demo/service/seedService";
+import { createRealPosyanduWithAdmin } from "@server/modules/demo/service/bootstrapAdmin";
+import { insertUser } from "@server/modules/users/repository/users";
+import { createApp } from "@server/app";
+import { db, nowIso as dbNowIso, uuid } from "@server/infrastructure/db";
+import { uploadImportForBidan } from "@server/modules/imports/service/importApiService";
+import { findUserByUsername } from "@server/modules/users/repository/users";
 import { assert, cookieOf, meStatus, postJson } from "./scenarioHttp";
 import {
   checkCookiesAndHeaders,
@@ -25,8 +21,8 @@ import { checkSessionIdleAndCap } from "./securityScenario/phaseSessions";
  * saat ganti sandi, idle timeout 48 jam + sliding touch, cap 5 sesi.
  */
 async function main(): Promise<void> {
-  const bidanPw = process.env.BIDAN_PASSWORD ?? "";
-  const kader1Pw = process.env.KADER1_PASSWORD ?? "";
+  const bidanPw = process.env.TEST_BIDAN_PASSWORD ?? "";
+  const kader1Pw = process.env.TEST_KADER1_PASSWORD ?? "";
   assert(bidanPw.length >= 8 && kader1Pw.length >= 8, "env sandi uji terisi");
 
   await resetAndSeed();
@@ -38,7 +34,7 @@ async function main(): Promise<void> {
     email: "bidan@posyandu.id",
     password: bidanPw,
   });
-  const kader2Pw = process.env.KADER2_PASSWORD ?? kader1Pw;
+  const kader2Pw = process.env.TEST_KADER2_PASSWORD ?? kader1Pw;
   const now = dbNowIso();
   for (const [name, pw] of [
     ["kader1", kader1Pw],
@@ -239,7 +235,7 @@ async function main(): Promise<void> {
     process.execPath,
     [
       "-e",
-      `(async () => { const { login } = await import("./src/server/services/authService.ts"); const r = await login("bidan", process.env.BIDAN_PASSWORD ?? "", { ip: "unknown" }); console.log("CHILD_LOGIN", r.ok ? "ok" : r.reason); })()`,
+      `(async () => { const { login } = await import("./src/server/modules/auth/authService.ts"); const r = await login("bidan", process.env.TEST_BIDAN_PASSWORD ?? "", { ip: "unknown" }); console.log("CHILD_LOGIN", r.ok ? "ok" : r.reason); })()`,
     ],
     { cwd: process.cwd(), env: process.env, encoding: "utf8", timeout: 60_000 },
   );

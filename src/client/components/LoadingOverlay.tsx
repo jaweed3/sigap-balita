@@ -1,6 +1,6 @@
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
-import mascotTired from "../assets/mascot-tired.webp"; // lelah menunggu — "tunggu sebentar ya…"
-import MascotSpeech from "./MascotSpeech";
+import mascotTired from "@client/assets/mascot-tired.webp"; // lelah menunggu — "tunggu sebentar ya…"
+import MascotSpeech from "@client/components/MascotSpeech";
 
 /** Kalimat bujukan yang berganti selama memuat (dipakai bila message tidak diberikan). */
 const DEFAULT_PHRASES = [

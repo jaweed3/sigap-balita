@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   pageTitleFor,
   topPriorityIds,
-} from "../src/client/views/bidan/selectors";
+} from "@client/features/bidan/shared/selectors";
 
 const task = (id: string, status: string, priority_score: number) => ({
   id,

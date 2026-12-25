@@ -60,6 +60,99 @@
     {
       "includes": ["src/server/adapters/**"],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    },
+    {
+      "includes": ["src/client/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "warn",
+              "options": {
+                "patterns": [{ "group": ["**/server/**", "@server/*"] }]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [{ "group": ["**/client/**", "@client/*"] }]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/modules/*/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/client/**",
+                      "**/infrastructure/**",
+                      "**/repositories/**",
+                      "**/repository/**",
+                      "**/adapters/**",
+                      "**/services/**",
+                      "**/service/**",
+                      "**/routes/**",
+                      "**/http/**",
+                      "@client/*",
+                      "@server/infrastructure/*",
+                      "@server/repositories/*",
+                      "@server/adapters/*",
+                      "@server/services/*",
+                      "@server/http/*",
+                      "@server/modules/*/repository/*",
+                      "@server/modules/*/service/*",
+                      "@server/modules/*/routes/*",
+                      "@server/modules/*/http/*"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/client/**",
+                      "**/server/**",
+                      "@client/*",
+                      "@server/*"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

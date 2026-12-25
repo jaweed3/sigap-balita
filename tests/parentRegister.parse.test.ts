@@ -3,7 +3,7 @@ import {
   hasEnoughRegisterData,
   parseIndonesianDate,
   parseRegisterData,
-} from "../src/server/domain/parentRegister";
+} from "@server/modules/messages/domain/parentRegister";
 
 describe("parseIndonesianDate", () => {
   test("format iso, strip, dan nama bulan Indonesia", () => {

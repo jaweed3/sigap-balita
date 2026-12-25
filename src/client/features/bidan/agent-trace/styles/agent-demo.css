@@ -1,0 +1,593 @@
+/* Satu alur demo agent bidan: indikator mode, rencana, jejak tool,
+   antrean sadar kapasitas, verifikasi data, draf pengingat, efisiensi.
+   Memakai token yang sama dengan stylesheet global. Responsif tanpa overflow
+   di lebar ponsel. */
+
+.agent-demo-flow {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.agent-demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.agent-demo-head > div {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+/* ── Indikator mode (dipakai di halaman agent dan Mode Agen) ── */
+.agent-mode-indicator {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.agent-mode-indicator.is-llm {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.agent-mode-indicator.is-deterministic {
+  border-color: var(--emerald-border);
+  background: var(--emerald-soft);
+}
+.agent-mode-indicator-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  margin-top: 5px;
+  flex: none;
+  background: var(--muted);
+}
+.agent-mode-indicator.is-llm .agent-mode-indicator-dot {
+  background: var(--violet);
+}
+.agent-mode-indicator.is-deterministic .agent-mode-indicator-dot {
+  background: var(--emerald);
+}
+.agent-mode-indicator-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.agent-mode-status {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 20px;
+}
+.agent-mode-status .agent-mode-indicator {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 24px rgba(19, 68, 53, 0.08);
+}
+
+/* ── Rencana agent ── */
+.agent-plan-live {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.agent-plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.agent-plan-list > li {
+  min-width: 0;
+}
+.agent-plan-step {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  cursor: pointer;
+}
+.agent-plan-step:hover {
+  border-color: var(--emerald-border);
+  background: var(--surface);
+}
+.agent-plan-step.is-done {
+  border-color: var(--emerald-border);
+  background: var(--emerald-soft);
+}
+.agent-plan-step.is-active {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+}
+.agent-plan-step.is-selected {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.agent-plan-node {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+}
+.agent-plan-step.is-done .agent-plan-node {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #fff;
+}
+.agent-plan-step.is-active .agent-plan-node {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #fff;
+}
+.agent-plan-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Maskot Melati pada state kosong: dekoratif, tidak mengganggu pembaca layar. */
+.agent-empty-mascot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px 14px;
+  text-align: center;
+}
+.agent-empty-mascot img {
+  width: 72px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.agent-plan-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+.agent-plan-link {
+  color: var(--emerald-deep);
+  font-weight: 600;
+}
+
+/* ── Jejak tool ── */
+.agent-trace-filter {
+  margin: 0 0 12px;
+}
+.agent-trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.agent-trace-entry {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+.agent-trace-entry.is-linked {
+  border-color: var(--emerald-border);
+  background: var(--emerald-soft);
+}
+.agent-trace-node {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface);
+  border: 1px solid var(--emerald-border);
+  color: var(--emerald-deep);
+  font-weight: 700;
+  font-size: 13px;
+}
+.agent-trace-node.amber {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.agent-trace-body {
+  min-width: 0;
+  flex: 1;
+}
+.agent-trace-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.agent-trace-kv-wrap {
+  margin-top: 8px;
+}
+.agent-trace-kv-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.agent-trace-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.agent-trace-kv dt {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.agent-trace-kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── Antrean sadar kapasitas ── */
+.agent-capacity-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--emerald-soft);
+  border: 1px solid var(--emerald-border);
+}
+.agent-capacity-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.agent-queue-assumption {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: var(--ink-soft);
+}
+.agent-queue-notes {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--ink-soft);
+}
+.agent-rt-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.agent-rt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+.agent-queue-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.agent-queue-col {
+  min-width: 0;
+}
+.agent-queue-col h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+.agent-queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.agent-queue-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--emerald-border);
+  background: var(--surface);
+  min-width: 0;
+}
+.agent-queue-row.is-waitlist {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+}
+.agent-queue-row-main {
+  min-width: 0;
+}
+.agent-queue-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.agent-queue-pos {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-weight: 700;
+  font-size: 13px;
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+}
+.agent-queue-row.is-waitlist .agent-queue-pos {
+  background: var(--amber);
+  color: #fff;
+}
+.agent-evidence-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.agent-evidence-chips .chip {
+  white-space: normal;
+  font-size: 11.5px;
+}
+.agent-queue-reason {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.agent-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Verifikasi data ── */
+.agent-triage-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.agent-verification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.agent-verification-row {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-soft);
+  min-width: 0;
+}
+.agent-verification-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.agent-verification-reasons {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* ── Draf pengingat ── */
+.agent-drafts-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.agent-drafts-list {
+  display: grid;
+  gap: 8px;
+}
+.agent-draft-pick {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  cursor: pointer;
+}
+.agent-draft-pick.is-selected {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+.agent-draft-detail {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+.agent-draft-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.agent-draft-body {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agent-draft-pengiriman {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.agent-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.agent-inline-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--rose-soft);
+  color: var(--rose);
+  font-weight: 600;
+}
+
+/* ── Ringkasan efisiensi ── */
+.agent-simulation-label {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.agent-efficiency-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.agent-efficiency-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  min-width: 0;
+}
+.agent-efficiency-tile.is-accent {
+  border-color: var(--emerald-border);
+  background: var(--emerald-soft);
+}
+.agent-efficiency-tile strong {
+  font-size: 20px;
+  color: var(--emerald-deep);
+}
+.agent-efficiency-assumptions {
+  margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.agent-efficiency-assumptions > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.agent-efficiency-assumptions dt {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.agent-efficiency-assumptions dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.agent-efficiency-details {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.agent-efficiency-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--emerald-deep);
+}
+.agent-efficiency-details ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--ink-soft);
+}
+.agent-efficiency-details li + li {
+  margin-top: 4px;
+}
+
+@media (max-width: 1239px) {
+  .agent-plan-list {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .agent-queue-columns,
+  .agent-drafts-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .agent-plan-list {
+    grid-template-columns: 1fr;
+  }
+  .agent-efficiency-assumptions > div {
+    grid-template-columns: 1fr;
+  }
+  .agent-demo-flow .panel {
+    padding: 16px;
+  }
+  .agent-mode-status {
+    margin-bottom: 14px;
+  }
+}

@@ -3,8 +3,8 @@ import {
   kaderRtLoad,
   rtCoverageDrop,
   taskContextLine,
-} from "../src/shared/agentContext";
-import { draftFollowUpMessage } from "../src/shared/followUp";
+} from "@shared/agentContext";
+import { draftFollowUpMessage } from "@shared/followUp";
 
 describe("taskContextLine", () => {
   test("contoh use case: BB stagnan + imunisasi tertinggal → kalimat bidan + rekomendasi prioritas", () => {

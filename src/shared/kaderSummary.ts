@@ -1,4 +1,4 @@
-import type { AbsenceReasonCode, OutcomeCode } from "./types";
+import type { AbsenceReasonCode, OutcomeCode } from "@shared/types";
 
 export const ABSENCE_REASON_CODES_FOR_CHECK = [
   "WORK",

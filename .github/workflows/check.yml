@@ -24,7 +24,7 @@ jobs:
             bun-
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      # Gerbang satu-satunya (aturan-kode.md §3): lint + format:check +
+      # Gerbang satu-satunya (docs/aturan-kode.md §3): lint + format:check +
       # typecheck + casing guard + build web + unit test (isi `bun run check`
       # di package.json). Build web masuk gerbang karena typecheck saja tidak
       # menangkap kegagalan bundling; casing guard menangkap tabrakan nama

@@ -1,16 +1,18 @@
-import { onCleanup, onMount, Show } from "solid-js";
-import type { Role } from "../../shared/types";
-import { CloseIcon, SearchSparkIcon } from "./agentMode/icons";
-import { AgentHero } from "./agentMode/hero";
-import { AgentComposer } from "./agentMode/composer";
-import { SearchDropdown } from "./agentMode/searchDropdown";
-import { ChildPopup } from "./agentMode/childPopup";
-import { AskThread } from "./agentMode/askTurn";
-import { StepGraph } from "./agentMode/stepGraph";
-import { createReveal } from "./agentMode/useReveal";
-import { createAgentSearch } from "./agentMode/useAgentSearch";
-import { createAskSession } from "./agentMode/useAskSession";
-import { createKaderOutcome } from "./agentMode/useKaderOutcome";
+import { onCleanup, onMount, Show, type JSX } from "solid-js";
+import { useModalFocus } from "@client/components/Modal";
+import type { Role } from "@shared/types";
+import { CloseIcon, SearchSparkIcon } from "@client/components/agentMode/icons";
+import { AgentHero } from "@client/components/agentMode/hero";
+import { AgentComposer } from "@client/components/agentMode/composer";
+import { SearchDropdown } from "@client/components/agentMode/searchDropdown";
+import { ChildPopup } from "@client/components/agentMode/childPopup";
+import { AskThread } from "@client/components/agentMode/askTurn";
+import { StepGraph } from "@client/components/agentMode/stepGraph";
+import { createReveal } from "@client/components/agentMode/useReveal";
+import { createAgentSearch } from "@client/components/agentMode/useAgentSearch";
+import { createAskSession } from "@client/components/agentMode/useAskSession";
+import { createKaderOutcome } from "@client/components/agentMode/useKaderOutcome";
+import AgentStatusStrip from "@client/components/agentMode/agentStatus";
 
 /**
  * Mode Agen — mode kedua di samping dashboard normal.
@@ -27,6 +29,38 @@ import { createKaderOutcome } from "./agentMode/useKaderOutcome";
  * Pertanyaan bebas dijawab /agent/ask dengan graph langkah Melati
  * (StepGraph: mencari → tool → menyusun → hasil) + efek suara sfx.
  */
+
+/**
+ * Kulit dialog mode agen: trap/inert/return-focus dari Modal bersama.
+ * Escape tetap hierarki AgentMode (popup > dropdown > keluar), dan fokus
+ * awal ke input pencarian diatur reveal, jadi hook tidak merebutnya.
+ */
+function AgentDialog(props: {
+  revealed: boolean;
+  clipPath: string;
+  onClose: () => void;
+  children: JSX.Element;
+}) {
+  let el: HTMLDivElement | undefined;
+  useModalFocus(() => el, props.onClose, {
+    escape: false,
+    initialFocus: "none",
+  });
+  return (
+    <div
+      ref={el}
+      class="agent-mode"
+      classList={{ revealed: props.revealed }}
+      style={{ "clip-path": props.clipPath }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mode Agen"
+      tabIndex={-1}
+    >
+      {props.children}
+    </div>
+  );
+}
 
 export default function AgentMode(props: { userName: string; role: Role }) {
   const reveal = createReveal({
@@ -111,13 +145,10 @@ export default function AgentMode(props: { userName: string; role: Role }) {
       </button>
 
       <Show when={reveal.mounted()}>
-        <div
-          class="agent-mode"
-          classList={{ revealed: reveal.revealed() }}
-          style={{ "clip-path": reveal.clipPath() }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mode Agen"
+        <AgentDialog
+          revealed={reveal.revealed()}
+          clipPath={reveal.clipPath()}
+          onClose={reveal.close}
         >
           <button
             type="button"
@@ -130,6 +161,7 @@ export default function AgentMode(props: { userName: string; role: Role }) {
           </button>
 
           <main class="agent-mode-main" classList={{ "is-compact": compact() }}>
+            <AgentStatusStrip role={props.role} />
             <AgentHero compact={compact} userName={props.userName} />
 
             <div class="agent-ask-wrap">
@@ -211,7 +243,7 @@ export default function AgentMode(props: { userName: string; role: Role }) {
 
             <AskThread turns={ask.turns} onPickChild={search.pickChild} />
           </main>
-        </div>
+        </AgentDialog>
       </Show>
     </>
   );

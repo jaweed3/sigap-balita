@@ -9,7 +9,7 @@ import {
   summarizeKaderTasks,
   taskStatusForOutcome,
   taskTiming,
-} from "../src/shared/kaderSummary";
+} from "@shared/kaderSummary";
 
 const task = (
   id: string,

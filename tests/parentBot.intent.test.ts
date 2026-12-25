@@ -3,8 +3,8 @@ import {
   classifyParentReply,
   isParentPullIntent,
   pullWindowSince,
-} from "../src/server/domain/parentReply";
-import { buildPullLimitReply } from "../src/server/domain/parentBot";
+} from "@server/modules/messages/domain/parentReply";
+import { buildPullLimitReply } from "@server/modules/messages/domain/parentBot";
 
 describe("classifyParentReply — intent bot ibu", () => {
   test("tanda bahaya selalu menang atas pertanyaan terjadwal", () => {

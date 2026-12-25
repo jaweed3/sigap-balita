@@ -1,0 +1,10 @@
+# Media biner diperlakukan sebagai biner: jangan normalize EOL, jangan
+# tampilkan diff teks (video/rekaman demo di docs/).
+*.mp4 binary
+*.webm binary
+*.m4a binary
+*.mp3 binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.svg text eol=lf

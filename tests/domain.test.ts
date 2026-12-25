@@ -3,24 +3,24 @@ import {
   assessMeasurement,
   attentionReasons,
   immunizationCounts,
-} from "../src/server/domain/growth";
+} from "@server/modules/children/domain/growth";
 import {
   nextReferralAction,
   referralSourceLabel,
   referralStepIndex,
   transitionReferral,
-} from "../src/server/domain/referral";
-import { paginate } from "../src/server/domain/pagination";
+} from "@server/modules/referrals/domain/referral";
+import { paginate } from "@server/modules/shared/domain/pagination";
 import {
   describeToolCall,
   flagBreakdown,
-} from "../src/server/domain/agentTrace";
+} from "@server/modules/agent/domain/agentTrace";
 import {
   jidToPhone,
   normalizePhone,
   phoneToJid,
-} from "../src/server/domain/phone";
-import { classifyParentReply } from "../src/server/domain/parentReply";
+} from "@server/modules/children/domain/phone";
+import { classifyParentReply } from "@server/modules/messages/domain/parentReply";
 
 describe("assessMeasurement (aturan domain, bukan diagnosis)", () => {
   test("naik = oke, tetap = perlu perhatian, turun = bahaya", () => {

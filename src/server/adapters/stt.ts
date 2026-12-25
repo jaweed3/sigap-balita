@@ -14,7 +14,7 @@
  * jujur, tidak pernah mengarang transkrip.
  */
 
-import type { Transcriber } from "../ports/transcriber";
+import type { Transcriber } from "@server/ports/transcriber";
 
 export interface SttConfig {
   apiKey: string;

@@ -1,13 +1,21 @@
-import { createSignal, onCleanup, onMount } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 import type {
   NewMotherInput,
   WaDraftResult,
   WaRegisterDraft,
-} from "./addMother/types";
-import ModeSwitcher from "./addMother/ModeSwitcher";
-import ModalFooter from "./addMother/ModalFooter";
-import MotherChildFields from "./addMother/MotherChildFields";
-import WhatsAppInviteSection from "./addMother/WhatsAppInviteSection";
+} from "@client/components/addMother/types";
+import ModeSwitcher from "@client/components/addMother/ModeSwitcher";
+import ModalFooter from "@client/components/addMother/ModalFooter";
+import MotherChildFields from "@client/components/addMother/MotherChildFields";
+import WhatsAppInviteSection from "@client/components/addMother/WhatsAppInviteSection";
+import Modal from "@client/components/Modal";
+import {
+  focusFirstError,
+  isDirtySnapshot,
+  requiredErrors,
+  snapshotOf,
+  type FieldErrors,
+} from "@client/lib/formValidation";
 
 export type { NewMotherInput, WaDraftResult, WaRegisterDraft };
 
@@ -36,6 +44,7 @@ export default function AddMotherModal(props: {
   const [allergies, setAllergies] = createSignal("");
   const [bloodType, setBloodType] = createSignal("");
   const [error, setError] = createSignal("");
+  const [fieldErrors, setFieldErrors] = createSignal<FieldErrors>({});
   const [waMessage, setWaMessage] = createSignal("");
   const [sendingWa, setSendingWa] = createSignal(false);
   const [fetchingWa, setFetchingWa] = createSignal(false);
@@ -112,7 +121,9 @@ export default function AddMotherModal(props: {
   async function sendInvite() {
     const p = phone().trim();
     if (!p) {
-      setError("Isi nomor WhatsApp ibu dulu ya.");
+      const errs = { "add-phone": "Nomor WhatsApp ibu wajib diisi." };
+      setFieldErrors(errs);
+      focusFirstError(errs, ["add-phone"]);
       return;
     }
     setError("");
@@ -130,7 +141,9 @@ export default function AddMotherModal(props: {
   async function checkWaDraft() {
     const p = phone().trim();
     if (!p) {
-      setError("Isi nomor WhatsApp ibu dulu ya.");
+      const errs = { "add-phone": "Nomor WhatsApp ibu wajib diisi." };
+      setFieldErrors(errs);
+      focusFirstError(errs, ["add-phone"]);
       return;
     }
     setError("");
@@ -153,18 +166,62 @@ export default function AddMotherModal(props: {
     }
   }
 
+  const currentValues = () => ({
+    motherName: motherName(),
+    phone: phone(),
+    childName: childName(),
+    dob: dob(),
+    sex: sex(),
+    rtRw: rtRw(),
+    healthHistory: healthHistory(),
+    allergies: allergies(),
+    bloodType: bloodType(),
+  });
+  const initialSnapshot = snapshotOf({
+    motherName: "",
+    phone: "",
+    childName: "",
+    dob: "",
+    sex: "",
+    rtRw: "",
+    healthHistory: "",
+    allergies: "",
+    bloodType: "",
+  });
+  const dirty = () => isDirtySnapshot(initialSnapshot, currentValues());
+
+  function requestClose() {
+    if (
+      dirty() &&
+      !window.confirm("Isian belum disimpan. Tutup dan buang isian ini?")
+    )
+      return;
+    props.onClose();
+  }
+
+  function clearFieldError(id: string) {
+    if (fieldErrors()[id]) setFieldErrors({ ...fieldErrors(), [id]: "" });
+  }
+
   async function submit() {
-    const required: Array<[string, string]> = [
-      [motherName(), "Nama ibu belum diisi"],
-      [phone(), "Nomor WhatsApp ibu belum diisi"],
-      [childName(), "Nama anak belum diisi"],
-      [dob(), "Tanggal lahir anak belum diisi"],
-      [sex(), "Jenis kelamin anak belum dipilih"],
-      [rtRw(), "RT/RW belum diisi"],
-    ];
-    const missing = required.find(([value]) => !value.trim());
-    if (missing) {
-      setError(missing[1]);
+    const errs = requiredErrors([
+      { id: "add-phone", label: "Nomor WhatsApp ibu", value: phone() },
+      { id: "add-mother", label: "Nama ibu", value: motherName() },
+      { id: "add-child", label: "Nama anak", value: childName() },
+      { id: "add-dob", label: "Tanggal lahir anak", value: dob() },
+      { id: "add-sex", label: "Jenis kelamin anak", value: sex() },
+      { id: "add-rt", label: "RT/RW", value: rtRw() },
+    ]);
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs, [
+        "add-phone",
+        "add-mother",
+        "add-child",
+        "add-dob",
+        "add-sex",
+        "add-rt",
+      ]);
       return;
     }
     setError("");
@@ -190,13 +247,6 @@ export default function AddMotherModal(props: {
       );
   }
 
-  onMount(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    onCleanup(() => window.removeEventListener("keydown", onKey));
-  });
   onCleanup(() => {
     stopPolling();
     stopDraftStream();
@@ -206,16 +256,18 @@ export default function AddMotherModal(props: {
     props.busyRef || submitting() || sendingWa() || fetchingWa();
 
   return (
-    <div
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Tambah data ibu dan balita"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) props.onClose();
-      }}
+    <Modal
+      label="Tambah data ibu dan balita"
+      cardClass="modal-card modal-wide-form"
+      onClose={requestClose}
     >
-      <div class="modal-card modal-wide-form">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
         <div class="onboard-tag" style={{ "margin-bottom": "4px" }}>
           Pendaftaran baru
         </div>
@@ -225,13 +277,20 @@ export default function AddMotherModal(props: {
           cukup kirim undangan WhatsApp — ibu membalas dari rumah (boleh voice
           note), lalu kolom di bawah terisi otomatis untuk Ibu periksa.
         </p>
+        <p class="small muted">
+          Kolom bertanda <span class="required-mark">*</span> wajib diisi.
+        </p>
 
         <ModeSwitcher mode={mode()} onSwitch={switchMode} />
 
         <WhatsAppInviteSection
           mode={mode()}
           phone={phone()}
-          onPhoneInput={setPhone}
+          onPhoneInput={(v) => {
+            setPhone(v);
+            clearFieldError("add-phone");
+          }}
+          phoneError={fieldErrors()["add-phone"] || undefined}
           busy={busy()}
           sendingWa={sendingWa()}
           fetchingWa={fetchingWa()}
@@ -242,31 +301,46 @@ export default function AddMotherModal(props: {
 
         <MotherChildFields
           motherName={motherName()}
-          onMotherNameInput={setMotherName}
+          onMotherNameInput={(v) => {
+            setMotherName(v);
+            clearFieldError("add-mother");
+          }}
           childName={childName()}
-          onChildNameInput={setChildName}
+          onChildNameInput={(v) => {
+            setChildName(v);
+            clearFieldError("add-child");
+          }}
           dob={dob()}
-          onDobInput={setDob}
+          onDobInput={(v) => {
+            setDob(v);
+            clearFieldError("add-dob");
+          }}
           sex={sex()}
-          onSexInput={setSex}
+          onSexInput={(v) => {
+            setSex(v);
+            clearFieldError("add-sex");
+          }}
           rtRw={rtRw()}
-          onRtRwInput={setRtRw}
+          onRtRwInput={(v) => {
+            setRtRw(v);
+            clearFieldError("add-rt");
+          }}
           healthHistory={healthHistory()}
           onHealthHistoryInput={setHealthHistory}
           allergies={allergies()}
           onAllergiesInput={setAllergies}
           bloodType={bloodType()}
           onBloodTypeInput={setBloodType}
+          errors={fieldErrors()}
         />
 
         <ModalFooter
           error={error()}
           busy={busy()}
           submitting={submitting()}
-          onClose={props.onClose}
-          onSubmit={() => void submit()}
+          onClose={requestClose}
         />
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import type { RegisterDraft } from "../domain/parentRegister";
+import type { RegisterDraft } from "@server/modules/messages/domain/parentRegister";
 
 /**
  * Port ekstraksi draf register dari teks ibu.

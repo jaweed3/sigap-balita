@@ -1,4 +1,4 @@
-import { api, typed } from "./transport";
+import { api, typed } from "@client/lib/api/transport";
 import type {
   AgentTrace,
   AuditTrail,
@@ -6,15 +6,20 @@ import type {
   BidanSummary,
   ChildDetail,
   WaMessages,
-} from "./summaryTypes";
+} from "@client/lib/api/summaryTypes";
 import type {
   BidanSettings,
   ImportRunDetail,
   ImportRowsResult,
   ManagedUser,
+  PreReminderPreview,
   PreReminderResult,
   ScanConfigPatch,
-} from "./bidanTypes";
+} from "@client/lib/api/bidanTypes";
+import type {
+  ReminderDraftActionResponse,
+  ReminderDraftApproveResponse,
+} from "@shared/types";
 
 export const bidanApi = {
   summary: () => typed<BidanSummary>(api.api.summary.get()),
@@ -32,6 +37,11 @@ export const bidanApi = {
     ),
   sendPreReminders: (payload: { posyandu_date: string; offset_days: number }) =>
     typed<PreReminderResult>(api.api["pre-reminders"].post(payload)),
+  previewPreReminders: (payload: {
+    posyandu_date: string;
+    offset_days: number;
+  }) =>
+    typed<PreReminderPreview>(api.api["pre-reminders"].preview.post(payload)),
   updateKaderAssignment: (
     id: string,
     payload: { rt_rw: string; dasawisma: string | null },
@@ -57,9 +67,17 @@ export const bidanApi = {
         .rows({ rowId })
         .fix.post({ payload }),
     ),
-  importRows: (id: string, file: string, page: number, perPage = 25) =>
+  importRows: (
+    id: string,
+    file: string,
+    page: number,
+    perPage = 25,
+    verdict?: "REJECTED" | "DUPLICATE" | "ACCEPTED",
+  ) =>
     typed<ImportRowsResult>(
-      api.api.imports({ id }).rows.get({ query: { file, page, perPage } }),
+      api.api
+        .imports({ id })
+        .rows.get({ query: { file, page, perPage, verdict } }),
     ),
   // Unggah multipart langsung via fetch: treaty tidak meneruskan FormData
   // file dengan mulus, dan respons error memakai bentuk yang sama.
@@ -90,6 +108,25 @@ export const bidanApi = {
       delivered: number;
       queued: number;
     }>(api.api.cycles({ id: cycleId }).dispatch.post()),
+  reminderDraft: (taskId: string) =>
+    typed<ReminderDraftActionResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].get(),
+    ),
+  editReminderDraft: (
+    taskId: string,
+    payload: { text?: string; priority_score?: number },
+  ) =>
+    typed<ReminderDraftActionResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].put(payload),
+    ),
+  rejectReminderDraft: (taskId: string, reason: string) =>
+    typed<ReminderDraftActionResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].reject.post({ reason }),
+    ),
+  approveReminderDraft: (taskId: string) =>
+    typed<ReminderDraftApproveResponse>(
+      api.api.tasks({ id: taskId })["reminder-draft"].approve.post({}),
+    ),
   approveAndDispatch: (taskId: string, assignedKaderId?: string) =>
     typed<{
       ok: boolean;

@@ -3,16 +3,24 @@ import type {
   Notifier,
   OutboundMessage,
   SendResult,
-} from "../../ports/notifier";
-import type { BaileysOptions, BaileysStatus } from "./types";
-import { connectNotifier, disconnectNotifier } from "./notifier/connection";
+} from "@server/ports/notifier";
+import type {
+  BaileysOptions,
+  BaileysStatus,
+} from "@server/adapters/baileys/types";
+import {
+  connectNotifier,
+  disconnectNotifier,
+} from "@server/adapters/baileys/notifier/connection";
 import {
   createNotifierState,
+  hasSavedCreds,
   notifierStatus,
   type NotifierContext,
   type NotifierState,
-} from "./notifier/context";
-import { sendViaBaileys } from "./notifier/send";
+} from "@server/adapters/baileys/notifier/context";
+import { flushQueuedOutbox } from "@server/adapters/baileys/notifier/outbox";
+import { sendViaBaileys } from "@server/adapters/baileys/notifier/send";
 
 /**
  * Adapter WhatsApp memakai Baileys (WA Web unofficial — secara teknis
@@ -75,5 +83,19 @@ export class BaileysWhatsAppNotifier implements Notifier {
 
   async send(message: OutboundMessage): Promise<SendResult> {
     return sendViaBaileys(this.context(), message);
+  }
+
+  /**
+   * Auto-connect saat boot (UNIDA-497): hanya bila kredensial pairing
+   * tersimpan — tanpa creds tidak memunculkan QR sendiri.
+   */
+  async connectIfCreds(): Promise<BaileysStatus> {
+    if (!hasSavedCreds(this.context())) return this.getStatus();
+    return this.connect();
+  }
+
+  /** Flush berkala outbox (scheduler boot); no-op bila belum connected. */
+  async flushOutbox(): Promise<number> {
+    return flushQueuedOutbox(this.context());
   }
 }

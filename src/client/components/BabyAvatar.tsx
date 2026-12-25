@@ -1,9 +1,9 @@
-import female1 from "../assets/female1.webp";
-import female2 from "../assets/female2.webp";
-import male1 from "../assets/male1.webp";
-import male2 from "../assets/male2.webp";
-import { avatarKindFor, type AvatarKind } from "../lib/avatarKind";
-import { childDisplayName } from "../lib/format";
+import female1 from "@client/assets/female1.webp";
+import female2 from "@client/assets/female2.webp";
+import male1 from "@client/assets/male1.webp";
+import male2 from "@client/assets/male2.webp";
+import { avatarKindFor, type AvatarKind } from "@client/lib/avatarKind";
+import { childDisplayName } from "@client/lib/format";
 
 /** Siluet netral bila jenis kelamin belum terisi/tidak dikenal (issue #10). */
 const NEUTRAL_AVATAR =

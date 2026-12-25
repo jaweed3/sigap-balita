@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   emitRegisterDraft,
   subscribeRegisterDraft,
-} from "../src/server/infrastructure/registerDraftEvents";
+} from "@server/infrastructure/registerDraftEvents";
 
 describe("registerDraftEvents emitter", () => {
   test("listener menerima nomor yang diubah; unsubscribe menghentikan", () => {

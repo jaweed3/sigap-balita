@@ -1,6 +1,9 @@
 import { createSignal, onCleanup } from "solid-js";
-import { playWhoosh, playWhooshDown } from "../../lib/sfx";
-import { REVEAL_MS, prefersReducedMotion } from "./helpers";
+import { playWhoosh, playWhooshDown } from "@client/lib/sfx";
+import {
+  REVEAL_MS,
+  prefersReducedMotion,
+} from "@client/components/agentMode/helpers";
 
 interface RevealOptions {
   focusInput: () => void;

@@ -1,4 +1,6 @@
 import { Show } from "solid-js";
+import FieldError, { RequiredMark } from "../FieldError";
+import { describedBy } from "../../lib/formValidation";
 
 interface WhatsAppInviteSectionProps {
   mode: "manual" | "whatsapp";
@@ -10,6 +12,7 @@ interface WhatsAppInviteSectionProps {
   waMessage: string;
   onSendInvite: () => void;
   onCheckWaDraft: () => void;
+  phoneError?: string;
 }
 
 export default function WhatsAppInviteSection(
@@ -18,16 +21,23 @@ export default function WhatsAppInviteSection(
   return (
     <>
       <div class="field">
-        <label for="add-phone">Nomor WhatsApp ibu</label>
+        <label for="add-phone">
+          Nomor WhatsApp ibu
+          <RequiredMark />
+        </label>
         <input
           id="add-phone"
           class="add-input"
           type="tel"
           inputmode="tel"
           placeholder="08xxxxxxxxxx"
+          required
+          aria-invalid={props.phoneError ? "true" : undefined}
+          aria-describedby={describedBy("add-phone", props.phoneError)}
           value={props.phone}
           onInput={(e) => props.onPhoneInput(e.currentTarget.value)}
         />
+        <FieldError id="add-phone" error={props.phoneError} />
       </div>
 
       <Show when={props.mode === "whatsapp"}>

@@ -6,7 +6,7 @@ import {
   parseRegisterData,
   sanitizeRegisterDraft,
   type RegisterDraft,
-} from "../domain/parentRegister";
+} from "@server/modules/messages/domain/parentRegister";
 
 /**
  * Ekstraksi draf register dari teks ibu — interface generik dengan dua
@@ -18,7 +18,7 @@ import {
  * Draf hasil gabungan tetap melewati klarifikasi "ya/salah" ke ibu
  * sebelum disimpan — LLM tidak bisa menulis DB apa pun secara langsung.
  */
-import type { RegisterExtractor } from "../ports/registerExtractor";
+import type { RegisterExtractor } from "@server/ports/registerExtractor";
 
 export class DeterministicRegisterExtractor implements RegisterExtractor {
   async extract(text: string): Promise<RegisterDraft> {

@@ -4,14 +4,14 @@ import type {
   getEvaluation,
   getSummary,
   getWaMessages,
-} from "../../../server/services/summary/dashboardSummary";
-import type { getChildDetail } from "../../../server/services/summary/childDetail";
+} from "@server/modules/summary/service/summary/dashboardSummary";
+import type { getChildDetail } from "@server/modules/summary/service/summary/childDetail";
 import type {
   getKaderChildren,
   getKaderSummary,
   getKaderTaskBrief,
-} from "../../../server/services/summary/kaderSummary";
-import type { listKaderTasks } from "../../../server/repositories/cycles";
+} from "@server/modules/summary/service/summary/kaderSummary";
+import type { listKaderTasks } from "@server/modules/cycles/repository/cycles";
 
 export type BidanSummary = Awaited<ReturnType<typeof getSummary>>;
 export type BidanEvaluation = Awaited<ReturnType<typeof getEvaluation>>;
