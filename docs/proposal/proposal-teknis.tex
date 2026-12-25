@@ -12,8 +12,9 @@
 % =====================================================================
 \documentclass[a4paper,12pt]{article}
 \usepackage{fontspec}
-\setmainfont{Times New Roman}
-\newfontfamily\CourierNew{Courier New}
+% Times New Roman bila tersedia; Liberation Serif metrik-kompatibel sebagai cadangan
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Courier New}{\newfontfamily\CourierNew{Courier New}}{\newfontfamily\CourierNew{Liberation Mono}}
 \usepackage[left=4cm,top=3cm,right=3cm,bottom=3cm]{geometry}
 \usepackage{setspace}
 \onehalfspacing
@@ -78,7 +79,23 @@ dan imunisasi setiap bulan, memilih balita yang terlewat layanan, lalu
 mendistribusikan tugas kunjungan rumah ke kader RT. Beban ini menyita waktu
 klinis dan memperlambat deteksi dini.
 
-Satu pelanggan utama yang ditargetkan adalah \textbf{bidar penanggung jawab
+Skala masalahnya terukur. Posyandu memantau balita lewat SKDN (S seluruh
+balita, K punya KMS, D datang ditimbang, N naik beratnya), tetapi rasio
+agregat D/S dan N/D tidak menyebut nama anak yang harus dikunjungi.
+Profil Kesehatan Indonesia 2024 mencatat rata-rata balita ditimbang per
+bulan hanya 80,96\% dari sasaran (S 15.940.488; D 12.906.206), artinya
+sekitar 3,03 juta anak per bulan tidak tercatat ditimbang
+\cite{profilkesehatan2024}. Imunisasi dasar lengkap usia 12--23 bulan baru
+63,69\% berbanding target RPJMN 90\% \cite{bps2024}, dan SSGI 2024 mencatat
+stunting 19,8\% \cite{ssgi2024}. Di sisi lain, bukti \textit{growth
+monitoring} yang berdiri sendiri masih terbatas \cite{cochrane2023},
+sehingga SigapBalita tidak mengklaim menurunkan stunting dari software;
+klaimnya adalah hasil proses, yaitu daftar layanan terlewat per anak yang
+lengkap dari data dan kunjungan yang benar-benar selesai. Dengan 304.282
+Posyandu dan 1.415.919 kader (2024), audit register manual per anak tidak
+mungkin dikerjakan konsisten oleh relawan.
+
+Satu pelanggan utama yang ditargetkan adalah \textbf{bidan penanggung jawab
 posyandu}, bukan orang tua balita maupun kader secara terpisah. Evaluasi
 pengguna terhadap aplikasi yang berjalan menunjukkan bahwa bidan mampu
 mengimpor 1.220 baris contoh register puskesmas (48 anak, 273 pengukuran,
@@ -151,7 +168,8 @@ kompetisi (commit pertama 10 Desember 2026, berada dalam periode 7 Desember
 (tool calling, otonomi eksekusi, dan gerbang kendali manusia) dikembangkan
 dalam periode tersebut. Alat AI bantu yang dipakai selama pengerjaan: \textbf{Pi} (asisten AI untuk
 bantuan penyusunan proposal teknis dan dokumentasi) serta \textbf{Muse}
-(untuk beberapa pekerjaan coding); deklarasi ini juga dicantumkan pada
+(untuk beberapa pekerjaan coding), dan \textbf{Muse} (penyuntingan
+proposal); deklarasi ini juga dicantumkan pada
 Surat Pernyataan Orisinalitas.
 
 % ---------------------------------------------------------------------
@@ -342,6 +360,11 @@ tanpa menyerahkan keputusan klinis kepada model. Potensi implementasi nyata
 terdapat pada posyandu yang sudah memiliki ekspor e-PPGBM/ASIK: aplikasi
 dapat di-deploy sebagai web app mandiri tanpa perlu aplikasi bagi ibu balita.
 
+Validasi lapangan berjalan bertahap: survei bidan 11 pertanyaan diterbitkan
+24 Desember 2026 dan disebarkan lewat jalur organisasi bidan; hasilnya
+belum dianalisis saat proposal ini ditulis, sehingga belum ada klaim
+penerimaan pengguna dari survei tersebut.
+
 Peta jalan pasca-kompetisi: (i) mengganti adaptor sumber CSV/XLSX dengan API
 ASIK/SatuSehat tanpa mengubah layanan domain; (ii) mengganti Notifier simulasi
 dengan WhatsApp Business API resmi; (iii) migrasi dari SQLite demo ke
@@ -385,7 +408,19 @@ posyandu.
 \newpage
 \section{H. Daftar Pustaka}
 \renewcommand{\refname}{}
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
+\singlespacing
+\setlength{\itemsep}{2pt}
+\bibitem{profilkesehatan2024} Kementerian Kesehatan Republik Indonesia,
+  \emph{Profil Kesehatan Indonesia 2024}, Jakarta: Kemenkes, 2025.
+  Lampiran 47: S 15.940.488, D 12.906.206.
+\bibitem{ssgi2024} Kementerian Kesehatan Republik Indonesia,
+  \emph{Survei Status Gizi Indonesia (SSGI) 2024}, Jakarta: Kemenkes, 2025.
+\bibitem{bps2024} Badan Pusat Statistik, \emph{Profil Anak Usia Dini 2024}
+  (Susenas Maret 2024), Jakarta: BPS, 2024.
+\bibitem{cochrane2023} ``The impact of growth monitoring and promotion on
+  health indicators in children under five,'' \emph{Cochrane Database of
+  Systematic Reviews}, 2023.
 \bibitem{who2023} World Health Organization, \emph{Stunting: Child Growth
   Standards and Monitoring}, Geneva: WHO, 2023. [Online]. Available:
   https://www.who.int/news-room/fact-sheets/detail/malnutrition
@@ -452,13 +487,15 @@ posyandu.
 
 \subsection{I.2 Potongan Kode Pendukung}
 
-Registrasi tool agen (domain murni, read-only):
+Registrasi tool agen (7 tool baca + 2 tool aksi yang berhenti di gerbang bidan):
 \begin{lstlisting}
 export const AGENT_TOOL_NAMES = [
   "get_register_overview", "compute_skdn",
   "scan_missing_services", "get_child_history",
   "get_coverage_by_rt", "get_kader_workload",
   "draft_household_brief",
+  "propose_home_visit_queue", // aksi: PENDING_MIDWIFE_APPROVAL
+  "draft_reminder_message",   // aksi: draf untuk review bidan
 ] as const;
 \end{lstlisting}
 
