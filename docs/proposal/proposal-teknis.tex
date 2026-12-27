@@ -226,11 +226,14 @@ server mengizinkan pengiriman WhatsApp ke kader dan ibu.
 % ---------------------------------------------------------------------
 \subsection{D.3 Spesifikasi Integrasi AI}
 
-Model bahasa yang dipakai bersifat OpenAI-compatible dan dikonfigurasi lewat
-variabel lingkungan \texttt{LLM\_API\_KEY}; variabel \texttt{OPENAI\_API\_KEY}
-sengaja tidak dibaca agar tidak ada panggilan LLM berbayar yang aktif tanpa
-sengaja. Bila kunci tidak tersedia, orkestrator deterministik menjalankan tool
-inti yang sama dan menandai jejaknya \texttt{FALLBACK\_COMPLETED}.
+Model agen bawaan adalah \textbf{GPT-4o mini} (\texttt{gpt-4o-mini}) yang
+dipanggil lewat endpoint OpenAI-compatible; model dapat diganti lewat variabel
+lingkungan \texttt{LLM\_MODEL} dan kunci dibaca dari \texttt{LLM\_API\_KEY}.
+Variabel \texttt{OPENAI\_API\_KEY} sengaja tidak dibaca agar tidak ada
+panggilan LLM berbayar yang aktif tanpa sengaja. Bila kunci tidak tersedia,
+orkestrator deterministik menjalankan tool inti yang sama dan menandai
+jejaknya \texttt{FALLBACK\_COMPLETED}, sehingga alur bidan tetap berjalan
+tanpa model bahasa.
 
 Model hanya boleh memanggil sembilan tool yang terdaftar di
 \texttt{src/server/modules/agent/domain/agentTools}:
@@ -360,10 +363,16 @@ tanpa menyerahkan keputusan klinis kepada model. Potensi implementasi nyata
 terdapat pada posyandu yang sudah memiliki ekspor e-PPGBM/ASIK: aplikasi
 dapat di-deploy sebagai web app mandiri tanpa perlu aplikasi bagi ibu balita.
 
-Validasi lapangan berjalan bertahap: survei bidan 11 pertanyaan diterbitkan
-24 Desember 2026 dan disebarkan lewat jalur organisasi bidan; hasilnya
-belum dianalisis saat proposal ini ditulis, sehingga belum ada klaim
-penerimaan pengguna dari survei tersebut.
+Validasi lapangan awal sudah berjalan lewat survei bidan 11 pertanyaan yang
+diterbitkan 24 Desember 2026 dan disebarkan lewat jalur organisasi bidan.
+Sampai 27 Desember 2026 terkumpul 10 responden, 6 di antaranya bidan desa
+atau penanggung jawab posyandu. Fitur yang paling diminta adalah penanda
+anak absen timbang, berat tidak naik, dan imunisasi tertinggal (9 dari 10),
+diikuti daftar prioritas anak beserta alasannya (7 dari 10). Syarat adopsi
+teratas adalah tidak menambah pekerjaan input data (8 dari 10), sejalan
+dengan rancangan impor register yang sudah ada. Sampel ini kecil dan
+memilih sendiri, jadi hasilnya dipakai sebagai sinyal kebutuhan awal, bukan
+klaim penerimaan pengguna secara umum.
 
 Peta jalan pasca-kompetisi: (i) mengganti adaptor sumber CSV/XLSX dengan API
 ASIK/SatuSehat tanpa mengubah layanan domain; (ii) mengganti Notifier simulasi
@@ -418,11 +427,13 @@ posyandu.
   \emph{Survei Status Gizi Indonesia (SSGI) 2024}, Jakarta: Kemenkes, 2025.
 \bibitem{bps2024} Badan Pusat Statistik, \emph{Profil Anak Usia Dini 2024}
   (Susenas Maret 2024), Jakarta: BPS, 2024.
-\bibitem{cochrane2023} ``The impact of growth monitoring and promotion on
-  health indicators in children under five,'' \emph{Cochrane Database of
-  Systematic Reviews}, 2023.
-\bibitem{who2023} World Health Organization, \emph{Stunting: Child Growth
-  Standards and Monitoring}, Geneva: WHO, 2023. [Online]. Available:
+\bibitem{cochrane2023} M. Taylor, J. Tapkigen, I. Ali, Q. Liu, Q. Long,
+  and H. Nabwera, ``The impact of growth monitoring and promotion on health
+  indicators in children under five years of age in low- and middle-income
+  countries,'' \emph{Cochrane Database of Systematic Reviews}, no. 10,
+  Art. no. CD014785, Oct. 2023, doi: 10.1002/14651858.CD014785.pub2.
+\bibitem{who2023} World Health Organization, ``Malnutrition,'' Fact sheet,
+  Mar. 1, 2024. [Online]. Available:
   https://www.who.int/news-room/fact-sheets/detail/malnutrition
 \bibitem{kementkes2023} Kementerian Kesehatan Republik Indonesia,
   \emph{Buku Saku Pelayanan Kesehatan Anak di Posyandu}, Jakarta: Kemenkes,
@@ -487,7 +498,6 @@ posyandu.
 
 \subsection{I.2 Potongan Kode Pendukung}
 
-Registrasi tool agen (7 tool baca + 2 tool aksi yang berhenti di gerbang bidan):
 \begin{lstlisting}
 export const AGENT_TOOL_NAMES = [
   "get_register_overview", "compute_skdn",
@@ -499,7 +509,6 @@ export const AGENT_TOOL_NAMES = [
 ] as const;
 \end{lstlisting}
 
-Konfirmasi impor adalah gerbang sebelum agen berjalan:
 \begin{lstlisting}
 // @server/modules/imports/service/importBundle/finalize.ts
 if (validation.blocked) throw new DomainError(409, reason);
